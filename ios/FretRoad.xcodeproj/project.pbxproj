@@ -1,0 +1,125 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 77;
+	objects = {
+		F0E7A0AD00000000000000C8 /* index.html */ = {isa = PBXBuildFile; fileRef = F0E7A0AD0000000000000064; };
+		F0E7A0AD00000000000000C9 /* css */ = {isa = PBXBuildFile; fileRef = F0E7A0AD0000000000000065; };
+		F0E7A0AD00000000000000CA /* js */ = {isa = PBXBuildFile; fileRef = F0E7A0AD0000000000000066; };
+		F0E7A0AD00000000000000CB /* fonts */ = {isa = PBXBuildFile; fileRef = F0E7A0AD0000000000000067; };
+		F0E7A0AD00000000000000CC /* assets */ = {isa = PBXBuildFile; fileRef = F0E7A0AD0000000000000068; };
+		F0E7A0AD00000000000000CD /* LICENSE */ = {isa = PBXBuildFile; fileRef = F0E7A0AD0000000000000069; };
+		F0E7A0AD0000000000000064 /* index.html */ = {isa = PBXFileReference; lastKnownFileType = text.html; name = index.html; path = ../index.html; sourceTree = SOURCE_ROOT; };
+		F0E7A0AD0000000000000065 /* css */ = {isa = PBXFileReference; lastKnownFileType = folder; name = css; path = ../css; sourceTree = SOURCE_ROOT; };
+		F0E7A0AD0000000000000066 /* js */ = {isa = PBXFileReference; lastKnownFileType = folder; name = js; path = ../js; sourceTree = SOURCE_ROOT; };
+		F0E7A0AD0000000000000067 /* fonts */ = {isa = PBXFileReference; lastKnownFileType = folder; name = fonts; path = ../fonts; sourceTree = SOURCE_ROOT; };
+		F0E7A0AD0000000000000068 /* assets */ = {isa = PBXFileReference; lastKnownFileType = folder; name = assets; path = ../assets; sourceTree = SOURCE_ROOT; };
+		F0E7A0AD0000000000000069 /* LICENSE */ = {isa = PBXFileReference; lastKnownFileType = text; name = LICENSE; path = ../LICENSE; sourceTree = SOURCE_ROOT; };
+		F0E7A0AD0000000000000001 /* FretRoad.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = FretRoad.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		F0E7A0AD0000000000000002 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		F0E7A0AD0000000000000003 /* FretRoad */ = {isa = PBXFileSystemSynchronizedRootGroup; path = FretRoad; sourceTree = "<group>"; };
+		F0E7A0AD0000000000000004 = {isa = PBXGroup; children = (F0E7A0AD0000000000000003, F0E7A0AD0000000000000002, F0E7A0AD0000000000000005, F0E7A0AD0000000000000006); sourceTree = "<group>"; };
+		F0E7A0AD0000000000000005 /* Web */ = {isa = PBXGroup; children = (F0E7A0AD0000000000000064, F0E7A0AD0000000000000065, F0E7A0AD0000000000000066, F0E7A0AD0000000000000067, F0E7A0AD0000000000000068, F0E7A0AD0000000000000069); name = Web; sourceTree = "<group>"; };
+		F0E7A0AD0000000000000006 /* Products */ = {isa = PBXGroup; children = (F0E7A0AD0000000000000001); name = Products; sourceTree = "<group>"; };
+		F0E7A0AD0000000000000007 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		F0E7A0AD0000000000000008 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		F0E7A0AD0000000000000009 /* Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		F0E7A0AD000000000000000A /* Copy web files */ = {isa = PBXCopyFilesBuildPhase; buildActionMask = 2147483647; dstPath = web; dstSubfolderSpec = 7; files = (F0E7A0AD00000000000000C8, F0E7A0AD00000000000000C9, F0E7A0AD00000000000000CA, F0E7A0AD00000000000000CB, F0E7A0AD00000000000000CC, F0E7A0AD00000000000000CD); name = "Copy web files"; runOnlyForDeploymentPostprocessing = 0; };
+		F0E7A0AD000000000000000B /* FretRoad */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F0E7A0AD0000000000000015;
+			buildPhases = (F0E7A0AD0000000000000007, F0E7A0AD0000000000000008, F0E7A0AD0000000000000009, F0E7A0AD000000000000000A);
+			buildRules = ();
+			dependencies = ();
+			fileSystemSynchronizedGroups = (F0E7A0AD0000000000000003);
+			name = FretRoad;
+			productName = FretRoad;
+			productReference = F0E7A0AD0000000000000001;
+			productType = "com.apple.product-type.application";
+		};
+		F0E7A0AD000000000000000C /* Project object */ = {
+			isa = PBXProject;
+			attributes = { BuildIndependentTargetsInParallel = 1; LastUpgradeCheck = 2600; };
+			buildConfigurationList = F0E7A0AD0000000000000016;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (en, Base);
+			mainGroup = F0E7A0AD0000000000000004;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = F0E7A0AD0000000000000006;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (F0E7A0AD000000000000000B);
+		};
+		F0E7A0AD000000000000001F /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.4;
+				SDKROOT = iphoneos;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_TESTABILITY = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		F0E7A0AD0000000000000020 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.4;
+				SDKROOT = iphoneos;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				SWIFT_COMPILATION_MODE = wholemodule;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		F0E7A0AD0000000000000021 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Info.plist;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.education";
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks");
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.tanmayhc7.fretroad;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		F0E7A0AD0000000000000022 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Info.plist;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.education";
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks");
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.tanmayhc7.fretroad;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		F0E7A0AD0000000000000016 = {isa = XCConfigurationList; buildConfigurations = (F0E7A0AD000000000000001F, F0E7A0AD0000000000000020); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		F0E7A0AD0000000000000015 = {isa = XCConfigurationList; buildConfigurations = (F0E7A0AD0000000000000021, F0E7A0AD0000000000000022); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+	};
+	rootObject = F0E7A0AD000000000000000C;
+}

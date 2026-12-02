@@ -1,0 +1,61 @@
+# fretRoad on iPhone and iPad
+
+`ios/` is a small Swift app that shows the game in a web view. It copies `index.html`, `css/`, `js/`,
+`fonts/` and `assets/` from the repo root into the app at build time, so there is **one codebase** and
+still no web build step. A change to the web files reaches iOS the next time you build.
+
+Needs: a Mac with Xcode 26 or later. Runs on iOS and iPadOS 16.4 or later.
+
+## Run it on your own device
+
+1. Open `ios/FretRoad.xcodeproj`.
+2. Select the **FretRoad** target > **Signing & Capabilities** and choose your **Team**.
+3. If Xcode says the bundle identifier is taken, change `io.github.tanmayhc7.fretroad`.
+   Pick the final one before the first upload.
+4. Choose your iPhone as the run destination and press Run.
+
+## TestFlight
+
+1. Join the Apple Developer Program (paid, yearly).
+2. In App Store Connect, create the app record with the same bundle identifier.
+3. In Xcode choose **Any iOS Device**, then **Product > Archive**, then **Distribute App**.
+4. **Internal testers** (up to 100) must be App Store Connect users on your team.
+   **External testers** (friends, up to 10,000, by email or public link) need Beta App Review.
+
+Raise `CURRENT_PROJECT_VERSION` (Build) for every upload.
+
+### Before external testing
+
+- **Film characters.** Guideline 5.2.1 bars protected third-party material without permission. Both
+  stories are tributes to *Rockstar* using its character names, so review may reject the build.
+- **Minimum functionality (4.2).** Review can reject apps that look like a repackaged website. Offline
+  play and the mic drills are the points to describe in the review notes.
+- **Downloaded code (2.5.2).** PDF and photo import load pdf.js and Tesseract from a CDN. Bundling them
+  in the app would remove that risk.
+- **Licence.** fretRoad is AGPL-3.0 and App Store terms can conflict with GPL-family licences. As the
+  copyright holder you can distribute it yourself; consider adding an explicit App Store exception to
+  the licence, especially before accepting outside contributions.
+
+## What differs from the web version
+
+| Feature | In the app |
+| --- | --- |
+| Progress | Saved in the app. Move it from Safari with Save / Load progress to file. |
+| Save progress, calendar event | Opens the share sheet. |
+| Source and feedback links | Open in Safari. |
+| Chromecast | Not available; the TV setting is hidden. |
+| Reminder notifications | Not available; use the calendar event. |
+| PDF and photo import | Needs a network connection. |
+
+## Device checklist
+
+- [ ] Header clears the Dynamic Island; portrait, landscape and iPad
+- [ ] Sound plays with the silent switch on
+- [ ] Mic: permission asked once, tuner, string-by-string chords, Strum in Time
+- [ ] Sound stays at a normal volume after the mic turns off
+- [ ] Progress survives force-quitting the app
+- [ ] Add, rename and switch players
+- [ ] Save progress to file, then load it back
+- [ ] Calendar event from the share sheet
+- [ ] Import an mp3, a PDF and a camera photo
+- [ ] Footer links open Safari

@@ -1,0 +1,39 @@
+name: iOS build
+on:
+  pull_request:
+    paths: ['ios/**', 'index.html', 'css/**', 'js/**', 'fonts/**', 'assets/**', '.github/workflows/ios.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  simulator:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build for the simulator (no signing)
+        run: |
+          xcodebuild -version
+          xcodebuild -project ios/FretRoad.xcodeproj -scheme FretRoad -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO SWIFT_TREAT_WARNINGS_AS_ERRORS=YES build
+      - name: Check the web files are in the app
+        run: |
+          app=build/Build/Products/Debug-iphonesimulator/FretRoad.app
+          for f in $(grep -oE '(src|href)="(js|css|assets|fonts)/[^"?]+' index.html | cut -d'"' -f2); do
+            test -f "$app/web/$f" || { echo "missing: $f"; exit 1; }
+          done
+      - name: Launch and take a screenshot
+        run: |
+          app=build/Build/Products/Debug-iphonesimulator/FretRoad.app
+          id=$(xcrun simctl list devices available | grep -m1 -E '^ +iPhone' | grep -oE '[0-9A-F-]{36}')
+          xcrun simctl boot "$id"
+          xcrun simctl bootstatus "$id" -b
+          xcrun simctl install "$id" "$app"
+          xcrun simctl launch "$id" io.github.tanmayhc7.fretroad
+          sleep 20
+          xcrun simctl io "$id" screenshot fretroad-simulator.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: simulator-screenshot
+          path: fretroad-simulator.png

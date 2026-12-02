@@ -15,3 +15,7 @@ dist/
 
 # test output
 tests/out/
+
+# Xcode
+ios/**/xcuserdata/
+build/
