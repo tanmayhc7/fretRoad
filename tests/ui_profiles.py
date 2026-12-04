@@ -14,7 +14,7 @@ with sync_playwright() as p:
     pg.goto(URL); pg.wait_for_timeout(600)
     check('existing progress is the first player',pg.evaluate("PROFILES.active")=='p1' and pg.evaluate("save.done.length")==3)
     pg.click('#prefBtn'); pg.wait_for_selector('#prefPlayers .plrow')
-    check('settings lists one player with progress','3 of 19' in pg.inner_text('#prefPlayers'))
+    check('settings lists one player with progress','3 of 25' in pg.inner_text('#prefPlayers'))
     pg.fill('#plNew','Ana'); pg.click('#plAdd'); pg.wait_for_timeout(800)
     try:
         pg.wait_for_selector('#storyOverlay .storycard',state='visible',timeout=4000); pg.locator('#storyOverlay .storycard').first.click(); pg.wait_for_timeout(600)

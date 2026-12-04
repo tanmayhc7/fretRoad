@@ -127,7 +127,7 @@ function rhythmScore(it){
 }
 function rhythmFinish(){
   clearInterval(RH.timer); RH.timer=null; RH.running=false; ONS.cb=null;
-  var it=RH.item,r=rhythmScore(it); RH.res=r; PL.done++; if(r.clean) PL.clean++; else PL.mistakes++;
+  var it=RH.item,r=rhythmScore(it); RH.res=r; if(!it.counted){ it.counted=true; PL.done++; if(r.clean) PL.clean++; else PL.mistakes++; }  /* retries of the same pattern do not count again */
   var msg=r.hits+' of '+r.total+' hits in time'+(r.extras>0?', '+r.extras+' extra'+(r.extras>1?'s':''):'')+(r.hits?', off by '+r.avg+' ms on average':'')+'.';
   if(r.hits>=3&&Math.abs(r.bias)>=25) msg+=' You are playing '+(r.bias<0?'early':'late')+'; '+(r.bias<0?'wait for the click.':'anticipate the click a touch.');
   if(!Mic.on&&!r.hits) msg+=' Turn on the mic or use the Tap button.';
@@ -146,7 +146,7 @@ function rhythmRender2(r){
 }
 function rhythmNext(){
   clearInterval(RH.timer); RH.timer=null; RH.running=false; ONS.cb=null;
-  var it=RH.item; if(it&&!RH.res){ PL.done++; }
+  var it=RH.item; if(it&&!it.counted){ it.counted=true; PL.done++; }
   PL.i++; if(PL.i>=PL.items.length){ onsStop(); return showPlayResult(); }
   rhythmRender();
 }

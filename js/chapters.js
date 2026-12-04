@@ -9,6 +9,8 @@ var CHAPTERS=[
 var viewCh=-1;
 var T_CH1=[.11,.36,.6,.78,.9];
 function stopT(ch,i){ if(ch.id===1) return T_CH1[i]; var n=ch.levels.length; return .13+.77*i/(n-1); }
+/* the stop that follows this one in play order: next in its chapter, else the first stop of the next required chapter */
+function nextStopId(id){var ci=chapterIxOf(id),ls=CHAPTERS[ci].levels,i=ls.indexOf(id); if(i>-1&&i<ls.length-1) return ls[i+1]; return (ci>0&&CHAPTERS[ci+1])?CHAPTERS[ci+1].levels[0]:null;}  /* First Steps (chapter 0) ends at the sandbox, and so does the last chapter */
 function chapterIxOf(id){for(var i=0;i<CHAPTERS.length;i++){ if(CHAPTERS[i].levels.indexOf(id)>-1) return i; } return 0;}
 function chapterDone(ix){return CHAPTERS[ix].levels.every(isPassed)}
 /* an optional chapter is always open and never gates the next one; every other chapter opens when the previous required one is cleared */

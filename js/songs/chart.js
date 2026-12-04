@@ -1,6 +1,6 @@
 /* Chord chart parsing. Understands chords over lyrics, ChordPro ([C]lyrics), bar lines (| C | G |) and [Verse]/Chorus: headings. */
 var SECTION_RE=/^\s*[\[\(]?\s*(intro|verse|chorus|pre-?chorus|bridge|outro|solo|interlude|instrumental|refrain|tag|coda|hook|riff)\b[^\]\):]*[\]\)]?\s*:?\s*$/i;
-var CHORD_TOKEN=/^\(?[A-G][#b♯♭]?(?:maj7|maj|min7|min|m7b5|m9|m7|m6|m|M7|dim7|dim|aug|sus2|sus4|sus|add9|add2|7sus4|6|7|9|5|\+|°|ø|-)?(?:\/[A-G][#b♯♭]?)?\)?$/;
+var CHORD_TOKEN=/^\(?[A-G][#b♯♭]?(?:maj7|maj9|maj13|maj|min7|min|m7b5|m\(maj7\)|mmaj7|m9|m11|m13|m7|m6|m|M7|dim7|dim|aug|sus2|sus4|sus|add9|add2|7sus4|13|11|6|7|9|5|\+|°|ø|-)?(?:[#b♯♭+-]?(?:5|9|11|13))*(?:\/[A-G][#b♯♭]?)?\)?$/;
 function isChordToken(t){return CHORD_TOKEN.test(t.replace(/[,;]+$/,''));}
 function isChordLine(line){
   var toks=line.replace(/[|:\-–—·•\/\\]+(?=\s|$)/g,' ').replace(/\bx\d+\b|\b\d+x\b|\(?\bx\d\)?/gi,' ').trim().split(/\s+/).filter(Boolean);
@@ -25,7 +25,7 @@ function parseChart(text,fallbackTitle){
     if(SECTION_RE.test(ln)&&!isChordLine(ln)){ push(); cur={name:ln.replace(/[\[\]\(\):]/g,'').trim(),lines:[]}; continue; }
     if(/\[[A-G][^\]]*\]/.test(ln)){ /* ChordPro inline */
       var out={text:'',chords:[]}, re=/\[([^\]]+)\]/g, last=0, m;
-      while((m=re.exec(ln))){ out.text+=ln.slice(last,m.index); if(parseChord(m[1])) addChord(m[1],out,out.text.length); else out.text+=m[0]; last=m.index+m[0].length; }
+      while((m=re.exec(ln))){ out.text+=ln.slice(last,m.index); if(isChordToken(m[1])&&parseChord(m[1])) addChord(m[1],out,out.text.length); else out.text+=m[0]; last=m.index+m[0].length; }
       out.text+=ln.slice(last); cur.lines.push(out); continue;
     }
     if(isChordLine(ln)){
@@ -36,7 +36,7 @@ function parseChart(text,fallbackTitle){
       if(row.chords.length) cur.lines.push(row); continue;
     }
     if(!title&&!sections.length&&!cur.lines.length&&ln.trim().length<70&&!/^[-=_*#]+$/.test(ln.trim())){ title=ln.trim().replace(/^[#*\s]+|[#*\s]+$/g,''); continue; }
-    if(/^\s*(capo|tuning|key|tempo|bpm)\b/i.test(ln)) continue;
+    if(/^\s*(capo|tuning|key|tempo|bpm)\b(\s*[:=]|\s+(on\s+)?(fret\s+)?\d+\b[^a-z]*$|\s+(of\s+)?[A-G][#b♯♭]?m?\s*$)/i.test(ln)) continue;  /* header lines only, not lyrics that start with these words */
     cur.lines.push({text:ln.trim(),chords:[]});
   }
   push();
@@ -45,7 +45,7 @@ function parseChart(text,fallbackTitle){
 }
 function guessKey(seq){
   var c=seq.length?parseChord(seq[0]):null; if(!c) return null;
-  return SHARP_NAMES[c.root]+(c.q.charAt(0)==='m'&&c.q.indexOf('maj')!==0?'m':'');
+  return (/^[A-G][b♭]/.test(seq[0])?FLAT_NAMES:SHARP_NAMES)[c.root]+(c.q.charAt(0)==='m'&&c.q.indexOf('maj')!==0?'m':'');
 }
 /* Distinct chords in order of first appearance */
 function uniqueChords(seq){var seen={},out=[]; seq.forEach(function(s){if(!seen[s]){seen[s]=1;out.push(s)}}); return out;}

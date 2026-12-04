@@ -172,7 +172,7 @@ function warmCalendar(w){
 }
 /* a gentle daily prompt: once per visit, on the map, if today's finger exercise is not done yet */
 setTimeout(function(){
-  try{ var w=warmData(); if(!warmLevel()||w.days.hasOwnProperty(dayKey())) return; if(window.__FRETROAD_TEST) return;
+  try{ if(!save.warm||!warmLevel()) return; var w=warmData(); if(w.days.hasOwnProperty(dayKey())) return; if(window.__FRETROAD_TEST) return;
     if(sessionStorage.getItem('fr-fx-prompt')) return; var m=$('#v-map'); if(!m||m.hidden) return; sessionStorage.setItem('fr-fx-prompt','1');
     toast("Today's 5-minute finger exercise: "+exerciseFor(new Date(),0).name+". Open Daily when you are ready."); }catch(e){}
 },4000);

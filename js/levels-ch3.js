@@ -9,7 +9,7 @@ makeLevel({id:11,title:'Seven Notes, Home on A',desc:'Find the A natural minor n
    {title:'One set of seven notes',text:'C major is C D E F G A B. Start the same seven notes on A and you get A B C D E F G: A natural minor. The notes did not change. Only the note you treat as home did.',
     demo:function(b){b.clearOrbs();b.clearLinks(); [[4,0],[4,2],[4,3],[4,5],[4,7],[4,8],[4,10]].forEach(function(c,i){dOrb(b,c[0],c[1],i===0?'root':'scale')})},
     actions:[{label:'Hear A natural minor',fn:function(b){playSeq(b,[[4,0],[4,2],[4,3],[4,5],[4,7],[4,8],[4,10]],330)}}]},
-   {title:'A mode is a home change',text:'Starting the same seven notes on a different note is called a mode. There are seven modes. In this chapter we start four of them on A, and each one changes only one note compared to its parent.',
+   {title:'A mode is a home change',text:'Starting the same seven notes on a different note is called a mode. There are seven modes. In this chapter we start five of them on A, and each one changes only one note compared to its parent.',
     demo:function(b){showScale(b,9,'natural minor',5,8)},
     actions:[{label:'Play it from A',fn:function(b){hearScale(scaleCells(9,'natural minor',5,8),200)}}]}
   ],
@@ -17,7 +17,7 @@ makeLevel({id:11,title:'Seven Notes, Home on A',desc:'Find the A natural minor n
   reveal:{title:'Same notes, new home',text:'C major and A natural minor share every note. Only the home changes, and with it the mood. Press the button to hear A natural minor.',
     hear:function(){hearScale(scaleCells(9,'natural minor',5,8),190)}}}),
 makeLevel({id:12,title:'The Lifted Sixth',desc:'Find the F♯ that turns A minor into A Dorian.',frets:[0,12],goal:[6],roots:[9],unit:'sixths found',
-  want:'We want an F♯, the raised 6th of A Dorian.',outMsg:'Stay inside the first twelve frets.',chime:[57,63,66],
+  want:'We want an F♯, the raised 6th of A Dorian.',outMsg:'Stay inside the first twelve frets.',chime:[57,60,66],
   pre:'Dorian is natural minor with one note raised: the 6th. In A that is F♯, not F. Find every F♯ in the first twelve frets.',
   post:'Six F♯ notes. Put one next to an A minor chord and you get the cool, funky Dorian sound.',
   lesson:[

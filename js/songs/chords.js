@@ -23,7 +23,9 @@ function parseChord(sym){
   return {sym:sym.trim(),root:root,q:q,bass:bass,tones:CHORD_Q[q].map(function(i){return (root+i)%12}),exact:normQuality(m[2])!==null};
 }
 function chordSym(c,flats){var N=flats?FLAT_NAMES:SHARP_NAMES; return N[c.root]+c.q+(c.bass!==null?'/'+N[c.bass]:'');}
-function transposeChord(sym,semis,flats){var c=parseChord(sym); if(!c) return sym; c.root=(c.root+semis+120)%12; if(c.bass!==null) c.bass=(c.bass+semis+120)%12; return chordSym(c,flats);}
+function transposeChord(sym,semis,flats){var c=parseChord(sym); if(!c) return sym; var N=flats?FLAT_NAMES:SHARP_NAMES; c.root=(c.root+semis+120)%12; if(c.bass!==null) c.bass=(c.bass+semis+120)%12;
+  if(!c.exact){ var m=/^[A-G][#b♯♭]?([^\/]*)/.exec(sym.trim()); return N[c.root]+(m?m[1]:c.q)+(c.bass!==null?'/'+N[c.bass]:''); } /* keep extensions we have no shape for (7b9, maj9, 13...) */
+  return chordSym(c,flats);}
 /* Open shapes: 6 digits low to high, x = muted */
 var OPEN_SHAPES={
   'C':'x32010','Cmaj7':'x32000','C7':'x32310','Cadd9':'x32030','C6':'x32210',

@@ -65,7 +65,7 @@ function metroSet(k,v){
   else MT[k]=v;
   if(!save.metro) save.metro={}; save.metro.bpm=MT.bpm; save.metro.num=MT.num; save.metro.den=MT.den; save.metro.subdiv=MT.subdiv; persist();
   $('#mBpm').value=MT.bpm; $('#mBpmN').value=MT.bpm; metroDots(); metroLabel();
-  if(MT.on){MT.idx=0; MT.q=[]; MT.next=ac.currentTime+.06;}
+  if(MT.on&&k!=='bpm'){MT.idx=0; MT.q=[];}  /* a tempo change just changes the next gap; the beat already queued keeps its place */
   if(window.faTempo) faTempo();
 }
 function metroBar(sig,bpm,bars){

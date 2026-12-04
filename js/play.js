@@ -27,12 +27,18 @@ function renderPrimer(M0,mainEl,resEl,go){
   mkBtn(pa,'Start','primary',function(){mainEl.hidden=false; resEl.hidden=true; go()});
   mkBtn(pa,'Back to the map','',function(){location.hash='map'});
 }
-function leavePlay(){clearInterval(PL.timer); PL.timer=null; PL.state='idle'; if(window.clStop) clStop(); if(window.rhythmStop) rhythmStop(); if(Mic.on){micStop(); micUI(false);}}
+function leavePlay(){clearTimeout(PL.nt); clearInterval(PL.timer); PL.timer=null; PL.state='idle'; if(window.clStop) clStop(); if(window.rhythmStop) rhythmStop(); if(Mic.on||Mic.pending){micStop(); micUI(false);}}
 function scaleRun(root,k,dir){
   var pcs=scpcs(root,k).concat([root]), up=pcs, down=pcs.slice(0,-1).reverse();
   if(dir==='down') return pcs.slice().reverse();
   if(dir==='both') return up.concat(down);
   return up;
+}
+/* real pitches for a scale run: climb on the way up, fall on the way down */
+function scaleMidi(run,root,dir,base){
+  var upLen=dir==='down'?0:(dir==='both'?(run.length+1)/2:run.length), m=dir==='down'?base+12:base, out=[];
+  run.forEach(function(p,ix){ if(ix>0){ var prev=run[ix-1]; m+= ix<upLen? ((p-prev+12)%12) : -((prev-p+12)%12); } out.push(m); });
+  return out;
 }
 function cfgScaleUI(){
   var k=$('#pcKey'),s=$('#pcScale');
@@ -44,7 +50,7 @@ function cfgScaleUI(){
   k.value=PL.cfg.root; s.value=PL.cfg.scale; $('#pcDir').value=PL.cfg.dir;
 }
 function startPlay(){
-  var M0=PL.mod; PL.i=0; PL.done=0; PL.clean=0; PL.mistakes=0; PL.items=[];
+  clearTimeout(PL.nt); var M0=PL.mod; PL.i=0; PL.done=0; PL.clean=0; PL.mistakes=0; PL.items=[];
   $('#pResult').hidden=true; $('#pMain').hidden=false;
   PL.even=[];
   if(M0.kind==='rhythm'){ rhythmStart(M0); return; }
@@ -70,7 +76,7 @@ function startPlay(){
         midi:seq.map(function(p,ix){var st=ix<=n?ix:2*n-ix; return b0+(st===n?12:CT[at].iv[st])})});}
   } else if(M0.kind==='scale'){
     var run=scaleRun(PL.cfg.root,PL.cfg.scale,PL.cfg.dir),base=45+((PL.cfg.root-9+12)%12);
-    for(var r=0;r<M0.rounds;r++) PL.items.push({type:'seq',title:'Play '+sname(PL.cfg.root,PL.cfg.scale)+(PL.cfg.dir==='both'?' up and down':(PL.cfg.dir==='down'?' coming down':' going up')),scale:true,notes:run,labels:run.map(function(p){return NAMES[p]}),midi:run.map(function(p,ix){return base+((p-PL.cfg.root+12)%12)+((ix===run.length-1&&PL.cfg.dir!=='down'&&PL.cfg.dir!=='both')?12:0)})});
+    for(var r=0;r<M0.rounds;r++) PL.items.push({type:'seq',title:'Play '+sname(PL.cfg.root,PL.cfg.scale)+(PL.cfg.dir==='both'?' up and down':(PL.cfg.dir==='down'?' coming down':' going up')),scale:true,notes:run,labels:run.map(function(p){return NAMES[p]}),midi:scaleMidi(run,PL.cfg.root,PL.cfg.dir,base)});
   }
   renderPlay();
 }
@@ -88,7 +94,7 @@ function renderPlay(){
   if(!it.shape&&!it.scale&&!it.cells) mkBtn(acts,'Show on the neck','',function(){showNeck(it.notes[0])});
   mkBtn(acts,'Metronome','',function(){$('#metroBtn').click()});
   mkBtn(acts,'I played it','',function(){advanceSeq(true)});
-  mkBtn(acts,'Skip','quiet',function(){PL.mistakes++; it.bad=true; nextItem()});
+  mkBtn(acts,'Skip','quiet',function(){ if(PL.state!=='listen') return; PL.state='pause'; PL.mistakes++; it.bad=true; nextItem()});
   playSetFb(Mic.on?'Listening…':'Turn on the mic to be checked, or tap "I played it".');
   typeInto($('#pBubble'),it.strum?'Strum the whole chord once, let it ring, and keep still for a moment. I listen to the combined sound, so a muted or buzzing string shows up as a different chord.':it.shape?'Play each string in order, lowest first. Let each note ring until it turns green. Skip any string with a ×.':(it.scale?'Play the notes in order, one at a time, up the neck however you like. Use the metronome if you want a steady pulse.':'Any string, any octave. Let the note ring for a moment.'));
 }
@@ -104,6 +110,7 @@ function drawSeq(){
   $('#pSeq').innerHTML=h;
 }
 function advanceSeq(self){
+  if(PL.state!=='listen') return; /* a double click or a late mic hit must not advance twice */
   var it=PL.items[PL.i];
   if(self){it.k=it.notes.length;} else { it.k++; if(it.scale){ var nowT=performance.now(); (it.times=it.times||[]).push(nowT-ONS.lastT<350?ONS.lastT:nowT); } }
   if(it.shape&&it.pos&&!self) boardP.burst(it.pos[it.k-1].s,it.pos[it.k-1].f,'#63d8c3');
@@ -113,7 +120,7 @@ function advanceSeq(self){
     var ev=it.scale&&!self?evenness(it.times||[]):null, evMsg='';
     if(ev){ PL.even.push(ev.pct); evMsg=' Timing: '+evenLabel(ev.pct)+', notes wander by '+ev.ms+' ms on average ('+ev.pct+'% of the gap, about '+ev.perMin+' notes a minute).'; if(save.evenBest===undefined||ev.pct<save.evenBest){save.evenBest=ev.pct; persist();} }
     playSetFb('Round complete.'+evMsg,'good');
-    setTimeout(nextItem,self?200:900);
+    PL.nt=setTimeout(nextItem,self?200:900);
   } else {
     var same=it.notes[it.k]===it.notes[it.k-1];
     if(same){PL.quiet=true; PL.quietSince=performance.now();}

@@ -132,7 +132,7 @@ function faPlay(){
   if(!FA.flat.length) return;
   initAudio(); if(FA.i>=FA.flat.length-1){ FA.i=-1; faRender(-1); }
   FA.playing=true; $('#dCap').setAttribute('aria-live','off');
-  var start=faClock()+.12; FA.count=MT.num; FA.tNext=start; FA.ownClick=false;
+  var start=faClock()+.12; FA.count=meterSpec(MT.num,MT.den).levels.length; FA.tNext=start; FA.ownClick=false;
   if(FA.click&&window.ac){ if(MT.on) metroStop(); metroStart(start); FA.ownClick=true; }
   clearInterval(FA.timer); FA.timer=setInterval(faTick,20); faPlayLabel();
 }
@@ -140,7 +140,7 @@ function faTick(){
   var now=faClock();
   while(FA.playing&&FA.tNext<=now+.03){
     if(FA.count>0){   /* one bar of count-in, shown as numbers */
-      var nb=MT.num-FA.count+1; $('#dNow').textContent='Get ready: '+nb; $('#dNowSub').textContent='The first note comes in after '+MT.num+' clicks.'; FA.count--; FA.tNext+=60/MT.bpm; continue;
+      var nCl=meterSpec(MT.num,MT.den).levels.length, nb=nCl-FA.count+1; $('#dNow').textContent='Get ready: '+nb; $('#dNowSub').textContent='The first note comes in after '+meterSpec(MT.num,MT.den).levels.length+' clicks.'; FA.count--; FA.tNext+=60/MT.bpm; continue;
     }
     if(FA.i>=FA.flat.length-1){
       if(FA.spec&&FA.spec.onRound) FA.spec.onRound();

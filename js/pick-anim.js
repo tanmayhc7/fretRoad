@@ -144,14 +144,14 @@ function pkStep(i,at){
 function pkPlay(){
   initAudio(); if(!PK.slots.length) return; FA_ENG=PK;
   PK.playing=true; $('#pkCap').setAttribute('aria-live','off');
-  var start=pkClock()+.12; PK.count=MT.num; PK.tNext=start; PK.ownClick=false;
+  var start=pkClock()+.12; PK.count=meterSpec(MT.num,MT.den).levels.length; PK.tNext=start; PK.ownClick=false;
   if(PK.click&&window.ac){ if(MT.on) metroStop(); metroStart(start); PK.ownClick=true; }
   clearInterval(PK.timer); PK.timer=setInterval(pkTick,20); pkPlayLabel();
 }
 function pkTick(){
   var now=pkClock(), total=PK.spb*PK.chords.length;
   while(PK.playing&&PK.tNext<=now+.03){
-    if(PK.count>0){ var nb=MT.num-PK.count+1; $('#pkNow').textContent='Get ready: '+nb; $('#pkSub').textContent='The pattern starts after '+MT.num+' clicks.'; PK.count--; PK.tNext+=60/MT.bpm; continue; }
+    if(PK.count>0){ var nb=meterSpec(MT.num,MT.den).levels.length-PK.count+1; $('#pkNow').textContent='Get ready: '+nb; $('#pkSub').textContent='The pattern starts after '+meterSpec(MT.num,MT.den).levels.length+' clicks.'; PK.count--; PK.tNext+=60/MT.bpm; continue; }
     if(PK.i>=total-1){
       if(PK.spec&&PK.spec.onRound) PK.spec.onRound();
       if(PK.loop){ PK.i=-1; PK.drawnBar=-1; } else { pkPause(); $('#pkNow').textContent='Round complete'; $('#pkSub').textContent='Press Play again, or raise the tempo a few bpm if it was clean.'; return; }
