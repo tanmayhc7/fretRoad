@@ -9,7 +9,7 @@ QX.inversion=function(){
   var lab=inv===1?'first inversion':'second inversion',slash=csym(r,t)+'/'+pcName(bass);
   if(rnd(2)){
     return {prompt:'In '+lab+', which note of '+csym(r,t)+' is in the bass?',
-      choices:mkChoices(pcName(bass),notIn(pcs.map(nm),pcName(bass)).concat([pcName((r+2)%12),pcName((r+9)%12)])),
+      choices:mkChoices(pcName(bass),notIn(pcs.map(pcName),pcName(bass)).concat([pcName((r+2)%12),pcName((r+9)%12)])),
       explain:'Root position has the root in the bass. First inversion puts the 3rd there, second inversion puts the 5th. In '+lab+' the bass is '+pcName(bass)+'.'};
   }
   return {prompt:'What is '+slash+' (a slash chord)?',choices:mkChoices(lab,['root position',inv===1?'second inversion':'first inversion','a seventh chord']),

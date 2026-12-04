@@ -25,7 +25,7 @@ QX.triadSet=function(){
   return {prompt:'Play '+csym(r,t)+' in '+INVN[inv]+' on the '+set.n+' strings. Which frets, lowest string first?',
     choices:mkChoices(correct,others.concat(['0-0-0','2-2-2','5-5-5']).filter(function(x){return x!==correct})),
     audio:[{label:'Hear it',notes:cells.map(function(c){return OPEN[c.s]+c.f}),mode:'chord'}],
-    after:cells.map(function(c,i){return {s:c.s,f:c.f,kind:i===0?'root':'found',label:NAMES[pcOf(c.s,c.f)]}}),
+    after:cells.map(function(c,i){return {s:c.s,f:c.f,kind:pcOf(c.s,c.f)===r?'root':'found',label:NAMES[pcOf(c.s,c.f)]}}),
     explain:csym(r,t)+' is '+noteList(cpcs(r,t))+'. In '+INVN[inv]+' the lowest note is '+NAMES[cpcs(r,t)[inv]]+', and the closest grip on these strings is frets '+correct+'. Small triads like this are the lead guitarist\'s chords.'};
 };
 

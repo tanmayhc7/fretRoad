@@ -28,25 +28,32 @@ var DSP=(function(){
   return {yin:yin,toNote:toNote,NN:NN};
 })();
 
-var Mic={on:false,stream:null,an:null,buf:null,gate:.012,src:null};
+var Mic={on:false,stream:null,an:null,buf:null,gate:.012,src:null,gen:0,pending:false,waiters:[],cal:null};
 if(window.__FRETROAD_TEST) window.__FRETROAD_TEST.Mic=Mic;
 function micStart(cb){
   if(Mic.on) return cb(true);
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia) return cb(false,'This page cannot reach a microphone here. Open the standalone version, or tap "I played it" to check yourself.');
   initAudio(); if(!ac) return cb(false,'Audio is not available in this browser.');
   if(ac.state==='suspended') ac.resume();
+  if(Mic.pending){ Mic.waiters.push(cb); return; }  /* a second tap while the first request is open */
+  Mic.pending=true; Mic.waiters=[cb]; var gen=++Mic.gen;
+  function done(ok,msg){ var w=Mic.waiters; Mic.waiters=[]; Mic.pending=false; w.forEach(function(f){f(ok,msg)}); }
   navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}}).then(function(st){
+    if(gen!==Mic.gen){ st.getTracks().forEach(function(t){t.stop()}); return; }  /* stopped while the permission prompt was open */
     Mic.stream=st; Mic.src=ac.createMediaStreamSource(st); Mic.an=ac.createAnalyser(); Mic.an.fftSize=4096; Mic.an.smoothingTimeConstant=0;
     Mic.src.connect(Mic.an); Mic.buf=new Float32Array(4096); Mic.on=true;
-    var lows=[],n=0,t=setInterval(function(){
+    var lows=[],n=0,t=Mic.cal=setInterval(function(){
+      if(gen!==Mic.gen||!Mic.an){clearInterval(t); return;}
       Mic.an.getFloatTimeDomainData(Mic.buf); var e=0; for(var i=0;i<2048;i++) e+=Mic.buf[4095-i]*Mic.buf[4095-i]; lows.push(Math.sqrt(e/2048));
-      if(++n>=10){clearInterval(t); lows.sort(function(a,b){return a-b}); var floor=lows[2]; Mic.gate=Math.min(.02,Math.max(.006,floor*3)); cb(true);}
+      if(++n>=10){clearInterval(t); lows.sort(function(a,b){return a-b}); var floor=lows[2]; Mic.gate=Math.min(.02,Math.max(.006,floor*3)); Mic.cal=null; done(true);}
     },60);
   }).catch(function(e){
-    cb(false,(e&&e.name==='NotAllowedError')?'The microphone is blocked for this page. Allow it in your browser, or tap "I played it" to check yourself.':'No microphone was found. You can still tap "I played it".');
+    if(gen!==Mic.gen) return;
+    done(false,(e&&e.name==='NotAllowedError')?'The microphone is blocked for this page. Allow it in your browser, or tap "I played it" to check yourself.':'No microphone was found. You can still tap "I played it".');
   });
 }
 function micStop(){
+  Mic.gen++; Mic.pending=false; Mic.waiters=[]; clearInterval(Mic.cal); Mic.cal=null;
   if(Mic.stream) Mic.stream.getTracks().forEach(function(t){t.stop()});
   try{if(Mic.src) Mic.src.disconnect()}catch(e){}
   Mic.on=false; Mic.stream=null; Mic.an=null; Mic.src=null;

@@ -9,7 +9,7 @@ function profileStreak(w){ if(!w||!w.days) return 0; function ymd(d){return d.ge
 function profileSummary(p){
   var raw=null; if(p.id===PROFILES.active) raw=save; else { try{ raw=JSON.parse(localStorage.getItem(profileKey(p.id))); }catch(e){} }
   raw=raw||{}; var w=raw.warm||{}, d=new Date(), tk=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);
-  return {id:p.id,name:p.name,color:PROFILE_COLORS[p.color%PROFILE_COLORS.length],cleared:(raw.done||[]).length,total:19,passed:(raw.passed||[]).length,streak:profileStreak(w),level:w.level||'',practisedToday:!!(w.days&&w.days.hasOwnProperty(tk)),active:p.id===PROFILES.active,songs:(raw.songs||[]).length};
+  return {id:p.id,name:p.name,color:PROFILE_COLORS[p.color%PROFILE_COLORS.length],cleared:(raw.passed||[]).length,total:LEVELS.length,passed:(raw.passed||[]).length,streak:profileStreak(w),level:w.level||'',practisedToday:!!(w.days&&w.days.hasOwnProperty(tk)),active:p.id===PROFILES.active,songs:(raw.songs||[]).length};
 }
 function profileSummaries(){ return PROFILES.list.map(profileSummary); }
 function profileSwitch(id){ if(!profileById(id)||id===PROFILES.active) return; try{ persist(); }catch(e){} PROFILES.active=id; profilesStore(); location.hash='map'; location.reload(); }

@@ -11,7 +11,7 @@ function fbText(){
 function fbUrl(){
   var title=($('#fbTitle').value.trim()||'Feedback'), body=fbText(), label={bug:'bug',idea:'enhancement',question:'question'}[$('#fbKind').value];
   var url='https://github.com/'+FB_REPO+'/issues/new?title='+encodeURIComponent(title)+'&labels='+label+'&body=';
-  var room=7000-url.length; var enc=encodeURIComponent(body); if(enc.length>room){ enc=encodeURIComponent(body.slice(0,Math.max(200,Math.floor(room/3)))+'\n\n(shortened; paste the rest here)'); }
+  var room=7000-url.length; var enc=encodeURIComponent(body); if(enc.length>room){ var tail=encodeURIComponent('\n\n(shortened; paste the rest here)'), cps=Array.from(body), n=cps.length; while(n>0&&encodeURIComponent(cps.slice(0,n).join('')).length+tail.length>room) n=Math.floor(n*0.9)-(n<20?1:0); enc=encodeURIComponent(cps.slice(0,n).join(''))+tail; }
   return url+enc;
 }
 function fbSync(){ $('#fbPrev').textContent=$('#fbTitle').value.trim()+'\n\n'+fbText(); }

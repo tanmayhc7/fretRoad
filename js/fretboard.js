@@ -69,7 +69,7 @@ function createBoard(host,onCell){
     var s=+t.dataset.s,f=+t.dataset.f;
     if(e.key==='Enter'||e.key===' '){e.preventDefault(); onCell(s,f); return;}
     var d={ArrowLeft:[0,-1],ArrowRight:[0,1],ArrowUp:[-1,0],ArrowDown:[1,0]}[e.key]; if(!d) return;
-    e.preventDefault(); var ns2=Math.max(0,Math.min(5,s+d[0])),nf=Math.max(0,Math.min(FRETS,f+d[1]));
+    e.preventDefault(); var ns2=Math.max(0,Math.min(5,s+d[0])),nf=Math.max(0,Math.min(FRETS,f+(save.lefty?-d[1]:d[1])));  /* the board is mirrored when left-handed */
     var nt=svg.querySelector('.hit[data-s="'+ns2+'"][data-f="'+nf+'"]'); t.tabIndex=-1; nt.tabIndex=0; nt.focus();
   });
   var api={

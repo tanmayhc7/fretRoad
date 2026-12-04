@@ -1,7 +1,7 @@
 /* Header controls and the router */
 /* chrome */
 $('#snd').addEventListener('click',function(){soundOn=!soundOn; this.setAttribute('aria-pressed',soundOn); this.textContent=soundOn?'Sound on':'Sound off'; if(soundOn){initAudio();}});
-$('#home').addEventListener('click',function(){location.hash='map'; route();});
+$('#home').addEventListener('click',function(){ if(location.hash==='#map') route(); else location.hash='map'; });
 $('#back').addEventListener('click',function(){location.hash='map'});
 $('#back2').addEventListener('click',function(){location.hash='map'});
 $('#warmBtn').addEventListener('click',function(){location.hash='warmup'});
@@ -15,7 +15,7 @@ var resetArm=null;
 $('#reset').addEventListener('click',function(){
   var b=this;
   if(!resetArm){b.textContent='Press again to erase progress'; resetArm=setTimeout(function(){resetArm=null; b.textContent='Reset progress'},3000); return;}
-  clearTimeout(resetArm); resetArm=null; b.textContent='Reset progress'; save={done:[],passed:[],best:{},intro:true,story:save.story,chSeen:[]}; viewCh=-1; persist(); drawMap(); updateStat(); toast('Progress reset.');
+  clearTimeout(resetArm); resetArm=null; b.textContent='Reset progress'; save.done=[]; save.passed=[]; save.best={}; save.chSeen=[]; save.intro=true; ['pathRuns','evenBest','bestTime','elecDone'].forEach(function(k){delete save[k]}); viewCh=-1; persist(); drawMap(); updateStat(); toast('Progress reset.');
 });
 document.addEventListener('pointerdown',function(){initAudio()},{once:true});
 function route(){

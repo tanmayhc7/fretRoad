@@ -101,10 +101,10 @@ LEVELS[3].lesson=[
   actions:[{label:'Hear A major',fn:function(b){playTogether([[4,0],[4,4],[4,7]])}},{label:'Hear A minor',fn:function(b){playTogether([[4,0],[4,3],[4,7]])}}]},
  {title:'One finger moves',
   text:"On the D, G and B strings, A major sits at fret 2 on all three. To make it minor, drop the B string note down one fret, to fret 1. Nothing else moves. Press the buttons to see and hear both shapes.",
-  demo:function(b){dOrb(b,3,2,'tone'); dOrb(b,2,2,'tone'); dOrb(b,1,2,'root')},
+  demo:function(b){dOrb(b,3,2,'tone'); dOrb(b,2,2,'root'); dOrb(b,1,2,'tone')},
   actions:[
-   {label:'Show major',fn:function(b){b.clearOrbs(); dOrb(b,3,2,'tone'); dOrb(b,2,2,'tone'); dOrb(b,1,2,'root'); playTogether([[3,2],[2,2],[1,2]])}},
-   {label:'Show minor',fn:function(b){b.clearOrbs(); dOrb(b,3,2,'tone'); dOrb(b,2,2,'tone'); dOrb(b,1,1,'root'); playTogether([[3,2],[2,2],[1,1]])}}]}
+   {label:'Show major',fn:function(b){b.clearOrbs(); dOrb(b,3,2,'tone'); dOrb(b,2,2,'root'); dOrb(b,1,2,'tone'); playTogether([[3,2],[2,2],[1,2]])}},
+   {label:'Show minor',fn:function(b){b.clearOrbs(); dOrb(b,3,2,'tone'); dOrb(b,2,2,'root'); dOrb(b,1,1,'tone'); playTogether([[3,2],[2,2],[1,1]])}}]}
 ];
 LEVELS[4].lesson=[
  {title:'Two strings up, two frets over',

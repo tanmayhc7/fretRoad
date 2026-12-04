@@ -209,7 +209,7 @@ function elHearAll(){
   G.pos.forEach(function(P,i){
     EL.timers.push(setTimeout(function(){ EL.pos[EL.gt]=i; $('#elBlindMsg').textContent='Position '+(i+1)+': '+P.name; elPlayList([EL_CH.em.midi[3]],0,'G string'); elWobble(2); },i*1500));
   });
-  EL.timers.push(setTimeout(function(){ $('#elBlindMsg').textContent='That was every position on the same note. Which one do you like?'; },G.pos.length*1500));
+  EL.timers.push(setTimeout(function(){ EL.pos[EL.gt]=keep; $('#elBlindMsg').textContent='That was every position on the same note. Which one do you like?'; },G.pos.length*1500));
 }
 /* blind test: a hidden position plays on a random string; choose which one it was */
 function elBlindStart(){

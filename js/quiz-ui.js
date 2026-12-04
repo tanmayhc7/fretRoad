@@ -129,7 +129,7 @@ function showResult(){
     mkBtn(ra,'Back to the map','',function(){location.hash='map'});
     return;
   }
-  var L=Q.level,passed=Q.first>=4,nxt=LEVELS.filter(function(l){return l.id===L.id+1})[0];
+  var L=Q.level,passed=Q.first>=4,nxt=nextStopId(L.id); nxt=nxt?{id:nxt}:null;
   if(passed){
     if(!isPassed(L.id)){save.passed.push(L.id); viewCh=-1; persist();}
     updateStat(); strum(L.chime,.09);

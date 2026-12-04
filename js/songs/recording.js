@@ -130,13 +130,13 @@ function recDecode(blob){
 function recBlobNow(){ return recGet(REC.songId); }
 function recAutoRun(){
   if(!REC.audio||REC.busy) return Promise.resolve(); REC.busy=true; recPause();
-  var info=$('#jRecInfo'), btn=$('#jRecAuto'); btn.disabled=true; info.textContent='Listening to the recording... 0%';
+  var sid=REC.songId, info=$('#jRecInfo'), btn=$('#jRecAuto'); btn.disabled=true; info.textContent='Listening to the recording... 0%';
   var prog=function(p){ info.textContent='Listening to the recording... '+Math.round(p*100)+'%'; };
   return recBlobNow().then(function(b){ if(!b) throw new Error('nofile'); return recDecode(b); })
    .then(function(x){ return anAnalyze(x,AN.sr,prog,0); })
-   .then(function(an){ REC.an=an; recAutoMatch(); })
-   .catch(function(e){ info.textContent='I could not analyse that file here ('+((e&&e.message)||'unknown')+'). You can still mark the changes by tapping.'; })
-   .then(function(){ REC.busy=false; btn.disabled=false; recRender(); });
+   .then(function(an){ if(REC.songId!==sid) return; /* the player opened another song while this was listening */ REC.an=an; recAutoMatch(); })
+   .catch(function(e){ if(REC.songId!==sid) return; info.textContent='I could not analyse that file here ('+((e&&e.message)||'unknown')+'). You can still mark the changes by tapping.'; })
+   .then(function(){ if(REC.songId!==sid) return; REC.busy=false; btn.disabled=false; recRender(); });
 }
 /* a heard chord name, written back in the chart's own key (undo the capo/key shift) */
 function recTrans(name,shift){ var m=/^([A-G]#?)(.*)$/.exec(name); if(!m) return name; var r=AN_NOTES.indexOf(m[1]); return AN_NOTES[(r-shift+12)%12]+m[2]; }

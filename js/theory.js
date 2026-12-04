@@ -142,7 +142,7 @@ QX.openStrings=function(){
   var s=rnd(6),k=rnd(3);
   if(k===0) return {prompt:'What note is the open '+SNAME[s]+' string?',choices:noteChoices(pcOf(s,0)),board:[{s:s,f:0,kind:'ghost',label:'?',reveal:{kind:'found',label:NAMES[pcOf(s,0)]}}],
     explain:'The six open strings are E A D G B E, from the thick low E to the thin high E.'};
-  if(k===1) return {kind:'click',prompt:'Click the open '+NAMES[pcOf(s,0)]+' string (fret 0 on the string tuned to '+NAMES[pcOf(s,0)]+').',click:{s:s,pc:pcOf(s,0),f:0},
+  if(k===1) return {kind:'click',prompt:'Click the open '+SNAME[s]+' string (fret 0 on the string tuned to '+NAMES[pcOf(s,0)]+').',click:{s:s,pc:pcOf(s,0),f:0},
     after:[{s:s,f:0,kind:'found',label:NAMES[pcOf(s,0)]}],explain:'The '+SNAME[s]+' string is tuned to '+NAMES[pcOf(s,0)]+'.'};
   var num=6-s;
   return {prompt:'Strings are numbered from the thinnest. Which note is string number '+(s+1)+'?',choices:noteChoices(pcOf(s,0)),

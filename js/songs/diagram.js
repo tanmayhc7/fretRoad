@@ -2,7 +2,7 @@
 function chordDiagram(sym,opt){
   opt=opt||{}; var rawSym=sym; sym=String(sym==null?'':sym).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]}); var sh=chordShape(rawSym), W=opt.w||120, H=Math.round(W*1.22), lefty=!!save.lefty;
   if(!sh) return '<svg class="cdia" viewBox="0 0 120 146" role="img" aria-label="'+sym+', no diagram"><text x="60" y="78" text-anchor="middle" class="cd-sym">'+sym+'</text></svg>';
-  var lo=sh.lo, base=lo>3?lo:1, left=24, top=34, gx=(120-left-12)/5, gy=19, rows=5, svg='';
+  var lo=sh.lo, base=(lo>3||Math.max.apply(null,sh.frets)>5)?lo:1, left=24, top=34, gx=(120-left-12)/5, gy=19, rows=5, svg='';
   var xs=function(i){return left+(lefty?5-i:i)*gx}, fy=function(f){return top+(f-base+.5)*gy};
   svg+='<svg class="cdia" viewBox="0 0 120 146" role="img" aria-label="'+sym+' chord diagram, frets '+sh.frets.map(function(f){return f<0?'x':f}).join(' ')+'">';
   svg+='<text x="60" y="14" text-anchor="middle" class="cd-sym">'+sym+'</text>';

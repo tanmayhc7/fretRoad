@@ -14,9 +14,10 @@ function aiValues(id){ var c=aiCfg(),p=AI.providers[id]; if(!p) return {}; var v
 function aiConfigured(){ var c=aiCfg(),p=AI.providers[c.provider]; if(!p) return false; var v=aiValues(c.provider); return p.fields.every(function(f){ return f.optional||!!String(v[f.key]||'').trim(); }); }
 /* plain http is only for a model on your own machine or network, so a key is never sent in the clear across the internet */
 function aiUrlOk(u){
-  var m=/^(https?):\/\/([^\/:?#]+|\[[^\]]+\])(?::\d+)?(?:[\/?#]|$)/i.exec(String(u||'').trim()); if(!m) return false;
+  var m=/^(https?):\/\/([^\/:?#@]+|\[[^\]]+\])(?::\d+)?(?:[\/?#]|$)/i.exec(String(u||'').trim()); if(!m) return false;
   if(m[1].toLowerCase()==='https') return true; var h=m[2].toLowerCase();
-  return h==='localhost'||h==='[::1]'||/^127\./.test(h)||/^10\./.test(h)||/^192\.168\./.test(h)||/^172\.(1[6-9]|2\d|3[01])\./.test(h)||/\.local$/.test(h);
+  var ip=/^(127\.\d{1,3}\.\d{1,3}\.\d{1,3}|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3})$/;
+  return h==='localhost'||h==='[::1]'||ip.test(h)||/^[a-z0-9-]+\.local$/.test(h);
 }
 function aiFetch(url,opts){
   if(!aiUrlOk(url)) return Promise.reject(new Error('Use an https address (http is only allowed for a model on this computer or your own network).'));
