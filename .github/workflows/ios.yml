@@ -37,7 +37,41 @@ jobs:
           xcrun simctl io "$id" screenshot fretroad-simulator-4s.png
           sleep 16
           xcrun simctl io "$id" screenshot fretroad-simulator.png
+      - name: Check the intro has handed over to the game by 4 s
+        run: |
+          # The intro is almost all plain night sky (#0A0F2B); the game's map is not.
+          cat > night.swift <<'SWIFT'
+          import CoreGraphics
+          import Foundation
+          import ImageIO
+          for path in CommandLine.arguments.dropFirst() {
+              let src = CGImageSourceCreateWithURL(URL(fileURLWithPath: path) as CFURL, nil)!
+              let image = CGImageSourceCreateImageAtIndex(src, 0, nil)!
+              let w = image.width, h = image.height
+              var px = [UInt8](repeating: 0, count: w * h * 4)
+              let ctx = CGContext(data: &px, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
+                                  space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+              ctx.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
+              var night = 0
+              for i in stride(from: 0, to: px.count, by: 4)
+              where abs(Int(px[i]) - 0x0A) < 6 && abs(Int(px[i + 1]) - 0x0F) < 6 && abs(Int(px[i + 2]) - 0x2B) < 6 {
+                  night += 1
+              }
+              print(String(format: "%@ %.3f", path, Double(night) / Double(w * h)))
+          }
+          SWIFT
+          out=$(xcrun swift night.swift fretroad-simulator-4s.png fretroad-simulator.png)
+          echo "$out"
+          at4=$(echo "$out" | awk 'NR==1{print $2}'); at20=$(echo "$out" | awk 'NR==2{print $2}')
+          echo "::notice title=Night-sky share of the screen::4 s: $at4, 20 s: $at20"
+          # Still mostly plain sky at 4 s while the loaded game is not: the intro is holding.
+          if awk -v a="$at4" -v b="$at20" 'BEGIN{exit !(a > 0.85 && b < 0.85)}'; then
+            echo "::error::The intro is still showing 4 s after launch, although the game had loaded."
+            exit 1
+          fi
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: simulator-screenshot
           path: fretroad-simulator*.png
