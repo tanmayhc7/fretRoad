@@ -59,7 +59,10 @@ struct OpeningAnimation: View {
             guard (try? await Task.sleep(for: Self.patience)) != nil else { return }
             leave()
         }
-        .task(id: pageReady) { if pageReady && played { leave() } }
+        // Leave once both are true, in whichever order they happen. This closure is rebuilt each
+        // time the id changes, so it reads current values. (play() must not check pageReady itself:
+        // its task keeps the first view value, where pageReady is still false.)
+        .task(id: pageReady && played) { if pageReady && played { leave() } }
     }
 
     private func play() async {
@@ -80,7 +83,6 @@ struct OpeningAnimation: View {
             try? await Task.sleep(for: .milliseconds(550))
         }
         played = true
-        if pageReady { leave() }
     }
 
     private func leave() {
