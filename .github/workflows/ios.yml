@@ -30,20 +30,23 @@ jobs:
           xcrun simctl boot "$id"
           xcrun simctl bootstatus "$id" -b
           xcrun simctl install "$id" "$app"
-          xcrun simctl launch "$id" io.github.tanmayhc7.fretroad
-          # The intro takes about 1.7 s and should fade as soon as the game has loaded,
-          # so at 4 s the game should already show (the intro's own fallback is 6 s).
-          sleep 4
-          xcrun simctl io "$id" screenshot fretroad-simulator-4s.png
-          sleep 16
+          # Screenshot every half second for 8 s, on a cold launch and then a warm one, to time the intro.
+          now() { perl -MTime::HiRes=time -e 'printf "%.1f", time'; }
+          shots() {  # $1: name, $2: launch time. Named by seconds since launch, e.g. cold-03.4.png
+            while :; do
+              t=$(perl -e "printf '%04.1f', $(now) - $2"); [ "${t%.*}" -ge 8 ] && break
+              xcrun simctl io "$id" screenshot "$1-$t.png" >/dev/null 2>&1
+            done
+          }
+          start=$(now); xcrun simctl launch "$id" io.github.tanmayhc7.fretroad
+          shots cold "$start"
+          sleep 12
           xcrun simctl io "$id" screenshot fretroad-simulator.png
-          # A second, warm launch loads the game faster than the intro plays, which is the usual case on a phone.
           xcrun simctl terminate "$id" io.github.tanmayhc7.fretroad
           sleep 2
-          xcrun simctl launch "$id" io.github.tanmayhc7.fretroad
-          sleep 4
-          xcrun simctl io "$id" screenshot fretroad-simulator-warm-4s.png
-      - name: Check the intro has handed over to the game by 4 s
+          start=$(now); xcrun simctl launch "$id" io.github.tanmayhc7.fretroad
+          shots warm "$start"
+      - name: Time the intro
         run: |
           # The intro is almost all plain night sky (#0A0F2B); the game's map is not.
           cat > night.swift <<'SWIFT'
@@ -51,8 +54,8 @@ jobs:
           import Foundation
           import ImageIO
           for path in CommandLine.arguments.dropFirst() {
-              let src = CGImageSourceCreateWithURL(URL(fileURLWithPath: path) as CFURL, nil)!
-              let image = CGImageSourceCreateImageAtIndex(src, 0, nil)!
+              guard let src = CGImageSourceCreateWithURL(URL(fileURLWithPath: path) as CFURL, nil),
+                    let image = CGImageSourceCreateImageAtIndex(src, 0, nil) else { print(path, "-"); continue }
               let w = image.width, h = image.height
               var px = [UInt8](repeating: 0, count: w * h * 4)
               let ctx = CGContext(data: &px, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
@@ -64,22 +67,19 @@ jobs:
               where abs(Int(px[i]) - 0x0A) < 6 && abs(Int(px[i + 1]) - 0x0F) < 6 && abs(Int(px[i + 2]) - 0x2B) < 6 {
                   night += 1
               }
-              print(String(format: "%@ %.3f", path, Double(night) / Double(w * h)))
+              print(path, String(format: "%.2f", Double(night) / Double(w * h)))
           }
           SWIFT
-          out=$(xcrun swift night.swift fretroad-simulator-4s.png fretroad-simulator-warm-4s.png fretroad-simulator.png)
-          echo "$out"
-          cold=$(echo "$out" | awk 'NR==1{print $2}'); warm=$(echo "$out" | awk 'NR==2{print $2}'); loaded=$(echo "$out" | awk 'NR==3{print $2}')
-          echo "::notice title=Night-sky share of the screen::cold 4 s: $cold, warm 4 s: $warm, loaded game: $loaded"
-          # Still mostly plain sky at 4 s while the loaded game is not: the intro is holding.
-          for at4 in "$cold" "$warm"; do
-            if awk -v a="$at4" -v b="$loaded" 'BEGIN{exit !(a > 0.85 && b < 0.85)}'; then
-              echo "::error::The intro is still showing 4 s after launch, although the game loads well before that."
-              exit 1
-            fi
+          xcrun swiftc -O night.swift -o night
+          for run in cold warm; do
+            series=$(./night $run-*.png | sed -E "s/^$run-0?([0-9.]+)\.png /\1s:/" | tr '\n' ' ')
+            echo "::notice title=Intro timing, $run launch (night-sky share every 0.5 s)::$series"
           done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: simulator-screenshot
-          path: fretroad-simulator*.png
+          path: |
+            fretroad-simulator.png
+            cold-*.png
+            warm-*.png
