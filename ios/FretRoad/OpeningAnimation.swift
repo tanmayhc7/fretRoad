@@ -59,7 +59,7 @@ struct OpeningAnimation: View {
             guard (try? await Task.sleep(for: Self.patience)) != nil else { return }
             leave()
         }
-        .onChange(of: pageReady) { _ in if played { leave() } }
+        .task(id: pageReady) { if pageReady && played { leave() } }
     }
 
     private func play() async {
