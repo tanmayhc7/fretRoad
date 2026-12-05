@@ -88,7 +88,13 @@ extension WebViewController: WKNavigationDelegate {
     }
 
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
-        webView.load(URLRequest(url: BundleSchemeHandler.startURL))
+        // iOS can end the page's process, often while the app is in the background.
+        // Reload the same URL so the player comes back to the screen they were on.
+        if webView.url != nil {
+            webView.reload()
+        } else {
+            webView.load(URLRequest(url: BundleSchemeHandler.startURL))
+        }
     }
 }
 
@@ -112,6 +118,10 @@ extension WebViewController: WKDownloadDelegate {
         guard let file = downloads.removeValue(forKey: ObjectIdentifier(download)) else { return }
         // The share sheet lets the player pick "Save to Files", AirDrop, and so on.
         let sheet = UIActivityViewController(activityItems: [file], applicationActivities: nil)
+        // The share sheet has made its copy by the time it closes, so remove ours from tmp.
+        sheet.completionWithItemsHandler = { _, _, _, _ in
+            try? FileManager.default.removeItem(at: file.deletingLastPathComponent())
+        }
         sheet.popoverPresentationController?.sourceView = view
         sheet.popoverPresentationController?.sourceRect = CGRect(x: view.bounds.midX, y: view.bounds.midY, width: 1, height: 1)
         sheet.popoverPresentationController?.permittedArrowDirections = []
@@ -119,7 +129,8 @@ extension WebViewController: WKDownloadDelegate {
     }
 
     func download(_ download: WKDownload, didFailWithError error: any Error, resumeData: Data?) {
-        downloads.removeValue(forKey: ObjectIdentifier(download))
+        guard let file = downloads.removeValue(forKey: ObjectIdentifier(download)) else { return }
+        try? FileManager.default.removeItem(at: file.deletingLastPathComponent())
     }
 }
 
