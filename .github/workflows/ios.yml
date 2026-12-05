@@ -37,3 +37,9 @@ jobs:
         with:
           name: simulator-screenshot
           path: fretroad-simulator.png
+      - name: Zip the simulator app
+        run: cd build/Build/Products/Debug-iphonesimulator && ditto -c -k --keepParent FretRoad.app "$GITHUB_WORKSPACE/FretRoad-simulator.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FretRoad-simulator-app
+          path: FretRoad-simulator.zip
