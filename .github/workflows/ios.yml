@@ -37,6 +37,12 @@ jobs:
           xcrun simctl io "$id" screenshot fretroad-simulator-4s.png
           sleep 16
           xcrun simctl io "$id" screenshot fretroad-simulator.png
+          # A second, warm launch loads the game faster than the intro plays, which is the usual case on a phone.
+          xcrun simctl terminate "$id" io.github.tanmayhc7.fretroad
+          sleep 2
+          xcrun simctl launch "$id" io.github.tanmayhc7.fretroad
+          sleep 4
+          xcrun simctl io "$id" screenshot fretroad-simulator-warm-4s.png
       - name: Check the intro has handed over to the game by 4 s
         run: |
           # The intro is almost all plain night sky (#0A0F2B); the game's map is not.
@@ -61,15 +67,17 @@ jobs:
               print(String(format: "%@ %.3f", path, Double(night) / Double(w * h)))
           }
           SWIFT
-          out=$(xcrun swift night.swift fretroad-simulator-4s.png fretroad-simulator.png)
+          out=$(xcrun swift night.swift fretroad-simulator-4s.png fretroad-simulator-warm-4s.png fretroad-simulator.png)
           echo "$out"
-          at4=$(echo "$out" | awk 'NR==1{print $2}'); at20=$(echo "$out" | awk 'NR==2{print $2}')
-          echo "::notice title=Night-sky share of the screen::4 s: $at4, 20 s: $at20"
+          cold=$(echo "$out" | awk 'NR==1{print $2}'); warm=$(echo "$out" | awk 'NR==2{print $2}'); loaded=$(echo "$out" | awk 'NR==3{print $2}')
+          echo "::notice title=Night-sky share of the screen::cold 4 s: $cold, warm 4 s: $warm, loaded game: $loaded"
           # Still mostly plain sky at 4 s while the loaded game is not: the intro is holding.
-          if awk -v a="$at4" -v b="$at20" 'BEGIN{exit !(a > 0.85 && b < 0.85)}'; then
-            echo "::error::The intro is still showing 4 s after launch, although the game had loaded."
-            exit 1
-          fi
+          for at4 in "$cold" "$warm"; do
+            if awk -v a="$at4" -v b="$loaded" 'BEGIN{exit !(a > 0.85 && b < 0.85)}'; then
+              echo "::error::The intro is still showing 4 s after launch, although the game loads well before that."
+              exit 1
+            fi
+          done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
