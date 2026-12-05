@@ -31,9 +31,13 @@ jobs:
           xcrun simctl bootstatus "$id" -b
           xcrun simctl install "$id" "$app"
           xcrun simctl launch "$id" io.github.tanmayhc7.fretroad
-          sleep 20
+          # The intro takes about 1.7 s and should fade as soon as the game has loaded,
+          # so at 4 s the game should already show (the intro's own fallback is 6 s).
+          sleep 4
+          xcrun simctl io "$id" screenshot fretroad-simulator-4s.png
+          sleep 16
           xcrun simctl io "$id" screenshot fretroad-simulator.png
       - uses: actions/upload-artifact@v4
         with:
           name: simulator-screenshot
-          path: fretroad-simulator.png
+          path: fretroad-simulator*.png
