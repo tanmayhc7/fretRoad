@@ -7,6 +7,8 @@ import WebKit
 final class WebViewController: UIViewController {
     private var webView: WKWebView!
     private var downloads: [ObjectIdentifier: URL] = [:]
+    /// Lets the opening animation know the game is ready to show. Called once.
+    var onFirstLoad: (() -> Void)?
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -65,6 +67,24 @@ extension WebViewController: WKNavigationDelegate {
 
     func webView(_ webView: WKWebView, navigationAction: WKNavigationAction, didBecome download: WKDownload) {
         download.delegate = self
+    }
+
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        // Give the page a moment to lay out its first frame before the intro fades.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in
+            self?.onFirstLoad?()
+            self?.onFirstLoad = nil
+        }
+    }
+
+    func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: any Error) {
+        onFirstLoad?()
+        onFirstLoad = nil
+    }
+
+    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: any Error) {
+        onFirstLoad?()
+        onFirstLoad = nil
     }
 
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
