@@ -83,7 +83,15 @@ function createBoard(host,onCell){
       g.appendChild(inner); go.appendChild(g); map[key]=g;
     },
     drop:function(key){if(map[key]){map[key].remove(); delete map[key];}},
-    clearOrbs:function(){go.innerHTML=''; map={};},
+    clearOrbs:function(){go.innerHTML=''; map={}; svg.querySelectorAll('.str.muted').forEach(function(g){g.classList.remove('muted')});},
+    mute:function(s){  /* a string you don't play in this shape: an X where the open string sits, and the string fades */
+      var key='x'+s; if(map[key]) map[key].remove();
+      var g=el('g',{class:'orb muted',transform:'translate('+cellX(0)+','+rowY(s)+')'});
+      var inner=el('g',{class:'pop'}); inner.appendChild(el('circle',{class:'core',r:13}));
+      inner.appendChild(el('path',{class:'mx',d:'M-5.5 -5.5L5.5 5.5M-5.5 5.5L5.5 -5.5'}));
+      g.appendChild(inner); go.appendChild(g); map[key]=g;
+      var st=svg.querySelector('.str[data-s="'+s+'"]'); if(st) st.classList.add('muted');
+    },
     dim:function(key,on){if(map[key]) map[key].classList.toggle('dim',on)},
     flash:function(s,f,label,kind,ms){var k='fl'+s+','+f; this.orb(k,{s:s,f:f,label:label,kind:kind||'miss'}); var self=this; setTimeout(function(){self.drop(k)},ms||1100);},
     vib:function(s){var g=svg.querySelector('.str[data-s="'+s+'"]'); g.classList.remove('vib'); void g.getBoundingClientRect(); g.classList.add('vib');},
