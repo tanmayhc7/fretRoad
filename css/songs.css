@@ -511,3 +511,45 @@ html.light .sp-in input,html.light .ch-in input{background:rgba(255,255,255,.8)}
 .cl-read{display:flex;gap:14px;align-items:baseline;margin-top:8px}.cl-read b{font-size:20px;min-width:120px}
 .cl-cue{font-weight:600}.cl-cue.good{color:#63d8c3}.cl-cue.ok{color:var(--brass)}.cl-cue.bad{color:#f2708f}
 .cl-note{margin:6px 0 0;font-size:13px}
+
+/* Adaptive story (js/adapt.js): detour card under the map, signpost on the road, suggested drills */
+.ad-card{max-width:760px;margin:0 auto 16px;padding:14px 18px;border-radius:16px;border:1px solid var(--brass);background:rgba(12,16,44,.82);text-align:left}
+.ad-card.fly{border-color:var(--glass)}
+.ad-card p{margin:0 0 10px;font-family:var(--f-display);font-size:1.08rem;line-height:1.45}
+.ad-card .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+html.light .ad-card{background:rgba(255,255,255,.92)}
+.ad-sign{cursor:pointer}
+.ad-sign .ad-pole{stroke:var(--brass);stroke-width:2.5}
+.ad-sign .ad-board{fill:var(--brass);stroke:rgba(0,0,0,.35);stroke-width:1}
+.ad-sign .ad-txt{font:600 9px var(--f-body);fill:#1a1430;letter-spacing:.04em}
+.ad-sign:hover .ad-board,.ad-sign:focus .ad-board{filter:brightness(1.15)}
+.ad-sign:focus{outline:none}.ad-sign:focus-visible .ad-board{stroke:#fff;stroke-width:2}
+.mod .ad-tag{font-size:.82rem;color:var(--brass);font-weight:600}
+.mod.ad-sugg{border-color:var(--brass)}
+.ad-carry{color:var(--haze);font-size:.95rem}
+
+/* Song picks (js/songs/song-picks.js) */
+.sp{margin:14px 0 22px}
+.sp h2{margin:0 0 4px}
+.sp .sp-bar,.sp .sp-genres{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0}
+.sp select{font:inherit;padding:6px 10px;border-radius:10px;background:var(--panel);color:var(--moon);border:1px solid var(--line)}
+.sp-h{margin:16px 0 8px;font-size:1.05rem;color:var(--haze);font-weight:600}
+.sp-edit{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 4px}
+.sp-chord{font:inherit;min-width:48px;padding:7px 10px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--haze);cursor:pointer}
+.sp-chord.on{border-color:var(--brass);color:var(--moon);background:rgba(230,185,95,.16)}
+.sp-card .chips i.sp-new{color:var(--brass);font-weight:700}
+.sp-fine{margin-top:14px;font-size:.88rem}
+
+/* Take comparison (js/coach/take-compare.js) */
+.tc-card{margin-top:14px}
+.tc-pick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0}
+.tc-pick select{width:100%;font:inherit;font-size:.9rem;padding:6px 8px;border-radius:10px;background:var(--panel);color:var(--moon);border:1px solid var(--line)}
+.tc-sum{margin:10px 0;line-height:1.5}
+#tcTl{width:100%;display:block}
+@media (max-width:560px){.tc-pick{grid-template-columns:1fr}}
+/* Voice input (js/coach/voice.js) */
+.vc-mic{display:inline-flex;align-items:center;justify-content:center;padding:8px 12px}
+.vc-mic.on{border-color:#f2708f;color:#f2708f;animation:vcPulse 1.2s ease-in-out infinite}
+@keyframes vcPulse{50%{box-shadow:0 0 0 6px rgba(242,112,143,.18)}}
+@media (prefers-reduced-motion:reduce){.vc-mic.on{animation:none}}
+.tc-card .co-tile b{white-space:nowrap;font-size:1.15rem}

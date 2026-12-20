@@ -15,7 +15,7 @@ var resetArm=null;
 $('#reset').addEventListener('click',function(){
   var b=this;
   if(!resetArm){b.textContent='Press again to erase progress'; resetArm=setTimeout(function(){resetArm=null; b.textContent='Reset progress'},3000); return;}
-  clearTimeout(resetArm); resetArm=null; b.textContent='Reset progress'; save.done=[]; save.passed=[]; save.best={}; save.chSeen=[]; save.intro=true; ['pathRuns','evenBest','bestTime','elecDone'].forEach(function(k){delete save[k]}); viewCh=-1; persist(); drawMap(); updateStat(); toast('Progress reset.');
+  clearTimeout(resetArm); resetArm=null; b.textContent='Reset progress'; save.done=[]; save.passed=[]; save.best={}; save.chSeen=[]; save.intro=true; ['pathRuns','evenBest','bestTime','elecDone','adapt'].forEach(function(k){delete save[k]}); viewCh=-1; persist(); drawMap(); updateStat(); toast('Progress reset.');
 });
 document.addEventListener('pointerdown',function(){initAudio()},{once:true});
 function route(){
@@ -26,6 +26,7 @@ function route(){
   if(h==='warmup') return showWarm();
   var mj=/^jam-(.+)$/.exec(h); if(mj) return showJam(mj[1]);
   if(h==='coach') return showCoach();
+  if(h==='detour'&&typeof adShowDetour==='function') return adShowDetour();
   if(h==='coachquiz'&&typeof cqShow==='function') return cqShow();
   var mc=/^coach-(.+)$/.exec(h); if(mc) return showCoach(mc[1]);
   var m=/^stop-(\d+)$/.exec(h);

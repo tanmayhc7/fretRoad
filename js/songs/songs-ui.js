@@ -17,6 +17,7 @@ function newId(){return 's'+Date.now().toString(36)+Math.floor(Math.random()*1e4
 function songsList(){return save.songs||(save.songs=[])}
 function showSongs(){
   showView('songs'); var list=songsList(), g=$('#songList'); g.innerHTML='';
+  if(typeof spDraw==='function') spDraw();
   if(!list.length){var e=document.createElement('p'); e.className='empty'; e.textContent='No songs yet. Paste a chord chart below, or drop in a file or photo.'; g.appendChild(e);}
   list.forEach(function(s){
     var ch=parseChart(s.text,s.title), u=uniqueChords(ch.seq);

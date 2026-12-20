@@ -69,7 +69,7 @@ function drawMap(){ sizeMapLabels();
     b.addEventListener('click',function(){location.hash=dest(l.id)});
     li.appendChild(b); ol.appendChild(li);
   });
-  updateStat(); drawMods();
+  updateStat(); drawMods(); if(typeof adMapDraw==='function') adMapDraw();
 }
 
 /* dialogue overlay */
