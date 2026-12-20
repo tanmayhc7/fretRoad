@@ -229,13 +229,16 @@ var SCALES={'Major':[0,2,4,5,7,9,11],'Natural minor':[0,2,3,5,7,8,10],'Minor pen
   Object.keys(SCALES).forEach(function(n,i){var o=document.createElement('option'); o.value=n; o.textContent=n; if(i===2) o.selected=true; s.appendChild(o);});
 })();
 function drawScale(){
-  var mode=$('#sMode').value, chordMode=mode==='chord', findMode=mode==='find';
-  document.querySelectorAll('#v-sand .forScale').forEach(function(e){var h=chordMode||findMode; e.hidden=h; e.style.display=h?'none':''}); document.querySelectorAll('#v-sand .forChord').forEach(function(e){e.hidden=!chordMode; e.style.display=chordMode?'':'none'});
-  document.querySelectorAll('#v-sand .forFind').forEach(function(e){e.hidden=!findMode; e.style.display=findMode?'':'none'});
+  var mode=$('#sMode').value, chordMode=mode==='chord', findMode=mode==='find', keysMode=mode==='keys';
+  /* a control shows in every mode whose class it carries: forScale, forChord, forFind, forKey */
+  var cls={scale:'forScale',chord:'forChord',find:'forFind',keys:'forKey'}[mode];
+  document.querySelectorAll('#v-sand .forScale, #v-sand .forChord, #v-sand .forFind, #v-sand .forKey').forEach(function(e){var show=e.classList.contains(cls); e.hidden=!show; e.style.display=show?'':'none'});
   if(typeof finderLabels==='function') finderLabels(findMode);
-  $('#sKeyLbl').hidden=findMode; $('#sFindOut').hidden=!findMode;
+  $('#sKeyLbl').hidden=findMode; $('#sFindOut').hidden=!findMode; $('#sKeyOut').hidden=!keysMode;
   $('#sEasyNote').hidden=!chordMode; if(boardS) boardS.clearLinks();
   if(findMode) return finderDraw();
+  if(keysMode) return kcDraw();
+  $('#sShapeLbl').style.display=$('#sEasyLbl').style.display=chordMode?'':'none';
   if(chordMode) return drawChordShape();
   var root=+$('#sKey').value, sc=SCALES[$('#sScale').value], ints=$('#sShow').value==='ints', tri=$('#sTri').checked;
   var third=sc.indexOf(3)>-1?3:(sc.indexOf(4)>-1?4:-1), tones=[0]; if(third>-1) tones.push(third); if(sc.indexOf(7)>-1) tones.push(7);
@@ -254,11 +257,12 @@ function showSandbox(){
       pluck(OPEN[s]+f); boardS.vib(s);
       if($('#sMode').value==='chord') return;
       var root=+$('#sKey').value, sc=SCALES[$('#sScale').value], iv=(pcOf(s,f)-root+12)%12;
+      if($('#sMode').value==='keys'&&kcCurrent().tones.indexOf(pcOf(s,f))>-1) return;  /* a chord note outside the scale is still right */
       if(sc.indexOf(iv)<0) boardS.flash(s,f,NAMES[pcOf(s,f)],'miss',700);
     });
-    ['sKey','sScale','sShow','sTri','sMode','sChordQ','sShape','sEasy'].forEach(function(id){$('#'+id).addEventListener('change',function(){ if(id==='sKey'||id==='sChordQ'||id==='sMode') fillShapes(); if(id!=='sEasy') easyFill(); drawScale(); })});
+    ['sKey','sScale','sShow','sTri','sMode','sChordQ','sShape','sEasy'].forEach(function(id){$('#'+id).addEventListener('change',function(){ if(id==='sKey'||id==='sChordQ'||id==='sMode'||id==='sScale') fillShapes(); if(id!=='sEasy') easyFill(); drawScale(); })});
     var qs=$('#sChordQ'); [['','major'],['m','minor'],['7','7'],['m7','minor 7'],['maj7','major 7'],['sus4','sus4'],['sus2','sus2'],['add9','add9'],['6','6'],['5','power chord (5)']].forEach(function(x){var o=document.createElement('option'); o.value=x[0]; o.textContent=x[1]; qs.appendChild(o)});
-    $('#sStrum').addEventListener('click',function(){ var sh=easyCurrent()||currentShape(); if(sh) strum(sh.frets.map(function(f,i){return f<0?null:LOW_OPEN[i]+f}).filter(function(x){return x!==null}),.05); });
+    $('#sStrum').addEventListener('click',function(){ var sh=(typeof kcEasyOn!=='function'||kcEasyOn()?easyCurrent():null)||currentShape(); if(sh) strum(sh.frets.map(function(f,i){return f<0?null:LOW_OPEN[i]+f}).filter(function(x){return x!==null}),.05); });
     fillShapes(); easyFill(); syncLefty();
   }
   drawScale();
@@ -266,7 +270,7 @@ function showSandbox(){
 
 
 /* sandbox: chord shapes (strings low to high in chords.js, high to low on the board) */
-function sandboxChordSym(){ return SHARP_NAMES[+$('#sKey').value]+$('#sChordQ').value; }
+function sandboxChordSym(){ if($('#sMode').value==='keys'&&typeof kcCurrent==='function') return kcCurrent().sym; return SHARP_NAMES[+$('#sKey').value]+$('#sChordQ').value; }
 function fillShapes(){ var sel=$('#sShape'), prev=sel.value, opts=chordShapeOptions(sandboxChordSym()); sel.innerHTML=''; opts.forEach(function(o,i){var e=document.createElement('option'); e.value=i; e.textContent=o.name; sel.appendChild(e)}); if(prev&&sel.querySelector('option[value="'+prev+'"]')) sel.value=prev; }
 function currentShape(){ var o=chordShapeOptions(sandboxChordSym()); return o[+$('#sShape').value]||o[0]||null; }
 function drawChordShape(){

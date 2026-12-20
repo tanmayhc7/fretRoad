@@ -23,6 +23,7 @@ python3 ui_paths.py         # fret-path drills: animated neck walk, exact route,
 python3 ui_fingers.py       # daily finger exercises: level question, ten per level, rotation
 python3 ui_tuning.py        # DADGAD chord shapes and the tuning picker
 python3 ui_finder.py        # sandbox chord finder
+python3 ui_keychords.py     # sandbox chords in a key: numerals, spelling, borrowed chords, play through
 python3 ui_profiles.py      # player profiles in Settings
 python3 ui_cast.py          # Chromecast sender + receiver (fake Cast framework)
 - `ui_tuning.py`: DADGAD chord shapes, the tuning picker on Songs and in the jam, standard tuning untouched.
