@@ -63,18 +63,22 @@ function kcSelect(i,play){
   kcIndex=(i+7)%7; fillShapes(); drawScale();
   if(play) kcStrum();
 }
-function kcStrum(){ var sh=currentShape(); if(sh) strum(sh.frets.map(function(f,i){return f<0?null:LOW_OPEN[i]+f}).filter(function(x){return x!==null}),.05); }
+/* Easier versions only apply in the one-shape view, where they are drawn. */
+function kcEasyOn(){ return $('#sMode').value!=='keys'||$('#sKView').value==='shape'; }
+function kcStrum(){ var sh=(kcEasyOn()&&typeof easyCurrent==='function'?easyCurrent():null)||currentShape(); if(sh) strum(sh.frets.map(function(f,i){return f<0?null:LOW_OPEN[i]+f}).filter(function(x){return x!==null}),.05); }
 
 function kcDraw(){
   var data=kcData(), c=data.chords[kcIndex], root=+$('#sKey').value, sc=SCALES[$('#sScale').value], ints=$('#sShow').value==='ints', view=$('#sKView').value;
   var spelled={}; data.names.forEach(function(n,i){spelled[(root+data.parent.sc[i])%12]=n.pretty});
   function label(pc){ return ints?INTS[(pc-c.root+12)%12]:(spelled[pc]||NAMES[pc]); }
   kcButtons();
-  $('#sShapeLbl').style.display=view==='shape'?'':'none';
-  boardS.clearOrbs();
+  $('#sShapeLbl').style.display=$('#sEasyLbl').style.display=view==='shape'?'':'none'; $('#sEasyNote').hidden=view!=='shape';
+  boardS.clearOrbs(); boardS.clearLinks();
   if(view==='shape'){
-    var sh=currentShape();
+    var sh=currentShape(), ez=null;
+    if(typeof easyFill==='function'){ easyFill(); ez=easyCurrent(); easyNote(ez,sh&&sh.frets); }
     if(!sh) toast('No shape on file for '+c.name+'.');
+    else if(ez) easyDraw(boardS,ez,parseChord(c.sym));
     else sh.frets.forEach(function(f,i){ var s=5-i; if(f<0){ boardS.mute(s); return; } var pc=pcOf(s,f); boardS.orb('s'+s+','+f,{s:s,f:f,label:label(pc),kind:pc===c.root?'root kc-root':'tone'}); });
   } else {
     for(var s=0;s<6;s++)for(var f=0;f<=FRETS;f++){
