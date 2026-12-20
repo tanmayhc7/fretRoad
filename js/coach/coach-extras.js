@@ -32,15 +32,16 @@ function cxNeedAI(){ if(aiConfigured()) return false; aiOpenDialog(); return tru
 function cxRun(host,label,task,user,extra,live,remember){
   host.hidden=false; host.innerHTML=''; var l=document.createElement('span'); l.className='lab'; l.textContent=label; host.appendChild(l);
   var body=document.createElement('div'); body.className='cx-body jsub'; body.textContent='Your coach is thinking...'; host.appendChild(body); var ref=save;
-  return cxAsk(task,user,extra).then(function(t){ if(!live()) return; if(remember&&ref===save) coachRemember(coachMemLines(t)); body.className='cx-body'; body.innerHTML=''; coachRender(body,cxClean(t),false); })
-    .catch(function(e){ if(!live()) return; body.textContent='Your model did not answer: '+((e&&e.message)||'error')+'. Try again in a moment.'; });
+  /* resolves true when the answer is shown, false when the model failed (so the caller can offer the button again) */
+  return cxAsk(task,user,extra).then(function(t){ if(!live()) return true; if(remember&&ref===save) coachRemember(coachMemLines(t)); body.className='cx-body'; body.innerHTML=''; coachRender(body,cxClean(t),false); return true; })
+    .catch(function(e){ if(!live()) return true; body.textContent='Your model did not answer: '+((e&&e.message)||'error')+'. Try again in a moment.'; return false; });
 }
 
 /* ---------- 1. explain this stop ---------- */
 function cxQuizReset(){ CX.qTok++; var h=$('#qCoach'); if(h){ h.hidden=true; h.innerHTML=''; } }
 function cxQuizExplain(acts,q,ok){
   if(!aiConfigured()) return; var tok=CX.qTok;
-  mkBtn(acts,'Ask the coach why','quiet',function(){ if(CX.qTok!==tok) return; this.disabled=true;
+  var btn=mkBtn(acts,'Ask the coach why','quiet',function(){ if(CX.qTok!==tok) return; btn.disabled=true;
     var where=Q.mode==='stop'&&Q.level?'the quiz for the stop "'+Q.level.title+'"':(Q.mod?'the practice drill "'+Q.mod.name+'"':'a quiz');
     var right=(q.choices||[]).filter(function(c){ return c.ok; }).map(function(c){ return c.label; });
     var u=['Explain this question from '+where+' in plain words.','Question: '+q.prompt];
@@ -48,7 +49,7 @@ function cxQuizExplain(acts,q,ok){
     if(right.length) u.push('Right answer: '+right.join(' or ')+'.');
     u.push(q.picked?'I answered: '+q.picked+' ('+(ok?'right':'wrong')+').':(ok?'I got it right.':'I got it wrong.'));
     if(q.explain) u.push('The app\'s own explanation: '+q.explain);
-    cxRun($('#qCoach'),'Your coach','explain',u.join('\n'),CX_EXPLAIN,function(){ return CX.qTok===tok; },false);
+    cxRun($('#qCoach'),'Your coach','explain',u.join('\n'),CX_EXPLAIN,function(){ return CX.qTok===tok; },false).then(function(ok){ if(!ok) btn.disabled=false; });
   });
 }
 function cxLessonReset(){ CX.lTok++; var h=$('#lCoach'),b=$('#lAsk'); if(h){ h.hidden=true; h.innerHTML=''; } if(b){ b.hidden=!aiConfigured(); b.disabled=false; } }
@@ -66,12 +67,12 @@ function cxReviewOffer(rv){
   var tok=++CX.qTok,box=document.createElement('div'); box.className='cx-review'; rv.appendChild(box);
   var where=Q.mode==='stop'&&Q.level?'the stop "'+Q.level.title+'"'+(typeof isDone==='function'&&isDone(Q.level.id)?' (link id stop-'+Q.level.id+')':''):(Q.mod?'the practice drill "'+Q.mod.name+'" (link id practice-'+Q.mod.id+')':'a quiz');
   var row=document.createElement('div'); row.className='acts'; box.appendChild(row); var out=document.createElement('div'); out.className='cx-ans'; out.hidden=true; out.setAttribute('aria-live','polite'); box.appendChild(out);
-  mkBtn(row,'Turn my '+(miss.length===1?'miss':miss.length+' misses')+' into a 5-minute drill','',function(){ if(CX.qTok!==tok) return; this.disabled=true;
+  var btn=mkBtn(row,'Turn my '+(miss.length===1?'miss':miss.length+' misses')+' into a 5-minute drill','',function(){ if(CX.qTok!==tok) return; btn.disabled=true;
     var u=['I just did the quiz for '+where+' and missed these questions on the first try:'];
     miss.forEach(function(q,i){ var right=(q.choices||[]).filter(function(c){ return c.ok; }).map(function(c){ return c.label; });
       u.push((i+1)+') '+q.prompt+(right.length?' Right answer: '+right.join(' or ')+'.':'')+(q.picked?' I answered: '+q.picked+'.':'')+(q.explain?' Why: '+q.explain:'')); });
     u.push('Make me a 5-minute drill for exactly these.');
-    cxRun(out,'Your 5-minute drill','review',u.join('\n'),CX_REVIEW,function(){ return CX.qTok===tok; },true);
+    cxRun(out,'Your 5-minute drill','review',u.join('\n'),CX_REVIEW,function(){ return CX.qTok===tok; },true).then(function(ok){ if(!ok) btn.disabled=false; });
   });
 }
 
@@ -80,7 +81,7 @@ function cxTipDraw(){
   var box=$('#cxTip'); if(!box) return; var M=coachMem(),today=cxDay();
   if(!aiConfigured()||M.tipOff||!(M.facts.length||M.log.length||M.seen)){ box.hidden=true; return; }
   var tip=M.tip&&M.tip.day===today&&typeof M.tip.text==='string'?M.tip:null;
-  if(!tip&&!CX.tipBusy&&CX.tipFail!==today) cxTipFetch(false);
+  if(!tip&&!CX.tipBusy&&CX.tipFail!==cxTipKey()) cxTipFetch(false);
   if(!tip&&!CX.tipBusy){ box.hidden=true; return; }
   box.hidden=false; box.innerHTML='';
   var lab=document.createElement('span'); lab.className='lab'; lab.textContent='Today\'s tip from your coach'; box.appendChild(lab);
@@ -93,11 +94,13 @@ function cxTipDraw(){
   if(tip){ var an=mkBtn(row,'Another tip','quiet',function(){ an.disabled=true; cxTipFetch(true); }); an.disabled=CX.tipBusy; }
   mkBtn(row,'Hide tips','quiet',function(){ coachMem().tipOff=true; persist(); box.hidden=true; toast('Tips hidden. Turn them back on from the coach screen.'); });
 }
+/* a failed tip is not asked for again the same day, unless the AI settings change (a fixed key, another model) */
+function cxTipKey(){ var c=''; try{ c=localStorage.getItem(AI.cfgKey)||''; }catch(e){} return cxDay()+'|'+c; }
 function cxTipFetch(force){
   var M=coachMem(),ref=save,today=cxDay(),old=M.tip&&M.tip.text; CX.tipBusy=true;
   cxAsk('tip','Today\'s tip, please.'+(force&&old?' Make it about something other than this one: '+old:''),CX_TIP).then(function(t){
     var txt=cxClean(t).slice(0,600); if(!txt) throw new Error('empty'); if(ref===save){ M.tip={day:today,text:txt}; persist(); }
-  }).catch(function(){ if(!force) CX.tipFail=today; else toast('Your model did not answer. Try again in a moment.'); })
+  }).catch(function(){ if(!force) CX.tipFail=cxTipKey(); else toast('Your model did not answer. Try again in a moment.'); })
   .then(function(){ CX.tipBusy=false; if(!$('#v-map').hidden) cxTipDraw(); });
 }
 
@@ -160,8 +163,11 @@ function cxChartParse(t){
 }
 /* chords-only chart text that the Songs importer and the play-along already read */
 function cxChartText(c){
-  var L=['{title: '+c.title+'}']; if(c.artist) L.push('{artist: '+c.artist+'}'); if(c.capo) L.push('Capo '+c.capo); if(c.tempo) L.push('{tempo: '+c.tempo+'}'); if(c.strum) L.push('Strum: '+c.strum);
-  c.sections.forEach(function(s){ L.push(''); L.push('['+(SECTION_RE.test('['+s.name+']')?s.name:'Interlude, '+s.name)+']'); for(var i=0;i<s.chords.length;i+=4) L.push(s.chords.slice(i,i+4).join('   ')); });
+  /* the chart reader takes "capo N" from anywhere in the text, so a title or artist that says it is left to the song's own title;
+     the strum is joined with dashes so a pattern like "D D D D" is never read as a line of D chords */
+  var L=[],noCapo=function(v){ return v&&!/capo\s*(?:on\s*)?(?:fret\s*)?\d/i.test(v); };
+  if(noCapo(c.title)) L.push('{title: '+c.title+'}'); if(noCapo(c.artist)) L.push('{artist: '+c.artist+'}'); if(c.capo) L.push('Capo '+c.capo); if(c.tempo) L.push('{tempo: '+c.tempo+'}'); if(c.strum) L.push('Strum: '+c.strum.replace(/\s+/g,'-'));
+  c.sections.forEach(function(s){ if(L.length) L.push(''); L.push('['+(SECTION_RE.test('['+s.name+']')?s.name:'Interlude, '+s.name)+']'); for(var i=0;i<s.chords.length;i+=4) L.push(s.chords.slice(i,i+4).join('   ')); });
   return L.join('\n');
 }
 function cxChartCard(host,c){
@@ -227,12 +233,14 @@ function cxCanSpeak(){ return typeof window.speechSynthesis!=='undefined'&&typeo
 function cxSpeakOn(){ return !!coachMem().speak&&cxCanSpeak(); }
 function cxHush(){ if(!cxCanSpeak()) return; var S=window.speechSynthesis; try{ if(S.speaking||S.pending) S.cancel(); }catch(e){} }
 function cxSpeechText(t){
+  var names={}; coachLinks().forEach(function(l){ names[l.id]=l.name.replace(/\s*\(.*\)$/,''); });
+  t=String(t||'').replace(/\[\[open:([^\]|]*)\]\]/g,function(a,id){ id=id.trim(); return names[id]||''; });
   return cxClean(String(t||'').replace(/\[\[choices\+?:([^\]]*)\]\]/gi,function(a,o){ var x=o.split('|').map(function(s){ return s.trim(); }).filter(Boolean); return x.length?'\nYou can answer: '+x.join(', ')+'.\n':''; }))
     .replace(/```[\s\S]*?```/g,' (see the screen for this part) ').replace(/\[\[open:[^\]|]*\|?([^\]]*)\]\]/g,'$1').replace(/\*\*|__|`/g,'').replace(/^#{1,6}\s+/gm,'').replace(/^\s*[-*•]\s+/gm,'')
     .replace(/(\d)\s*ms\b/g,'$1 milliseconds').replace(/\bbpm\b/gi,'beats per minute').replace(/±/g,'plus or minus ').replace(/→/g,' to ').replace(/\s+/g,' ').trim();
 }
 function cxSay(t){
-  if(!cxSpeakOn()||CO.rec||CO.starting) return; var s=cxSpeechText(t); if(!s) return; cxHush();
+  if(!cxSpeakOn()||CO.rec||CO.starting||$('#v-coach').hidden) return;  /* not over a take, and not after leaving the coach */ var s=cxSpeechText(t); if(!s) return; cxHush();
   /* long utterances get cut off in some browsers, so speak sentence by sentence */
   var parts=s.match(/[^.!?]+[.!?]*\s*/g)||[s],chunk='',out=[]; parts.forEach(function(p){ if((chunk+p).length>220&&chunk){ out.push(chunk); chunk=''; } chunk+=p; }); if(chunk.trim()) out.push(chunk);
   out.forEach(function(c){ var u=new SpeechSynthesisUtterance(c.trim()); u.lang=document.documentElement.lang||'en'; try{ window.speechSynthesis.speak(u); }catch(e){} });

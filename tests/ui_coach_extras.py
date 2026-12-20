@@ -77,7 +77,7 @@ with sync_playwright() as p:
     ctx=b.new_context(viewport={'width':1280,'height':900})
     today=time.strftime('%Y-%m-%d')
     SAVE['warm']={'days':{today:'x'},'start':today}
-    ctx.add_init_script("window.__FRETROAD_TEST={}; window.__said=[]; window.__hush=0; try{ Object.defineProperty(window,'speechSynthesis',{value:{speak:function(u){window.__said.push(u.text)},cancel:function(){window.__hush++}},configurable:true}); window.SpeechSynthesisUtterance=function(t){this.text=t}; }catch(e){}"
+    ctx.add_init_script("window.__FRETROAD_TEST={}; window.__said=[]; window.__hush=0; try{ Object.defineProperty(window,'speechSynthesis',{value:{speaking:true,pending:false,speak:function(u){window.__said.push(u.text)},cancel:function(){window.__hush++}},configurable:true}); window.SpeechSynthesisUtterance=function(t){this.text=t}; }catch(e){}"
                         "try{ if(!localStorage.getItem('fretroad-v1')) localStorage.setItem('fretroad-v1',%s)}catch(e){}"%json.dumps(json.dumps(SAVE)))
     seen=[]
     def handle(route):
