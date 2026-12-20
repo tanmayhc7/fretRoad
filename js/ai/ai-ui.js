@@ -43,7 +43,7 @@ function aiOpenDialog(){ $('#aiOverlay').hidden=false; aiSettingsInto($('#aiSett
 function aiSettingsInto(box){
   box.innerHTML='';
   var cfg=aiCfg(), cur=AI.providers[cfg.provider]?cfg.provider:AI.order[0];
-  var p1=document.createElement('p'); p1.className='jsub'; p1.textContent='Requests go straight from this browser to the address you give. Only notes, tab, capo, tempo and chord are sent (never audio). Your key is stored only in this browser.'; box.appendChild(p1);
+  var p1=document.createElement('p'); p1.className='jsub'; p1.textContent='Requests go straight from this browser to the address you give. Only text is sent: your chat with the coach, take reports (timing numbers), and riff notes. Never audio. Your key is stored only in this browser.'; box.appendChild(p1);
   var lab=document.createElement('label'); lab.className='fld'; lab.textContent='Provider '; var sel=document.createElement('select'); sel.id='aiProv'; AI.order.forEach(function(id){ var o=document.createElement('option'); o.value=id; o.textContent=AI.providers[id].name; if(id===cur) o.selected=true; sel.appendChild(o); }); lab.appendChild(sel); box.appendChild(lab);
   var fields=document.createElement('div'); fields.id='aiFields'; box.appendChild(fields);
   function draw(){ fields.innerHTML=''; var id=sel.value,v=aiValues(id); AI.providers[id].fields.forEach(function(f){ var l=document.createElement('label'); l.className='fld'; l.textContent=f.label+' '; var i=document.createElement('input'); i.type=f.secret?'password':'text'; i.value=v[f.key]||''; i.dataset.k=f.key; i.autocomplete='off'; i.spellcheck=false; l.appendChild(i); fields.appendChild(l); }); }
@@ -51,13 +51,13 @@ function aiSettingsInto(box){
   var row=document.createElement('div'); row.className='row'; box.appendChild(row);
   function collect(){ var c=aiCfg(); c.provider=sel.value; c.vals=c.vals||{}; var o={}; fields.querySelectorAll('input').forEach(function(i){ o[i.dataset.k]=i.value.trim(); }); c.vals[sel.value]=o; return c; }
   var note=document.createElement('p'); note.className='jsub'; note.id='aiNote'; note.textContent=aiConfigured()?'A model is set up on this device.':'No model set up yet.';
-  mkBtn(row,'Save','primary',function(){ aiSaveCfg(collect()); note.textContent='Saved on this device.'; riffRefreshAsk(); });
+  mkBtn(row,'Save','primary',function(){ aiSaveCfg(collect()); note.textContent='Saved on this device.'; riffRefreshAsk(); if(typeof coachRefreshAI==='function') coachRefreshAI(); });
   mkBtn(row,'Test','',function(){ aiSaveCfg(collect()); note.textContent='Asking...'; aiAsk({task:'test',system:'Reply with the single word: ready',user:'Are you there?'}).then(function(t){ note.textContent='It answered: '+t.slice(0,80); riffRefreshAsk(); }).catch(function(e){ note.textContent=(e&&e.message)||'Failed'; }); });
   mkBtn(row,'Forget my settings','quiet',function(){ try{ localStorage.removeItem(AI.cfgKey); }catch(e){} aiSettingsInto(box); riffRefreshAsk(); });
   box.appendChild(note);
 }
 (function(){
-  $('#aiBtn').addEventListener('click',aiOpenDialog); $('#aiClose').addEventListener('click',function(){ $('#aiOverlay').hidden=true; riffRefreshAsk(); });
+  $('#aiBtn').addEventListener('click',function(){ location.hash='coach'; }); $('#aiClose').addEventListener('click',function(){ $('#aiOverlay').hidden=true; riffRefreshAsk(); if(typeof coachRefreshAI==='function') coachRefreshAI(); });
   $('#aiOverlay').addEventListener('click',function(e){ if(e.target===$('#aiOverlay')) $('#aiOverlay').hidden=true; });
   document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&!$('#aiOverlay').hidden) $('#aiOverlay').hidden=true; });
 })();

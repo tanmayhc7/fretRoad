@@ -137,6 +137,7 @@ function importFile(f){
   $('#impText').addEventListener('input',impPreview); $('#impTitle').addEventListener('input',impPreview);
   $('#impSave').addEventListener('click',impSave); $('#impCancel').addEventListener('click',function(){$('#songAdd').hidden=true});
   $('#addSongBtn').addEventListener('click',function(){openImport(null)});
+  $('#coachStartBtn').addEventListener('click',function(){ if(typeof coachNew==='function') coachNew(); location.hash='coach'; });
   $('#impFile').addEventListener('change',function(){ if(this.files[0]) importFile(this.files[0]); this.value=''; });
   var dz=$('#impDrop'); ['dragenter','dragover'].forEach(function(e){dz.addEventListener(e,function(ev){ev.preventDefault(); dz.classList.add('over')})});
   ['dragleave','drop'].forEach(function(e){dz.addEventListener(e,function(ev){ev.preventDefault(); dz.classList.remove('over')})});
