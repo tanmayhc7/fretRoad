@@ -24,6 +24,7 @@ function prefsBuild(){
   var o=document.createElement('div'); o.className='overlay'; o.id='prefOverlay'; o.hidden=true; o.setAttribute('role','dialog'); o.setAttribute('aria-label','Settings');
   o.innerHTML='<div class="storybox"><h2>Settings</h2>'+
     '<div class="prefrow"><b>Players</b><div id="prefPlayers"></div></div>'+
+    '<div class="prefrow"><b>Backup</b><div class="remind"><p class="jsub">Download this player\'s progress to a file and import it on another browser or device. It includes chapters, practice and songs, and everything your AI coach knows: its notes about you, your takes, the chat, the practice plan and the week plan, so you do not spend tokens building it again. Your model keys are never put in the file. Song recordings stay on this device.</p><div class="row" id="prefBackup"></div></div></div>'+
     '<div class="prefrow"><b>TV</b><div class="remind"><p class="jsub">Show a group jam or the daily exercise on a Chromecast, with everyone\'s progress. Paste your Cast Application ID (see docs/CHROMECAST.md), then use the TV button.</p><label>Application ID <input type="text" id="castId" maxlength="16" placeholder="e.g. 1A2B3C4D" autocomplete="off"></label></div></div>'+
     '<div class="prefrow"><b>Theme</b><div class="seg3" id="prefTheme" role="group" aria-label="Theme"></div></div>'+
     '<div class="prefrow"><b>Left-handed</b><label class="chk"><input type="checkbox" id="prefLefty"> Mirror the fretboard and chord diagrams</label></div>'+
@@ -32,6 +33,7 @@ function prefsBuild(){
       '<p class="jsub" id="remNote"></p><button class="btn" id="remIcs">Add a repeating event to my calendar</button></div></div>'+
     '<div class="row"><button class="btn quiet" id="prefClose">Close</button></div></div>';
   document.body.appendChild(o);
+  if(typeof backupInto==='function') backupInto($('#prefBackup'),{exp:'prefExp',imp:'prefImp'});
   [['dark','Dark'],['light','Light'],['auto','Match device']].forEach(function(x){
     var b=document.createElement('button'); b.className='btn'; b.dataset.v=x[0]; b.textContent=x[1];
     b.addEventListener('click',function(){save.theme=x[0]; persist(); applyPrefs(); prefsSync()}); $('#prefTheme').appendChild(b);

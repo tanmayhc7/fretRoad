@@ -44,7 +44,7 @@ function coachBuild(){
    '<div class="gcard co-chat"><span class="lab">Coach</span><div class="co-msgs" id="coMsgs" aria-live="polite"></div><div class="chips co-starts" id="coStarts"></div>'+
     '<p class="jsub" id="coNoAI" hidden>To chat, plug in your own model under <button class="btn quiet" id="coSet2">AI settings</button>. The timing report on the right works without one.</p>'+
     '<div class="co-in"><textarea id="coIn" rows="2" placeholder="Ask your coach anything about guitar..." aria-label="Message to the coach"></textarea><button class="btn primary" id="coSend">Send</button></div>'+
-    '<details class="co-mem" id="coMem"><summary id="coMemSum">What your coach remembers</summary><p class="jsub">Kept on this device for this player, and sent to your model with each message so it does not ask the same things again. New session keeps these notes.</p><ul id="coMemList"></ul><div class="row"><button class="btn quiet" id="coMemClear">Forget everything</button></div></details></div>'+
+    '<details class="co-mem" id="coMem"><summary id="coMemSum">What your coach remembers</summary><p class="jsub">Kept on this device for this player, and sent to your model with each message so it does not ask the same things again. New session keeps these notes.</p><ul id="coMemList"></ul><div class="row" id="coMemRow"><button class="btn quiet" id="coMemClear">Forget everything</button></div><p class="jsub">Download progress saves these notes, your chat and your plans with the rest of your progress, so another device can pick up where you left off.</p></details></div>'+
    '<div class="co-side">'+
     '<div class="gcard"><span class="lab">Practice setup</span>'+
      '<div class="co-form">'+
@@ -87,6 +87,7 @@ function coachBuild(){
   $('#coRec').addEventListener('click',function(){ if(CO.rec) coachStopTake(false); else coachRecord(); });
   $('#coCal').addEventListener('click',coachCalibrate);
   $('#coAsk').addEventListener('click',function(){ var t=CO.takes[CO.takes.length-1]; if(t) coachSendTake(t); });
+  if(typeof backupInto==='function') backupInto($('#coMemRow'),{exp:'coExp',imp:'coImp',before:$('#coMemClear')});
   $('#coMemClear').addEventListener('click',function(){ var b=this; if(!b.dataset.sure){ b.dataset.sure='1'; b.textContent='Press again to forget everything'; setTimeout(function(){ b.dataset.sure=''; b.textContent='Forget everything'; },3000); return; }
     b.dataset.sure=''; b.textContent='Forget everything'; var M=coachMem(); M.facts=[]; M.log=[]; delete M.week; delete M.tip; persist(); coachMemDraw(); toast('Your coach has forgotten its notes.'); });
   if(typeof cxBuild==='function') cxBuild();
