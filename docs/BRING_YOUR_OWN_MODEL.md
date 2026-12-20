@@ -1,7 +1,41 @@
 # Bring your own model
 
-fretRoad has **no AI model, no AI account and no server**. The riff helper only gives you a plug: you connect a model you
-already have, and whether the answers are any good depends on that model.
+fretRoad has **no AI model, no AI account and no server**. The AI coach and the riff helper only give you a plug: you connect
+a model you already have, and whether the answers are any good depends on that model.
+
+## The AI coach
+
+Press **AI coach** in the header (or **Start a coach session** on Songs, or **Coach me on this song** in play-along).
+
+- **Chat** with a coach that acts as an expert guitar teacher: plans for someone who has never held a guitar, soloing plans,
+  rhythm, theory, specific songs. Most of its questions come with answer buttons you can tap, plus **Other...** to type your own.
+- **Practice setup and tempo ladder**: song, chords, time signature, capo, take length, click. Songs faster than 70 bpm start at
+  60 and step up after each clean take. The coach can suggest a setup you apply with one tap.
+- **Recorded takes** (30 s to 2 min): fretRoad finds every strum and measures it against the click, in your browser: steadiness,
+  rushing or dragging, drift, late chord changes, missed beats, and a chord check. Press **Calibrate** once so "ahead or behind"
+  is exact. The timing report works without a model; with one, the coach explains it and tells you what to practise.
+- **Memory**: the coach keeps short notes about you (level, guitar, goals, what you are working on, what keeps going wrong) and a
+  log of your takes. They are saved in your progress on this device, per player, and sent with each message so it does not ask
+  the same things again. See and delete them under **What your coach remembers**. **New session** clears the chat, not the notes.
+
+The coach's instructions are in [`js/coach/coach-prompt.js`](../js/coach/coach-prompt.js) and go with every message.
+
+## What it costs
+
+fretRoad is free; you pay your provider for the tokens your model uses. Each coach message sends about 4,100 tokens of
+instructions and screen state, plus recent chat (about 1,500) or a take report (about 400). Replies are about 800 tokens
+(1,200 for a take review) including the model's thinking. With an Anthropic key, roughly what $5 buys (prices as of
+December 2026):
+
+| Model | Price per million tokens (in / out) | Coach messages | Take reviews |
+|---|---|---|---|
+| Sonnet 5.5 (the default) | $2 / $10 | about 400 | about 300 |
+| Opus 5.5 | $4 / $20 | about 200 | about 150 |
+| Haiku 5.5 | $0.10 / $0.50 | several thousand | several thousand |
+
+A 20-minute session (10 messages, 3 takes) is about 15 cents with Sonnet. The Anthropic provider uses prompt caching, so the
+standing instructions and the chat so far are read back at a tenth of the input price on the next message within a few minutes.
+A model on your own computer costs nothing. The same table is under **What it costs** in **AI settings**.
 
 ## What the riff helper does without any AI
 
@@ -11,7 +45,8 @@ first guess and works best on one note at a time (not chords or busy mixes).
 
 ## What is sent when you ask your model
 
-Only text: the notes (name, time or beat, length), the suggested tab, tuning, capo, tempo, and the chord under the riff.
+Only text. For the coach: its instructions, your chat, its notes about you, the practice setup, and take reports (timing numbers).
+For the riff helper: the notes (name, time or beat, length), the suggested tab, tuning, capo, tempo, and the chord under the riff.
 **The audio never leaves your device.** The request goes straight from your browser to the address you set. Your key is
 kept only in your browser's local storage on this device and is not part of your saved progress or backups.
 Use **Forget my settings** to remove it.
@@ -21,8 +56,11 @@ Use **Forget my settings** to remove it.
 | Provider | Use it for | Needs |
 |---|---|---|
 | OpenAI-compatible | OpenAI, Ollama, LM Studio, OpenRouter, vLLM and most others | address, model name, key (optional for local) |
-| Anthropic Messages API | Claude models | address, model name, API key |
+| Anthropic Messages API | Claude models | address, API key; model optional |
 | My own server (simple JSON) | anything you wrap yourself | an address that accepts the request below |
+
+Model names: for Anthropic, leave it empty for the newest Sonnet, or write it loosely ("Opus", "sonnet 5.5", "Claude Haiku");
+it is turned into the exact id. For OpenAI-compatible servers, an empty model name means the first model the server lists.
 
 Plain `http://` is only accepted for `localhost` and your own network, so a key is never sent in the clear over the internet.
 
@@ -42,6 +80,9 @@ fretRoad sends `POST` with `Content-Type: application/json`:
 
 and expects either `{ "text": "the answer" }` or a JSON string. Answers are shown as plain text, never as HTML.
 
+The coach sends `"task": "coach"` and adds `"messages"`, the conversation so far
+(`[{ "role": "user" | "assistant", "content": "..." }]`, ending with the newest message); `user` is that newest message.
+
 ## Writing a provider (a few lines of JavaScript)
 
 Add a file, load it after `js/ai/ai.js`, and register it:
@@ -51,7 +92,7 @@ FretRoadAI.register({
   id: 'mine',                      // a-z, 0-9 and -
   name: 'My model',
   fields: [ { key: 'url', label: 'Address' }, { key: 'key', label: 'Key', secret: true, optional: true } ],
-  ask: function (req, cfg) {       // req = { task, system, user, data }, cfg = the saved field values
+  ask: function (req, cfg) {       // req = { task, system, user, messages, data }, cfg = the saved field values
     return fetch(cfg.url, { method: 'POST', body: JSON.stringify(req) })
       .then(function (r) { return r.json(); }).then(function (j) { return j.text; });
   }

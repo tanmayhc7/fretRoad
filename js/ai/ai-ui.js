@@ -43,7 +43,7 @@ function aiOpenDialog(){ $('#aiOverlay').hidden=false; aiSettingsInto($('#aiSett
 function aiSettingsInto(box){
   box.innerHTML='';
   var cfg=aiCfg(), cur=AI.providers[cfg.provider]?cfg.provider:AI.order[0];
-  var p1=document.createElement('p'); p1.className='jsub'; p1.textContent='Requests go straight from this browser to the address you give. Only text is sent: your chat with the coach, take reports (timing numbers), and riff notes. Never audio. Your key is stored only in this browser.'; box.appendChild(p1);
+  var p1=document.createElement('p'); p1.className='jsub'; p1.textContent='Requests go straight from this browser to the address you give. Only text is sent: your chat with the coach, the coach\'s notes about you (kept on this device), take reports (timing numbers), and riff notes. Never audio. Your key is stored only in this browser.'; box.appendChild(p1);
   var lab=document.createElement('label'); lab.className='fld'; lab.textContent='Provider '; var sel=document.createElement('select'); sel.id='aiProv'; AI.order.forEach(function(id){ var o=document.createElement('option'); o.value=id; o.textContent=AI.providers[id].name; if(id===cur) o.selected=true; sel.appendChild(o); }); lab.appendChild(sel); box.appendChild(lab);
   var fields=document.createElement('div'); fields.id='aiFields'; box.appendChild(fields);
   function draw(){ fields.innerHTML=''; var id=sel.value,v=aiValues(id); AI.providers[id].fields.forEach(function(f){ var l=document.createElement('label'); l.className='fld'; l.textContent=f.label+' '; var i=document.createElement('input'); i.type=f.secret?'password':'text'; i.value=v[f.key]||''; i.dataset.k=f.key; i.autocomplete='off'; i.spellcheck=false; l.appendChild(i); fields.appendChild(l); }); }
@@ -55,6 +55,24 @@ function aiSettingsInto(box){
   mkBtn(row,'Test','',function(){ aiSaveCfg(collect()); note.textContent='Asking...'; aiAsk({task:'test',system:'Reply with the single word: ready',user:'Are you there?'}).then(function(t){ note.textContent='It answered: '+t.slice(0,80); riffRefreshAsk(); }).catch(function(e){ note.textContent=(e&&e.message)||'Failed'; }); });
   mkBtn(row,'Forget my settings','quiet',function(){ try{ localStorage.removeItem(AI.cfgKey); }catch(e){} aiSettingsInto(box); riffRefreshAsk(); if(typeof coachRefreshAI==='function') coachRefreshAI(); });
   box.appendChild(note);
+  aiCostInto(box);
+}
+/* What the coach costs on your own key, worked out from the real size of what it sends (instructions and screen about 4,100 tokens,
+   recent chat about 1,500, a take report about 400) with prompt caching on, and replies of about 800 tokens (1,200 for a take
+   review) including the model's thinking. Update the numbers here when prices change. */
+var AI_COST={asOf:'December 2026',session:'about 15 cents',rows:[
+  ['Sonnet 5.5 (the default)','$2 / $10','about 400','about 300'],
+  ['Opus 5.5','$4 / $20','about 200','about 150'],
+  ['Haiku 5.5','$0.10 / $0.50','several thousand','several thousand']]};
+function aiCostInto(box){
+  var d=document.createElement('details'); d.className='ai-cost'; d.id='aiCost'; var sm=document.createElement('summary'); sm.textContent='What it costs'; d.appendChild(sm);
+  function para(t){ var p=document.createElement('p'); p.className='jsub'; p.textContent=t; d.appendChild(p); }
+  para('fretRoad is free; the model is paid to your provider, by the token. With an Anthropic key, roughly what $5 buys:');
+  var tb=document.createElement('table'); tb.className='ai-costtab'; var hr=document.createElement('tr'); ['Model','Price per million tokens (in / out)','Coach messages','Take reviews'].forEach(function(h){ var th=document.createElement('th'); th.textContent=h; hr.appendChild(th); }); tb.appendChild(hr);
+  AI_COST.rows.forEach(function(r){ var tr=document.createElement('tr'); r.forEach(function(c){ var td=document.createElement('td'); td.textContent=c; tr.appendChild(td); }); tb.appendChild(tr); }); d.appendChild(tb);
+  para('A 20-minute practice session (about 10 messages and 3 recorded takes) is '+AI_COST.session+' with Sonnet, so $5 is about a month of daily practice. The first message of a session costs a little more; after that the coach\'s instructions are read back from the provider\'s cache at a tenth of the price. Replies that think longer cost more.');
+  para('OpenAI-compatible services charge their own rates for similar amounts of text. A model running on your own computer costs nothing. Prices as of '+AI_COST.asOf+'; your provider\'s usage page shows the real numbers.');
+  box.appendChild(d);
 }
 (function(){
   function close(){ $('#aiOverlay').hidden=true; riffRefreshAsk(); if(typeof coachRefreshAI==='function') coachRefreshAI(); }
