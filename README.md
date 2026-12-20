@@ -135,6 +135,11 @@ Plug in your own model (Anthropic, any OpenAI-compatible service, or one running
 - **A tempo ladder** starts fast songs at 60 bpm and moves up after each clean take.
 - **It remembers you.** The coach keeps short notes on your level, goals and what keeps going wrong, on your device, so it never asks twice. You can read and delete them.
 - **Tap to answer.** Most questions come with answer buttons, so you rarely have to type.
+- **A plan for your week.** Seven days, each starting with the Daily warm-up. Days tick themselves off when you practise, and the coach adjusts the rest of the week after your takes.
+- **Name a song, get a chart.** The coach drafts the chords by section, capo, tempo and strum pattern for you to check, save to Songs for the play-along, or practise right there.
+- **A weekly recap** from your takes, in plain words: "your G to C change went from 180 ms late to 40 ms late."
+- **Ask the coach why** on any lesson step or quiz answer, and turn the questions you missed into a five-minute drill.
+- **A daily tip** on the map, from what the coach knows about you, and **replies read aloud** so your hands can stay on the guitar.
 
 Only text goes to the model (the chat and timing numbers), never your audio. A practice session costs about 15 cents with Claude Sonnet, and nothing with a local model. Setup and costs: [docs/BRING_YOUR_OWN_MODEL.md](docs/BRING_YOUR_OWN_MODEL.md). The timing report works without any model.
 
@@ -296,7 +301,9 @@ js/world/             the animated backdrops
 js/ai/                the bring-your-own-model plug and the riff helper
 js/coach/             the AI coach: timing analysis (take.js), recording and
                       calibration (rec.js), its instructions (coach-prompt.js),
-                      the screen, memory and answer buttons (coach-ui.js)
+                      the screen, memory and answer buttons (coach-ui.js),
+                      week plan, song charts, recap, tips, read-aloud and
+                      explain buttons (coach-extras.js)
 cast/                 the Chromecast TV receiver
 docs/  tools/  tests/
 ```

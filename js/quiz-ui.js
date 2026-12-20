@@ -63,7 +63,7 @@ function renderQ(){
   (q.board||[]).forEach(function(o,i){boardQ.orb('q'+i,{s:o.s,f:o.f,kind:o.kind,label:o.label})});
   $('#boardQ').hidden=!((q.board&&q.board.length)||q.kind==='click'||q.kind==='clicks'); if(q.kind==='clicks'){q.k=0;q.bad=false;}
   var fb=$('#qFb'); fb.className='fb'; fb.textContent=q.kind==='click'?'Click the fretboard to answer.':(q.kind==='clicks'?'Click the notes on the fretboard, in order. Clicking plays the note, so you can search by ear.':'');
-  $('#qActs').innerHTML='';
+  $('#qActs').innerHTML=''; if(typeof cxQuizReset==='function') cxQuizReset();
 }
 function playAudio(a){
   if(a.mode==='bar') return metroBar(a.sig,a.bpm||88,2);
@@ -74,7 +74,7 @@ function playAudio(a){
 }
 function pickChoice(i){
   if(Q.answered) return;
-  var q=Q.queue[Q.i],ok=!!q.choices[i].ok,bs=$('#qChoices').children;
+  var q=Q.queue[Q.i],ok=!!q.choices[i].ok,bs=$('#qChoices').children; q.picked=q.choices[i].label;
   for(var k=0;k<bs.length;k++){
     bs[k].disabled=true;
     if(q.choices[k].ok) bs[k].classList.add('right'); else if(k===i) bs[k].classList.add('wrong');
@@ -90,7 +90,7 @@ function onCellQ(s,f){
     return;
   }
   if(!q||q.kind!=='click'||Q.answered) return;
-  var ok=(s===q.click.s&&pcOf(s,f)===q.click.pc&&(q.click.f===undefined||f===q.click.f));
+  var ok=(s===q.click.s&&pcOf(s,f)===q.click.pc&&(q.click.f===undefined||f===q.click.f)); q.picked=NAMES[pcOf(s,f)]+' at fret '+f+' on the '+['high E','B','G','D','A','low E'][s]+' string';
   boardQ.orb('ans',{s:s,f:f,kind:ok?'found':'miss',label:NAMES[pcOf(s,f)]});
   if(ok) boardQ.burst(s,f,'#63d8c3');
   settle(ok);
@@ -114,6 +114,7 @@ function settle(ok){
   }
   var last=(Q.i>=Q.queue.length-1);
   mkBtn(acts,last?'See how you did':'Next question','primary',function(){ if(last) showResult(); else {Q.i++; renderQ();} });
+  if(typeof cxQuizExplain==='function') cxQuizExplain(acts,q,ok);
 }
 function showResult(){
   Q.active=false; $('#qMain').hidden=true;
@@ -127,6 +128,7 @@ function showResult(){
     var ra=$('#qra');
     mkBtn(ra,'Go again','primary',function(){showPractice(M.id)});
     mkBtn(ra,'Back to the map','',function(){location.hash='map'});
+    if(typeof cxReviewOffer==='function') cxReviewOffer(rv);
     return;
   }
   var L=Q.level,passed=Q.first>=4,nxt=nextStopId(L.id); nxt=nxt?{id:nxt}:null;
@@ -145,6 +147,7 @@ function showResult(){
     mkBtn(ra3,'Review the lesson','',function(){pendingLesson=0; location.hash='stop-'+L.id});
     mkBtn(ra3,'Back to the map','',function(){location.hash='map'});
   }
+  if(typeof cxReviewOffer==='function') cxReviewOffer(rv);
 }
 function drawMods(){
   var host=$('#mods'); host.innerHTML='';

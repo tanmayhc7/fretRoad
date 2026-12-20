@@ -17,12 +17,24 @@ Press **AI coach** in the header (or **Start a coach session** on Songs, or **Co
 - **Memory**: the coach keeps short notes about you (level, guitar, goals, what you are working on, what keeps going wrong) and a
   log of your takes. They are saved in your progress on this device, per player, and sent with each message so it does not ask
   the same things again. See and delete them under **What your coach remembers**. **New session** clears the chat, not the notes.
+- **This week**: ask for a 7-day plan. Each day starts with the Daily warm-up and ticks itself off when you do the warm-up or
+  record a take that day (or tick it by hand). **Adjust to my takes** asks the coach to rework the rest of the week, and it may
+  do so on its own after a take report.
+- **Song charts**: type a song name under Practice setup and the coach drafts the chords by section, capo, tempo and strum. Check
+  it, then **Save to my Songs** (for the play-along), **Practise it here**, or **Edit before saving**. Chords only, never lyrics.
+- **Weekly recap**: worked out on your device from the take log (steadiness, offset, each chord change, best clean tempo), this
+  week against last week. **Ask the coach about my week** sends those numbers as text.
+- **Read replies aloud** uses your browser's own speech; nothing extra goes to the model. It stops when you record a take.
+- **Outside the coach screen**: **Ask the coach** on a lesson step, **Ask the coach why** after a quiz answer, and a five-minute
+  drill built from the questions you missed, on the quiz result. Each is one message.
+- **Daily tip**: once you have talked to the coach, the map shows one short tip a day, which costs one small message a day. Hide
+  it from the tip itself, or with **Daily tip on the map** on the coach screen.
 
 The coach's instructions are in [`js/coach/coach-prompt.js`](../js/coach/coach-prompt.js) and go with every message.
 
 ## What it costs
 
-fretRoad is free; you pay your provider for the tokens your model uses. Each coach message sends about 4,100 tokens of
+fretRoad is free; you pay your provider for the tokens your model uses. Each coach message sends about 4,800 tokens of
 instructions and screen state, plus recent chat (about 1,500) or a take report (about 400). Replies are about 800 tokens
 (1,200 for a take review) including the model's thinking. With an Anthropic key, roughly what $5 buys (prices as of
 December 2026):

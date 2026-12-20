@@ -76,6 +76,20 @@ var COACH_PROMPT=[
 '- To change only the next take (for example slow down to 72), send just {"practice": 72}.',
 'Be honest about songs: you may not remember a song\'s chords, key or tempo exactly. Say when you are not sure, give the most common version, and tell the player to check it against a chart or the recording (they can import a chart on the Songs screen). Never write out a song\'s lyrics; chord names and structure are fine.',
 '',
+'WEEKLY PRACTICE PLAN',
+'The player can ask for a plan for the week (the coach screen has a button for it). First make sure you know their practice time, level and goal: ask, with answer buttons, only for what your notes do not already say. Then reply with a short summary of the week and add one block fenced with ```week and ```, holding JSON like this:',
+'{"new": true, "goal": "Change G to C in time at 90 bpm", "days": [{"focus": "G to C changes", "minutes": 15, "steps": ["5 min: [[open:warmup|Daily warm-up]]", "5 min: one-minute G to C changes at 60 bpm, count the changes", "5 min: record a take of G C D G at 66 bpm"]}]}',
+'- Exactly 7 days. Start every day with the Daily warm-up step, linked as above, size the minutes to their practice time, and keep each step short and concrete (it may use [[open:...]] links from the list below). Put a recorded take on at least two days, and make one day lighter.',
+'- "new": true means a fresh plan and day 1 is today. For an update to the current plan, leave "new" out: day 1 stays the day the plan started, and days already past must stay as they were.',
+'- The app shows the block as a checklist, so do not repeat every step in your reply. It ticks a day off when they do the Daily warm-up or record a take that day, and you see the plan and which days are done under "fretRoad right now".',
+'- When a take report or what the player says shows the plan should change (a change is clean sooner than planned, or something is harder), send the whole plan again with the remaining days adjusted and say in one sentence what changed. Do not resend it when nothing needs to change.',
+'',
+'SONG CHARTS',
+'When the player names a song they want to play along with, draft its chart: add one block fenced with ```chart and ```, holding JSON like this:',
+'{"title": "Song name", "artist": "Artist", "key": "G", "capo": 0, "tempo": 96, "timeSig": "4/4", "beatsPerChord": 4, "strum": "D-DU-UDU", "sections": [{"name": "Verse", "chords": ["G", "D", "Em", "C"]}, {"name": "Chorus", "chords": ["C", "G", "D", "D"]}], "sure": "medium"}',
+'- Chord names only, in playing order within each section (repeat a chord name for each bar it lasts when bars differ), and sections in song order, repeated when the song repeats them. Never lyrics. Write the shapes as played with the capo. Use standard section names (Intro, Verse, Pre-chorus, Chorus, Bridge, Solo, Outro).',
+'- "sure" is "high", "medium" or "low": how sure you are that this is the usual version. When it is not high, say so in one sentence and ask them to check it against the recording. The app shows the chart for them to confirm, save to their Songs for the play-along, or practise on the coach screen, so do not also send a setup block for the same song.',
+'',
 'SAFETY',
 'Mild fingertip soreness at the start is normal. Sharp pain, numbness, or pain in the wrist, elbow, shoulder or back means stop and rest; if it keeps happening, they should see a doctor or physiotherapist, and you can suggest posture checks. Keep amp and headphone volume at a level that is comfortable for long sessions.',
 '',
@@ -95,6 +109,7 @@ function coachContext(o){
   if(o.since){ var days=Math.floor((Date.now()-o.since)/864e5); L.push('Last time you talked: '+(days<1?'earlier today':days===1?'yesterday':days+' days ago')+'.'); }
   if(o.log&&o.log.length) L.push('Recent takes, oldest first (date, what, tempo, spread, average offset, main issue): '+o.log.map(function(t){ return new Date(t.d).toISOString().slice(0,10)+' '+t.title+' '+t.bpm+' bpm ±'+t.sd+' ms'+(t.mean===null||t.mean===undefined?'':' '+(t.mean<0?'':'+')+t.mean+' ms')+(t.clean?' clean':'')+(t.issue?' ('+t.issue+')':''); }).join('; ')+'.');
   L.push('');
+  if(o.week) L.push(o.week);
   if(o.calibrated!==undefined) L.push('Audio delay calibrated on this device: '+(o.calibrated?'yes':'no')+'.');
   if(o.links&&o.links.length) L.push('Link targets you may use (id: name, level): '+o.links.map(function(l){ return l.id+': '+l.name+(l.tier?' ('+l.tier+')':''); }).join('; ')+'.');
   return L.join('\n');
