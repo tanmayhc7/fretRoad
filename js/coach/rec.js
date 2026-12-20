@@ -1,7 +1,7 @@
 /* Coach, part 2: record the microphone sample-exactly against the audio clock, play the coach's high click, and measure this
    device's audio delay (speaker to microphone) so "ahead of the click" means ahead of the click you heard. Recordings stay in
    memory on this device. */
-var CR={on:false,node:null,sink:null,chunks:[],n:0,t0:null,modP:null,bus:null,latKey:(typeof TESTER!=='undefined'&&TESTER)?'fretroad-tester-coachlat':'fretroad-coachlat'};
+var CR={gen:0,on:false,node:null,sink:null,chunks:[],n:0,t0:null,modP:null,bus:null,latKey:(typeof TESTER!=='undefined'&&TESTER)?'fretroad-tester-coachlat':'fretroad-coachlat'};
 var CR_WORKLET="class FrTake extends AudioWorkletProcessor{constructor(){super();this.on=true;this.t0=-1;this.buf=new Float32Array(8192);this.n=0;this.port.onmessage=e=>{if(e.data==='stop'){this.flush();this.on=false;}};}"+
   "flush(){if(this.n){this.port.postMessage(this.buf.slice(0,this.n));this.n=0;}}"+
   "process(inp){if(!this.on)return false;var c=inp[0]&&inp[0][0];if(this.t0<0){if(!c)return true;this.t0=currentTime;this.port.postMessage({t0:currentTime});}"+
@@ -22,8 +22,8 @@ function crSilence(){ if(CR.bus){ try{ CR.bus.disconnect(); }catch(e){} CR.bus=n
 function crStart(cb){
   micStart(function(ok,msg){
     if(!ok) return cb(false,msg||'Could not start the microphone.');
-    if(CR.on) crAbort();
-    CR.chunks=[]; CR.n=0; CR.t0=null; CR.on=true;
+    if(CR.on) crTeardown();
+    CR.gen++; CR.chunks=[]; CR.n=0; CR.t0=null; CR.on=true;
     function ready(){ var tries=0; (function wait(){ if(!CR.on) return; if(CR.t0!==null) return cb(true); if(++tries>100) { crAbort(); return cb(false,'The microphone did not start sending sound.'); } setTimeout(wait,20); })(); }
     function fallback(){
       /* older browsers: ScriptProcessor. Its start time is a little less exact, which calibration absorbs. */
@@ -44,10 +44,14 @@ function crStart(cb){
 function crStop(cb){
   if(!CR.on) return cb(null); var node=CR.node;
   function finish(){ CR.on=false; try{ Mic.src&&Mic.src.disconnect(node); }catch(e){} try{ node.disconnect(); }catch(e){} try{ CR.sink&&CR.sink.disconnect(); }catch(e){}
-    var x=new Float32Array(CR.n),o=0; CR.chunks.forEach(function(c){ x.set(c,o); o+=c.length; }); var r={x:x,sr:ac.sampleRate,t0:CR.t0}; CR.chunks=[]; CR.node=null; cb(r); }
+    var x=new Float32Array(CR.n),o=0; CR.chunks.forEach(function(c){ x.set(c,o); o+=c.length; }); var r={x:x,sr:ac.sampleRate,t0:CR.t0}; CR.chunks=[]; CR.node=null; CR.sink=null;
+    if(typeof micStop==='function') micStop();  /* the take is in memory: let the microphone go */
+    cb(r); }
   if(node&&node.port){ node.port.postMessage('stop'); setTimeout(finish,120); } else finish();
 }
-function crAbort(){ CR.on=false; try{ if(CR.node){ if(CR.node.port) CR.node.port.postMessage('stop'); CR.node.disconnect(); } }catch(e){} try{ CR.sink&&CR.sink.disconnect(); }catch(e){} CR.node=null; CR.chunks=[]; crSilence(); }
+/* drop the recording but keep the microphone (a new recording is starting) */
+function crTeardown(){ CR.on=false; try{ if(CR.node){ if(CR.node.port) CR.node.port.postMessage('stop'); CR.node.disconnect(); } }catch(e){} try{ CR.sink&&CR.sink.disconnect(); }catch(e){} CR.node=null; CR.sink=null; CR.chunks=[]; }
+function crAbort(){ crTeardown(); crSilence(); if(typeof micStop==='function') micStop(); }
 /* measure the delay: play 8 ticks, find each one in the recording. Needs speakers (not headphones) and a quiet guitar. */
 function crFindTicks(rec,times){
   var y=ctFiltfilt(rec.x,'bp',CTA.tick,6,rec.sr),n=y.length,h=Math.max(1,Math.round(rec.sr*.00025)),e=new Float32Array(n),cs=new Float64Array(n+1),i;
@@ -60,8 +64,8 @@ function crFindTicks(rec,times){
 function crCalibrate(cb){
   crStart(function(ok,msg){
     if(!ok) return cb({ok:false,msg:msg});
-    var t1=ac.currentTime+.5,times=[]; for(var k=0;k<8;k++){ crTick(t1+k*.5,k===0,.9); times.push(t1+k*.5); }
-    setTimeout(function(){ crStop(function(r){
+    var t1=ac.currentTime+.5,times=[],gen=CR.gen; for(var k=0;k<8;k++){ crTick(t1+k*.5,k===0,.9); times.push(t1+k*.5); }
+    setTimeout(function(){ if(gen!==CR.gen||!CR.on) return cb({ok:false,msg:'Calibration was interrupted. Press Calibrate again.'}); crStop(function(r){
       if(!r||r.t0===null) return cb({ok:false,msg:'Nothing was recorded.'});
       var lats=crFindTicks(r,times.map(function(t){ return t-r.t0; })).sort(function(a,b){return a-b});
       if(lats.length<5) return cb({ok:false,msg:'I could not hear the clicks through the microphone. Turn the speakers up and try again. With headphones on this cannot be measured; the steadiness numbers are still exact, only "ahead or behind" is approximate.'});

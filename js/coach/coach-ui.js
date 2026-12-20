@@ -1,7 +1,7 @@
 /* Coach, part 3: the AI coach screen (#coach). A session holds a chat with the person's own model, a practice setup (song, meter,
    chords, tempo ladder) and recorded takes. "New session" (and starting one from Songs or a song) wipes all three. The timing
    report is worked out on this device; the model only ever sees text. */
-var CO={built:false,plan:null,msgs:[],takes:[],busy:false,rec:null,raf:0,live:null,lastWav:null,sid:0};
+var CO={built:false,plan:null,msgs:[],takes:[],busy:false,rec:null,cal:false,starting:false,raf:0,live:null,lastWav:null,sid:0};
 var CO_START=[
   ['Make me a practice plan','I want a practice plan. Ask me what you need to know first.'],
   ['I have never played','I have never held a guitar before. Where do I start?'],
@@ -23,7 +23,7 @@ function coachSeedFromSong(id){
   var s=songsList().filter(function(x){return x.id===id})[0]; if(!s) return null; var ch=parseChart(s.text,s.title),an=s.an||{};
   var bpb=an.bpb||4; return {title:s.title,chords:ch.seq,beatsPerChord:an.bpc||bpb,timeSig:bpb===3?'3/4':'4/4',capo:an.capo!==undefined?an.capo:(ch.capo||0),bpm:an.bpm||90};
 }
-function coachLeave(){ if(CO.rec) coachStopTake(true); }
+function coachLeave(){ if(CO.rec) coachStopTake(true); else if(CR.on&&!CO.cal) crAbort(); }
 function showCoach(seedId){
   showView('coach'); coachBuild();
   if(seedId!==undefined){ coachNew(coachSeedFromSong(seedId)); if(history.replaceState) history.replaceState(null,'','#coach'); }
@@ -131,13 +131,16 @@ function coachInline(p,str){
 }
 function coachRender(host,text){
   var ok={}; coachLinks().forEach(function(l){ ok[l.id]=l.name; });
-  String(text).replace(/^#{1,6}\s+(.+)$/gm,'**$1**').replace(/^(\s*)[-*]\s+/gm,'$1• ').split(/\n{2,}/).forEach(function(par){
+  /* ```fenced``` blocks (tab, chord boxes) keep their spacing in a monospace box; the rest gets the light markdown */
+  String(text).split(/```[a-z]*[ \t]*\n?([\s\S]*?)```/i).forEach(function(part,pi){
+    if(pi%2){ var pre=document.createElement('pre'); pre.className='co-code'; pre.textContent=part.replace(/\n+$/,''); host.appendChild(pre); return; }
+    part.replace(/^\n+|\n+$/g,'').replace(/^#{1,6}\s+(.+)$/gm,'**$1**').replace(/^(\s*)[-*]\s+/gm,'$1• ').split(/\n{2,}/).forEach(function(par){ if(!par.trim()) return;
     var p=document.createElement('p'),re=/\[\[open:([^\]|]+)(?:\|([^\]]*))?\]\]/g,last=0,m;
     while((m=re.exec(par))){ coachInline(p,par.slice(last,m.index)); var id=m[1].trim(),lab=(m[2]||ok[id]||id).trim();
       if(ok[id]){ var b=document.createElement('button'); b.type='button'; b.className='btn co-link'; b.textContent=lab; b.addEventListener('click',function(h){ return function(){ location.hash=h; }; }(id)); p.appendChild(b); }
       else p.appendChild(document.createTextNode(lab)); last=m.index+m[0].length; }
     coachInline(p,par.slice(last)); host.appendChild(p);
-  });
+  }); });
 }
 function coachPlanCard(host,o){
   var p=ctPlan(o,CO.plan),c=document.createElement('div'); c.className='co-plan';
@@ -149,32 +152,37 @@ function coachHistory(){ var m=CO.msgs.slice(-16); while(m.length&&m[0].role!=='
 function coachSend(text){
   var inp=$('#coIn'); text=String(text!==undefined?text:inp.value).trim(); if(!text||CO.busy) return;
   if(!aiConfigured()){ coachBubble('user',text,true); coachBubble('assistant','I need a model to talk. Open AI settings and plug in your own (OpenAI-compatible, Anthropic, or a model on your computer). Your takes are still measured without one.',true); aiOpenDialog(); return; }
-  inp.value=''; CO.msgs.push({role:'user',content:text}); coachBubble('user',text); coachAsk();
+  inp.value=''; CO.msgs.push({role:'user',content:text}); var ub=coachBubble('user',text);
+  /* the model never saw it: take the bubble back out and put the text back in the box to try again */
+  coachAsk(function(){ ub.remove(); if(!inp.value) inp.value=text; });
 }
-function coachAsk(){
+function coachAsk(onFail){
   var sid=CO.sid; CO.busy=true; coachRefreshAI(); var wait=coachBubble('assistant','Thinking...',true); wait.classList.add('wait');
   aiAsk({task:'coach',system:coachSystem(),messages:coachHistory(),data:{plan:CO.plan,takes:CO.takes.length}}).then(function(t){
     if(sid!==CO.sid) return; wait.remove(); CO.msgs.push({role:'assistant',content:t}); coachBubble('assistant',t);
-  }).catch(function(e){ if(sid!==CO.sid) return; wait.remove(); CO.msgs.pop(); coachBubble('assistant','Your model did not answer: '+((e&&e.message)||'error')+'. Try again in a moment.',true); })
+  }).catch(function(e){ if(sid!==CO.sid) return; wait.remove(); CO.msgs.pop(); if(onFail) onFail(); coachBubble('assistant','Your model did not answer: '+((e&&e.message)||'error')+'. Try again in a moment.',true); })
   .then(function(){ if(sid===CO.sid){ CO.busy=false; coachRefreshAI(); } });
 }
 function coachSendTake(t){
   if(!aiConfigured()||CO.busy||t.sent) return; t.sent=true; $('#coAsk').hidden=true;
-  CO.msgs.push({role:'user',content:t.summary}); coachBubble('user',t.summary,false,{report:'Take '+t.n+' report sent to the coach ('+t.bpm+' bpm)'}); coachAsk();
+  CO.msgs.push({role:'user',content:t.summary}); var rb=coachBubble('user',t.summary,false,{report:'Take '+t.n+' report sent to the coach ('+t.bpm+' bpm)'});
+  coachAsk(function(){ t.sent=false; rb.remove(); if(CO.takes[CO.takes.length-1]===t) $('#coAsk').hidden=false; });
 }
 /* ---------- calibration ---------- */
 function coachCalStatus(){ var l=crLat(); $('#coCalMsg').textContent=l?'Audio delay on this device: '+Math.round(l.lat*1000)+' ms (calibrated). Headphones give the cleanest takes.':'Not calibrated yet: press Calibrate once with your speakers on and the guitar quiet, so "ahead or behind the click" is exact. Steadiness is exact either way.'; }
 function coachCalibrate(){
-  if(CO.rec) return; var b=$('#coCal'); b.disabled=true; $('#coCalMsg').textContent='Listening to 8 clicks... keep the guitar quiet.';
-  crCalibrate(function(r){ b.disabled=false; if(r.ok){ coachCalStatus(); toast('Calibrated: '+Math.round(r.lat*1000)+' ms.'); } else $('#coCalMsg').textContent=r.msg; });
+  if(CO.rec||CO.starting||CO.cal) return; CO.cal=true; var b=$('#coCal'); b.disabled=true; $('#coRec').disabled=true; $('#coCalMsg').textContent='Listening to 8 clicks... keep the guitar quiet.';
+  crCalibrate(function(r){ CO.cal=false; b.disabled=false; $('#coRec').disabled=false; if(r.ok){ coachCalStatus(); toast('Calibrated: '+Math.round(r.lat*1000)+' ms.'); } else $('#coCalMsg').textContent=r.msg; });
 }
 /* ---------- recording a take ---------- */
 function coachRecord(){
-  coachPlanFromForm(); var p=CO.plan;
-  var btn=$('#coRec'); btn.disabled=true; btn.textContent='Starting the mic...';
+  if(CO.cal||CO.starting) return; coachPlanFromForm(); var p=CO.plan,sid=CO.sid;
+  var btn=$('#coRec'); btn.disabled=true; btn.textContent='Starting the mic...'; CO.starting=true; $('#coCal').disabled=true;
   crStart(function(ok,msg){
-    btn.disabled=false;
-    if(!ok){ btn.textContent='Record a take'; $('#coCalMsg').textContent=msg; return; }
+    CO.starting=false; btn.disabled=false;
+    if(!ok){ btn.textContent='Record a take'; $('#coCal').disabled=false; $('#coCalMsg').textContent=msg; return; }
+    /* left the screen or started a new session while the mic was starting */
+    if(sid!==CO.sid||$('#v-coach').hidden){ crAbort(); btn.textContent='Record a take'; $('#coCal').disabled=false; return; }
     var spb=60/p.bpm,bpb=p.bpb,count=bpb<3?bpb*2:bpb,nBeats=Math.max(bpb*2,Math.ceil(p.secs/spb/bpb)*bpb),t1=ac.currentTime+.35,vol=+$('#coVol').value;
     var beatT0=t1+count*spb,end=beatT0+nBeats*spb,i;
     for(i=0;i<count;i++) crTick(t1+i*spb,i%bpb===0,vol);

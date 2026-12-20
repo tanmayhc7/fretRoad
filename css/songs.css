@@ -376,3 +376,4 @@ html.light .el-plate{fill:rgba(255,255,255,.75)}
 .co-sev{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--haze)}
 .co-lad{font-weight:600;margin:12px 0 0}
 .co-takes .srow b{min-width:150px}
+.co-msg pre.co-code{font:13px/1.35 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:inherit;white-space:pre;overflow-x:auto;margin:0 0 8px;padding:8px 10px;border-radius:8px;background:rgba(0,0,0,.22)}

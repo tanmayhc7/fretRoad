@@ -78,6 +78,7 @@ with sync_playwright() as p:
     pg.evaluate("aiSaveCfg({provider:'anthropic',vals:{anthropic:{base:'https://claude.example.test',model:'',key:'k'}}})")
     pg.evaluate("aiAsk({task:'test',system:'s',user:'u'})"); check('no model given: Sonnet',abodies[-1]['model']=='claude-sonnet-5-5',abodies[-1]['model'])
     check('model names normalised',pg.evaluate("[aiClaudeModel('opus'),aiClaudeModel('Claude Sonnet 4.6'),aiClaudeModel('claude-haiku-5-5'),aiClaudeModel('gpt-5')].join(',')")=='claude-opus-5-5,claude-sonnet-4-6,claude-haiku-5-5,gpt-5')
+    check('Claude 3.x names keep the version first',pg.evaluate("[aiClaudeModel('Claude 3.5 Sonnet'),aiClaudeModel('sonnet 3.7'),aiClaudeModel('claude-opus-4-1-20250805')].join(',')")=='claude-3-5-sonnet-latest,claude-3-7-sonnet-latest,claude-opus-4-1-20250805')
     oseen=[]
     def ohandle(route):
         u=route.request.url; oseen.append(u)

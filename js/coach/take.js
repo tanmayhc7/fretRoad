@@ -56,10 +56,12 @@ function ctPlanFromText(t){
   t=String(t||''); var cands=[],m,re=/```(?:json)?\s*([\s\S]*?)```/g;
   while((m=re.exec(t))) cands.push(m[1]);
   var a=t.lastIndexOf('{'); while(a>=0){ var b=t.indexOf('}',a); if(b>a){ var s=t.slice(a,b+1); if(/"(chords|bpm|target|timeSig|start|practice)"/.test(s)) cands.push(s); } a=a>0?t.lastIndexOf('{',a-1):-1; }
-  for(var i=0;i<cands.length;i++){ try{ var o=JSON.parse(cands[i].trim()); if(o&&typeof o==='object'){ if(o.setup&&typeof o.setup==='object') o=o.setup; if('chords' in o||'bpm' in o||'target' in o||'timeSig' in o||'practice' in o||'start' in o) return o; } }catch(e){} }
+  for(var i=0;i<cands.length;i++){ try{ var o=ctPlanObj(JSON.parse(cands[i].trim())); if(o) return o; }catch(e){} }
   return null;
 }
-function ctStripPlan(t){ return String(t||'').replace(/```(?:json)?\s*[\s\S]*?```/g,'').trim(); }
+function ctPlanObj(o){ if(o&&typeof o==='object'&&o.setup&&typeof o.setup==='object') o=o.setup; return o&&typeof o==='object'&&('chords' in o||'bpm' in o||'target' in o||'timeSig' in o||'practice' in o||'start' in o)?o:null; }
+/* hide the setup block only: other fenced blocks (tab, chord boxes) stay, and the chat shows them as code */
+function ctStripPlan(t){ return String(t||'').replace(/```[a-z]*[ \t]*\n?([\s\S]*?)```/gi,function(all,body){ var o=null; try{ o=JSON.parse(body.trim()); }catch(e){} return ctPlanObj(o)?'':all; }).replace(/\n{3,}/g,'\n\n').trim(); }
 
 /* ---------- signal helpers ---------- */
 function ctBiquad(x,type,f,q,sr){

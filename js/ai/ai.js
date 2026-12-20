@@ -60,8 +60,10 @@ function aiClaudeModel(name){
   var raw=String(name||'').trim(); if(!raw) return 'claude-sonnet-'+AI_CLAUDE_LATEST.sonnet;  /* no model given: Sonnet */
   var t=raw.toLowerCase().replace(/[._\s]+/g,'-').replace(/-+/g,'-').replace(/^-|-$/g,'');
   var m=/^(?:anthropic-)?(?:claude-)?(opus|sonnet|haiku|fable|mythos)(?:-(\d+)(?:-(\d+))?)?(?:-(?:latest|new|newest))?$/.exec(t);
-  if(m){ var ver=m[2]?(m[2]+(m[3]&&m[3]!=='0'?'-'+m[3]:'')):AI_CLAUDE_LATEST[m[1]]; return 'claude-'+m[1]+'-'+ver; }
-  var o=/^(?:claude-)?(\d+)(?:-(\d+))?-(opus|sonnet|haiku)$/.exec(t); if(o) return 'claude-'+o[3]+'-'+o[1]+(o[2]&&o[2]!=='0'?'-'+o[2]:'');
+  /* Claude 3.x ids put the version first (claude-3-5-sonnet-latest); 4 and later put the family first (claude-opus-4-1) */
+  function id(fam,maj,min){ var v=maj+(min&&min!=='0'?'-'+min:''); return +maj<=3?'claude-'+v+'-'+fam+'-latest':'claude-'+fam+'-'+v; }
+  if(m) return m[2]?id(m[1],m[2],m[3]):'claude-'+m[1]+'-'+AI_CLAUDE_LATEST[m[1]];
+  var o=/^(?:claude-)?(\d+)(?:-(\d+))?-(opus|sonnet|haiku)(?:-latest)?$/.exec(t); if(o) return id(o[3],o[1],o[2]);
   return raw;
 }
 aiRegister({id:'anthropic',name:'Anthropic Messages API',fields:[

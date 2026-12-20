@@ -53,11 +53,12 @@ function aiSettingsInto(box){
   var note=document.createElement('p'); note.className='jsub'; note.id='aiNote'; note.textContent=aiConfigured()?'A model is set up on this device.':'No model set up yet.';
   mkBtn(row,'Save','primary',function(){ aiSaveCfg(collect()); note.textContent='Saved on this device.'; riffRefreshAsk(); if(typeof coachRefreshAI==='function') coachRefreshAI(); });
   mkBtn(row,'Test','',function(){ aiSaveCfg(collect()); note.textContent='Asking...'; aiAsk({task:'test',system:'Reply with the single word: ready',user:'Are you there?'}).then(function(t){ note.textContent='It answered: '+t.slice(0,80); riffRefreshAsk(); }).catch(function(e){ note.textContent=(e&&e.message)||'Failed'; }); });
-  mkBtn(row,'Forget my settings','quiet',function(){ try{ localStorage.removeItem(AI.cfgKey); }catch(e){} aiSettingsInto(box); riffRefreshAsk(); });
+  mkBtn(row,'Forget my settings','quiet',function(){ try{ localStorage.removeItem(AI.cfgKey); }catch(e){} aiSettingsInto(box); riffRefreshAsk(); if(typeof coachRefreshAI==='function') coachRefreshAI(); });
   box.appendChild(note);
 }
 (function(){
-  $('#aiBtn').addEventListener('click',function(){ location.hash='coach'; }); $('#aiClose').addEventListener('click',function(){ $('#aiOverlay').hidden=true; riffRefreshAsk(); if(typeof coachRefreshAI==='function') coachRefreshAI(); });
-  $('#aiOverlay').addEventListener('click',function(e){ if(e.target===$('#aiOverlay')) $('#aiOverlay').hidden=true; });
-  document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&!$('#aiOverlay').hidden) $('#aiOverlay').hidden=true; });
+  function close(){ $('#aiOverlay').hidden=true; riffRefreshAsk(); if(typeof coachRefreshAI==='function') coachRefreshAI(); }
+  $('#aiBtn').addEventListener('click',function(){ location.hash='coach'; }); $('#aiClose').addEventListener('click',close);
+  $('#aiOverlay').addEventListener('click',function(e){ if(e.target===$('#aiOverlay')) close(); });
+  document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&!$('#aiOverlay').hidden) close(); });
 })();

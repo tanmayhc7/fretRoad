@@ -67,6 +67,7 @@ with sync_playwright() as p:
     check('ladder stays after a close take and steps down after a rough one',lad[4]==60 and lad[5]==70,lad)
     pj=pg.evaluate("ctPlanFromText('ok\\n```json\\n{\"practice\":72}\\n```')")
     check('model can change only the next tempo',pj=={'practice':72},pj)
+    check('tab in a code fence stays in the reply, the setup block does not',pg.evaluate("ctStripPlan('Lick:\\n```\\ne|--5--|\\n```\\nok\\n```json\\n{\\\"practice\\\":72}\\n```')")=='Lick:\n```\ne|--5--|\n```\nok')
     check('chords with beats parse',pg.evaluate("JSON.stringify(ctParseChords('G:8 D Em7 Xyz',4))")=='[{"sym":"G","beats":8},{"sym":"D","beats":4},{"sym":"Em7","beats":4}]')
     # ---- coach screen ----
     pg.click('#aiBtn'); pg.wait_for_selector('#v-coach:not([hidden])')
@@ -88,6 +89,8 @@ with sync_playwright() as p:
     pg.click('#coMsgs .co-plan .btn')
     check('setup applied from the coach',pg.evaluate("[CO.plan.title,CO.plan.timeSig,CO.plan.target,CO.plan.start,CO.plan.bpm,document.getElementById('coChords').value].join('|')")=='Test Song|3/4|140|60|60|G D Em:8',pg.evaluate("JSON.stringify(CO.plan)"))
     check('ladder rungs drawn from 60 to 140',pg.evaluate("[].map.call(document.querySelectorAll('.co-rung'),function(b){return +b.textContent})")==[60,70,80,90,100,110,120,130,140])
+    pg.evaluate("window.__realAsk=aiAsk; aiAsk=function(){ return Promise.reject(new Error('offline')); }; CO.takes.push({n:9,bpm:60,summary:'Take 9 report',sent:false}); coachSendTake(CO.takes[CO.takes.length-1])"); pg.wait_for_timeout(100)
+    check('a take report that failed to send can be sent again',pg.evaluate("var t=CO.takes.pop(), r=!t.sent&&!document.getElementById('coAsk').hidden&&!/Take 9 report/.test(document.getElementById('coMsgs').textContent); aiAsk=window.__realAsk; document.getElementById('coAsk').hidden=true; r"))
     pg.click('#coFaster'); check('tempo steps up by the ladder step',pg.evaluate("CO.plan.bpm")==70); pg.click('#coSlower')
     pg.click('#coStarts .btn >> nth=2'); pg.wait_for_function("!document.querySelector('#coMsgs .wait')&&!CO.busy",timeout=10000)
     check('conversation history goes with the next message',len(seen[-1]['messages'])==4 and seen[-1]['messages'][2]['role']=='assistant',[m['role'] for m in seen[-1]['messages']])
