@@ -235,19 +235,51 @@ function drawScale(){
   document.querySelectorAll('#v-sand .forScale, #v-sand .forChord, #v-sand .forFind, #v-sand .forKey').forEach(function(e){var show=e.classList.contains(cls); e.hidden=!show; e.style.display=show?'':'none'});
   if(typeof finderLabels==='function') finderLabels(findMode);
   $('#sKeyLbl').hidden=findMode; $('#sFindOut').hidden=!findMode; $('#sKeyOut').hidden=!keysMode;
-  $('#sEasyNote').hidden=!chordMode; if(boardS) boardS.clearLinks();
+  $('#sEasyNote').hidden=!chordMode; if(!(mode==='scale')) posNote(null); if(boardS) boardS.clearLinks();
   if(findMode) return finderDraw();
   if(keysMode) return kcDraw();
   $('#sShapeLbl').style.display=$('#sEasyLbl').style.display=chordMode?'':'none';
   if(chordMode) return drawChordShape();
   var root=+$('#sKey').value, sc=SCALES[$('#sScale').value], ints=$('#sShow').value==='ints', tri=$('#sTri').checked;
   var third=sc.indexOf(3)>-1?3:(sc.indexOf(4)>-1?4:-1), tones=[0]; if(third>-1) tones.push(third); if(sc.indexOf(7)>-1) tones.push(7);
+  var pos=+($('#sPos').value||0), box=pos?scaleBox(root,$('#sScale').value,pos):null; posNote(box,pos);
   boardS.clearOrbs();
   for(var s=0;s<6;s++)for(var f=0;f<=FRETS;f++){
-    var iv=(pcOf(s,f)-root+12)%12; if(sc.indexOf(iv)<0) continue;
+    var iv=(pcOf(s,f)-root+12)%12; if(sc.indexOf(iv)<0) continue; if(box&&!box.cells[s+','+f]) continue;
     var kind=iv===0?'root':(tri&&tones.indexOf(iv)>-1?'tone':'scale');
     boardS.orb('s'+s+','+f,{s:s,f:f,label:ints?INTS[iv]:NAMES[pcOf(s,f)],kind:kind});
   }
+}
+/* one box or position of a scale instead of the whole neck: box k starts on the k-th scale note on the low E string and climbs
+   the scale string by string, two notes a string for pentatonic (the five familiar boxes), three for seven-note scales. Blues uses
+   the minor pentatonic box plus its blue notes inside the same frets. {cells:{'s,f':1}, lo, hi, hidden (notes past fret 12)} */
+function scaleBoxName(name){ return /pentatonic|blues/i.test(name)?'Box':'Position'; }
+function scaleBox(root,name,k){
+  var sc=SCALES[name]; if(!sc) return null; var blues=name==='Blues', base=blues?SCALES['Minor pentatonic']:sc, n=base.length, nps=n===5?2:3;
+  if(k<1||k>n) return null;
+  var pcs=[]; for(var m=0;m<128;m++){ if(base.indexOf((m-root+1200)%12)>-1) pcs.push(m); }
+  var startPc=(root+base[k-1])%12, start=40; while((start-startPc+1200)%12) start++;
+  var i=pcs.indexOf(start), notes=[];
+  for(var s=5;s>=0;s--) for(var j=0;j<nps;j++){ notes.push({s:s,f:pcs[i]-OPEN[s]}); i++; }
+  var lo=Math.min.apply(null,notes.map(function(x){return x.f})); if(lo<0) notes.forEach(function(x){ x.f+=12; });
+  if(blues){ var a=Math.min.apply(null,notes.map(function(x){return x.f})), b=Math.max.apply(null,notes.map(function(x){return x.f}));
+    for(var s2=0;s2<6;s2++) for(var f2=a;f2<=b;f2++) if((OPEN[s2]+f2-root+1200)%12===6) notes.push({s:s2,f:f2}); }
+  /* the board stops at fret 12: when a box runs past it, show whichever octave keeps more of it on the neck */
+  var up=notes.filter(function(x){return x.f<=FRETS}).length, down=notes.filter(function(x){return x.f-12>=0}).length;
+  if(down>up) notes=notes.map(function(x){ return {s:x.s,f:x.f-12}; });
+  var cells={}, shown=notes.filter(function(x){ return x.f>=0&&x.f<=FRETS; }); shown.forEach(function(x){ cells[x.s+','+x.f]=1; });
+  return {cells:cells, lo:Math.min.apply(null,shown.map(function(x){return x.f})), hi:Math.max.apply(null,shown.map(function(x){return x.f})), hidden:notes.length-shown.length, n:shown.length};
+}
+function fillPositions(){
+  var sel=$('#sPos'); if(!sel) return; var name=$('#sScale').value, sc=SCALES[name], prev=+sel.value||0, word=scaleBoxName(name); sel.innerHTML='';
+  var o=document.createElement('option'); o.value='0'; o.textContent='Whole neck'; sel.appendChild(o);
+  var n=name==='Blues'?5:sc.length; for(var k=1;k<=n;k++){ o=document.createElement('option'); o.value=String(k); o.textContent=word+' '+k; sel.appendChild(o); }
+  sel.value=String(prev<=n?prev:0);
+}
+function posNote(box,pos){
+  var el=$('#sPosNote'); if(!el) return; if(!box){ el.hidden=true; el.textContent=''; return; }
+  var name=$('#sScale').value;
+  el.hidden=false; el.textContent=scaleBoxName(name)+' '+pos+' of '+NAMES[+$('#sKey').value]+' '+name.toLowerCase()+': frets '+box.lo+' to '+box.hi+'.'+(box.hidden?' '+box.hidden+(box.hidden===1?' note runs':' notes run')+' past fret 12, so '+(box.hidden===1?'it is':'they are')+' not shown.':'')+' Pick Whole neck to see every note again.';
 }
 function showSandbox(){
   showView('sand'); updateStat();
@@ -260,10 +292,10 @@ function showSandbox(){
       if($('#sMode').value==='keys'&&kcCurrent().tones.indexOf(pcOf(s,f))>-1) return;  /* a chord note outside the scale is still right */
       if(sc.indexOf(iv)<0) boardS.flash(s,f,NAMES[pcOf(s,f)],'miss',700);
     });
-    ['sKey','sScale','sShow','sTri','sMode','sChordQ','sShape','sEasy'].forEach(function(id){$('#'+id).addEventListener('change',function(){ if(id==='sKey'||id==='sChordQ'||id==='sMode'||id==='sScale') fillShapes(); if(id!=='sEasy') easyFill(); drawScale(); })});
+    ['sKey','sScale','sShow','sTri','sMode','sChordQ','sShape','sEasy','sPos'].forEach(function(id){$('#'+id).addEventListener('change',function(){ if(id==='sScale') fillPositions(); if(id==='sKey'||id==='sChordQ'||id==='sMode'||id==='sScale') fillShapes(); if(id!=='sEasy') easyFill(); drawScale(); })});
     var qs=$('#sChordQ'); [['','major'],['m','minor'],['7','7'],['m7','minor 7'],['maj7','major 7'],['sus4','sus4'],['sus2','sus2'],['add9','add9'],['6','6'],['5','power chord (5)']].forEach(function(x){var o=document.createElement('option'); o.value=x[0]; o.textContent=x[1]; qs.appendChild(o)});
     $('#sStrum').addEventListener('click',function(){ var sh=(typeof kcEasyOn!=='function'||kcEasyOn()?easyCurrent():null)||currentShape(); if(sh) strum(sh.frets.map(function(f,i){return f<0?null:LOW_OPEN[i]+f}).filter(function(x){return x!==null}),.05); });
-    fillShapes(); easyFill(); syncLefty();
+    fillShapes(); fillPositions(); easyFill(); syncLefty();
   }
   drawScale();
 }

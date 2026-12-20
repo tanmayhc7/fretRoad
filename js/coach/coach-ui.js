@@ -32,7 +32,7 @@ function showCoach(seedId){
   if(swapped&&CO.built){ $('#coMsgs').innerHTML=''; $('#coRes').hidden=true; $('#coTakes').innerHTML=''; if(CO.plan) coachFormFromPlan(); coachReplay(); coachWelcome(); coachMemDraw(); }
   if(seedId!==undefined){ coachNew(coachSeedFromSong(seedId)); if(history.replaceState) history.replaceState(null,'','#coach'); }
   else if(!CO.plan) coachNew();
-  coachRefreshAI();
+  coachRefreshAI(); if(typeof cxCardDraw==='function') cxCardDraw();
 }
 function coachBuild(){
   if(CO.built) return; CO.built=true; if(!CO.plan) CO.plan=coachDefaultPlan();
@@ -70,7 +70,7 @@ function coachBuild(){
     '</div>'+
     '<div class="gcard co-res" id="coRes" hidden><span class="lab" id="coResLab">Take</span><div class="co-tiles" id="coTiles"></div><canvas id="coTl" height="180" aria-label="Timing of each strum against the beat"></canvas><p class="jsub co-key">Each dot is a strum: above the line is late, below is early. Green is within 15 ms, yellow within 30 ms, pink further off. Grey crosses landed between the counts; red ticks along the bottom are beats with no strum.</p><ul class="co-find" id="coFind"></ul><p class="co-lad" id="coLadNext"></p><div class="row"><audio id="coAudio" controls hidden></audio><button class="btn" id="coAsk" hidden>Ask the coach about this take</button></div></div>'+
     '<div class="co-takes" id="coTakes"></div>'+
-    '<div class="gcard cx-card" id="cxCard"><span class="lab">This week</span><div id="cxWeek"></div><details class="cx-recap" id="cxRecap"><summary>Weekly recap</summary><div id="cxRecapBody"></div></details><label class="cx-tipopt"><input type="checkbox" id="cxTipOn"> Daily tip on the map</label></div>'+
+    '<div class="gcard cx-card" id="cxCard"><span class="lab">This week</span><div id="cxWeek"></div><details class="cx-recap" id="cxRecap"><summary>Weekly recap</summary><div id="cxRecapBody"></div></details><div class="cq-row" id="cqRow"><span class="lab">Quiz from your coach</span></div><label class="cx-tipopt"><input type="checkbox" id="cxTipOn"> Daily tip on the map</label></div>'+
    '</div>'+
   '</div>';
   $('#coBack').addEventListener('click',function(){ if(history.length>1) history.back(); else location.hash='songs'; });
@@ -89,7 +89,7 @@ function coachBuild(){
   $('#coAsk').addEventListener('click',function(){ var t=CO.takes[CO.takes.length-1]; if(t) coachSendTake(t); });
   if(typeof backupInto==='function') backupInto($('#coMemRow'),{exp:'coExp',imp:'coImp',before:$('#coMemClear')});
   $('#coMemClear').addEventListener('click',function(){ var b=this; if(!b.dataset.sure){ b.dataset.sure='1'; b.textContent='Press again to forget everything'; setTimeout(function(){ b.dataset.sure=''; b.textContent='Forget everything'; },3000); return; }
-    b.dataset.sure=''; b.textContent='Forget everything'; var M=coachMem(); M.facts=[]; M.log=[]; delete M.week; delete M.tip; persist(); coachMemDraw(); toast('Your coach has forgotten its notes.'); });
+    b.dataset.sure=''; b.textContent='Forget everything'; var M=coachMem(); M.facts=[]; M.log=[]; delete M.week; delete M.tip; delete M.quiz; delete M.quizMiss; delete M.nudge; persist(); coachMemDraw(); toast('Your coach has forgotten its notes.'); });
   if(typeof cxBuild==='function') cxBuild();
   coachFormFromPlan(); coachReplay(); coachWelcome(); coachCalStatus(); coachMemDraw();
 }

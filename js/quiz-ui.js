@@ -119,6 +119,7 @@ function settle(ok){
 function showResult(){
   Q.active=false; $('#qMain').hidden=true;
   var rv=$('#qResult'); rv.hidden=false;
+  if(Q.mode==='practice'&&Q.mod&&Q.mod.coach&&typeof cqResult==='function'){ cqResult(rv); if(typeof cxReviewOffer==='function') cxReviewOffer(rv); return; }
   if(Q.mode==='practice'){
     var M=Q.mod; if(!save.best) save.best={};
     var prev=save.best[M.id],isBest=(prev===undefined||Q.first>prev);
@@ -128,6 +129,7 @@ function showResult(){
     var ra=$('#qra');
     mkBtn(ra,'Go again','primary',function(){showPractice(M.id)});
     mkBtn(ra,'Back to the map','',function(){location.hash='map'});
+    if(typeof cqMake==='function'&&aiConfigured()){ var cq=mkBtn(ra,'Make me a coach quiz','quiet',function(){ cqMake(cq); }); }
     if(typeof cxReviewOffer==='function') cxReviewOffer(rv);
     return;
   }

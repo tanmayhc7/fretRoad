@@ -150,7 +150,7 @@ function jamDrill(a,b){
 }
 function jamEndDrill(){ if(J.running) jamStop(); J.drill=null; var d=$('#jDrillBar'); if(d) d.remove(); J.bpm=+($('#jBpm').value=J.bpm>120?100:80); $('#jBpmV').textContent=J.bpm; jamRebuildSeq(); renderChartDom(); jamShow(0); $('#jSub').textContent=''; }
 function showJam(id){
-  showView('jam'); jamBuild();
+  showView('jam'); jamBuild(); if(typeof chMountJam==='function') chMountJam();
   var m=/^j:([a-z0-9-]+):(\d+)$/.exec(id);
   if(m){ var j=JAMS.filter(function(x){return x.id===m[1]})[0]; if(!j){location.hash='songs';return;} var key=+m[2];
     jamSetSong(j.name+' in '+KEYN(key),jamSeq(j,key),null,{bpm:j.bpm,bpc:j.bpc,solo:j.solo(key),sub:j.desc}); recOnSong(null); return; }
