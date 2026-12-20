@@ -65,7 +65,7 @@ function tcDiff(A,B){
   if(B.bpm!==A.bpm) out.push('B is '+Math.abs(B.bpm-A.bpm)+' bpm '+(B.bpm>A.bpm?'faster':'slower')+', so a small loss in steadiness can still be progress.');
   var map={}; A.pairs.forEach(function(p){ map[p.p]=p; });
   B.pairs.forEach(function(p){ var q=map[p.p]; if(!q) return; var dm=Math.abs(p.m)-Math.abs(q.m);
-    pairs.push({better:dm<=-8,worse:dm>=8,text:'Change '+p.p.replace('>','→')+': '+tcSigned(q.m)+' → '+tcSigned(p.m)+' ms'+(dm<=-8?', smoother':(dm>=8?', rougher':', about the same'))}); });
+    pairs.push({better:dm<=-8,worse:dm>=8,text:'Change '+p.p+': '+tcSigned(q.m)+' → '+tcSigned(p.m)+' ms'+(dm<=-8?', smoother':(dm>=8?', rougher':', about the same'))}); });
   pairs.sort(function(x,y){ return (y.worse-x.worse)||(y.better-x.better); });
   var bad=pairs.filter(function(p){ return p.worse; })[0],good=pairs.filter(function(p){ return p.better; })[0];
   if(good) out.push(good.text.replace(/^Change /,'The ')+'.'); if(bad) out.push('Watch '+bad.text.replace(/^Change /,'the ').replace(/, rougher$/,'')+'.');
