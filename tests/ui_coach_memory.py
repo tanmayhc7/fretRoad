@@ -75,8 +75,9 @@ with sync_playwright() as p:
     m2=pg.locator('#coMsgs .co-msg.coach').last
     check('two questions: answers are collected with a Send button',m2.locator('.co-choices').count()==2 and m2.locator('.co-chsend .btn').is_disabled())
     m2.locator('.co-choice',has_text='Left').click(); m2.locator('.co-choice',has_text='Pop').click(); m2.locator('.co-choice',has_text='Folk').click(); m2.locator('.co-choice',has_text='Right').click()
+    m2.locator('.co-choices').nth(1).locator('.co-other').click(); pg.fill('#coIn','Jazz')
     m2.locator('.co-chsend .btn').click(); pg.wait_for_function(idle,timeout=10000)
-    check('collected answers sent numbered, one per question, several where allowed',seen[-1]['messages'][-1]['content']=='1) Right\n2) Pop, Folk',[m['content'] for m in seen[-1]['messages'] if m['role']=='user'])
+    check('collected answers sent numbered, one per question, several where allowed, Other text included',seen[-1]['messages'][-1]['content']=='1) Right\n2) Pop, Folk, Jazz' and pg.input_value('#coIn')=='',[m['content'] for m in seen[-1]['messages'] if m['role']=='user'])
     facts=pg.evaluate("coachMem().facts.map(function(f){return f.t})")
     check('a note on the same topic replaces the old one',facts.count('experience: about 1 year')==1 and not any('under 6 months' in f for f in facts),facts)
     # take log reaches the model
@@ -99,6 +100,13 @@ with sync_playwright() as p:
     check('one note can be removed by hand',pg.locator('#coMemList li').count()==n-1 and pg.evaluate("JSON.parse(localStorage.getItem('fretroad-v1')).coach.facts.length")==n-1)
     pg.click('#coMemClear'); check('forget everything asks twice',pg.evaluate("coachMem().facts.length")==n-1); pg.click('#coMemClear')
     check('forget everything clears notes and take log',pg.evaluate("coachMem().facts.length===0&&coachMem().log.length===0"))
+    # robustness found in the QA pass
+    r=pg.evaluate("(function(){ coachMem().facts=['goal: blues',{d:1},{t:'guitar: nylon',d:1}]; try{ coachRemember(['hands: left-handed']); }catch(e){ return String(e); } return coachMem().facts.map(function(f){return f.t}).join('|'); })()")
+    check('notes in an older or hand-edited shape are tidied, not a crash',r=='goal: blues|guitar: nylon|hands: left-handed',r)
+    d=pg.evaluate("(function(){ var h=document.createElement('div'); coachRender(h,'Q?\\n[[choices: A | Other (type it) | Something else...]]',true); return [].map.call(h.querySelectorAll('.co-choice'),function(b){return b.textContent}); })()")
+    check('the model\'s own "Other ..." options are dropped for the app\'s one',d==['A','Other...'],d)
+    pg.evaluate("coachMem().facts=[{t:'experience: 2 years',d:1}]; for(var i=0;i<62;i++) coachRemember(['song '+i+': x'])")
+    check('past 60 notes the core ones stay',pg.evaluate("coachMem().facts.length===60&&coachMem().facts.some(function(f){return /^experience/.test(f.t)})"))
     pg.set_viewport_size({'width':390,'height':800}); pg.wait_for_timeout(200)
     check('fits a phone screen',pg.evaluate("document.documentElement.scrollWidth<=392"),pg.evaluate("document.documentElement.scrollWidth"))
     check('no page errors',not errs,errs)

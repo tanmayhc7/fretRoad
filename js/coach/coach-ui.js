@@ -76,6 +76,7 @@ function coachBuild(){
   $('#coSet').addEventListener('click',function(){ aiOpenDialog(); }); $('#coSet2').addEventListener('click',function(){ aiOpenDialog(); });
   $('#coSend').addEventListener('click',function(){ coachSend(); });
   $('#coIn').addEventListener('keydown',function(e){ if(e.key==='Enter'&&!e.shiftKey){ e.preventDefault(); coachSend(); } });
+  $('#coIn').addEventListener('input',function(){ if(CO.other&&CO.other.refresh) CO.other.refresh(); });
   CO_START.forEach(function(s){ mkBtn($('#coStarts'),s[0],'',function(){ coachSend(s[1]); }); });
   ['coTitle','coChords','coSig','coBpc','coCapo','coTarget','coStart','coStep','coSecs','coGuide'].forEach(function(id){ $('#'+id).addEventListener('change',coachPlanFromForm); });
   $('#coSong').addEventListener('change',function(){ var v=this.value; if(!v) return; var seed=coachSeedFromSong(v); if(seed){ CO.plan=ctPlan(seed,CO.plan); coachFormFromPlan(); } this.value=''; });
@@ -127,7 +128,11 @@ function coachSystem(){ var M=coachMem(); return COACH_PROMPT+'\n'+coachContext(
 /* ---------- what the coach remembers about the player ---------- */
 /* save.coach = {facts:[{t,d}], log:[take summaries], chat:[...], plan:{...}, seen:time}. Facts written as "topic: value" replace an
    older fact on the same topic; "forget: topic" removes one. The model writes them in a ```remember block, which is never shown. */
-function coachMem(){ var M=save.coach; if(!M||typeof M!=='object') M=save.coach={}; if(!Array.isArray(M.facts)) M.facts=[]; if(!Array.isArray(M.log)) M.log=[]; return M; }
+function coachMem(){ var M=save.coach; if(!M||typeof M!=='object') M=save.coach={}; if(!Array.isArray(M.facts)) M.facts=[]; if(!Array.isArray(M.log)) M.log=[];
+  /* a hand-edited or older backup may hold notes in another shape: keep only what can be shown */
+  if(M.facts.some(function(f){ return !f||typeof f.t!=='string'; })) M.facts=M.facts.map(function(f){ return typeof f==='string'?{t:f,d:0}:f; }).filter(function(f){ return f&&typeof f.t==='string'&&f.t.trim(); });
+  if(M.log.some(function(x){ return !x||typeof x!=='object'; })) M.log=M.log.filter(function(x){ return x&&typeof x==='object'; });
+  return M; }
 function coachFactKey(t){ var m=/^([^:\n]{1,32}):\s*\S/.exec(t); return m?m[1].trim().toLowerCase():null; }
 function coachRemember(lines){
   var M=coachMem(),done=[];
@@ -137,7 +142,9 @@ function coachRemember(lines){
     var k=coachFactKey(l),low=l.toLowerCase(); if(M.facts.some(function(f){ return f.t.toLowerCase()===low; })) return;
     M.facts=M.facts.filter(function(f){ return k?coachFactKey(f.t)!==k:true; }); M.facts.push({t:l,d:Date.now()}); done.push({t:l});
   });
-  while(M.facts.length>60) M.facts.shift();
+  /* past 60 notes, let the oldest one go, but never the core ones (level, guitar, goal...) while others are left */
+  var CORE=/^(experience|level|guitar|goals?|practice time|hands?|left-handed)$/;
+  while(M.facts.length>60){ var i=0; while(i<M.facts.length-1&&CORE.test(coachFactKey(M.facts[i].t)||'')) i++; M.facts.splice(i,1); }
   if(done.length){ persist(); coachMemDraw(); }
   return done;
 }
@@ -195,7 +202,7 @@ function coachRender(host,text,choices){
 /* one group of tappable answers; the coach's latest message is the only one whose buttons work */
 function coachChoices(host,multi,opts){
   var box=document.createElement('div'); box.className='co-choices'+(multi?' multi':''); box.setAttribute('role','group');
-  opts.forEach(function(o){ if(/^(other|something else|other\.\.\.)$/i.test(o)) return; var b=document.createElement('button'); b.type='button'; b.className='btn co-choice'; b.textContent=o; b.setAttribute('aria-pressed','false'); box.appendChild(b); });
+  opts.forEach(function(o){ if(/^(other|something else)\b/i.test(o)) return; var b=document.createElement('button'); b.type='button'; b.className='btn co-choice'; b.textContent=o; b.setAttribute('aria-pressed','false'); box.appendChild(b); });
   var other=document.createElement('button'); other.type='button'; other.className='btn quiet co-choice co-other'; other.textContent='Other...'; box.appendChild(other);
   host.appendChild(box); return box;
 }
@@ -204,15 +211,18 @@ function coachChoicesWire(host,groups){
   /* a single one-answer question sends on tap; several questions (or pick-several) collect, then send together */
   var instant=groups.length===1&&!groups[0].classList.contains('multi'),send=null;
   function picked(){ return groups.map(function(g){ return [].filter.call(g.querySelectorAll('.co-choice:not(.co-other)'),function(b){ return b.getAttribute('aria-pressed')==='true'; }).map(function(b){ return b.textContent; }).join(', '); }); }
-  function refresh(){ if(send) send.disabled=!picked().some(Boolean); }
+  function refresh(){ if(send) send.disabled=!picked().some(Boolean)&&!(CO.other&&CO.other.host===host&&$('#coIn').value.trim()); }
   groups.forEach(function(g){ var multi=g.classList.contains('multi');
     [].forEach.call(g.querySelectorAll('.co-choice'),function(b){ b.addEventListener('click',function(){ if(host.classList.contains('used')||CO.busy) return;
-      if(b.classList.contains('co-other')){ var inp=$('#coIn'); inp.placeholder='Type your own answer...'; inp.focus(); CO.other=instant?null:{host:host,gi:groups.indexOf(g),picked:picked,join:join}; return; }
+      if(b.classList.contains('co-other')){ var inp=$('#coIn'); inp.placeholder='Type your own answer...'; inp.focus(); CO.other=instant?null:{host:host,gi:groups.indexOf(g),picked:picked,join:join,refresh:refresh}; refresh(); return; }
       if(instant){ b.setAttribute('aria-pressed','true'); coachSend(b.textContent); return; }
       if(!multi) [].forEach.call(g.querySelectorAll('.co-choice'),function(o){ if(o!==b) o.setAttribute('aria-pressed','false'); });
       b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')==='true'?'false':'true'); refresh(); }); }); });
   function join(a){ return a.length===1?a[0]:a.map(function(x,i){ return (i+1)+') '+(x||'(skipped)'); }).join('\n'); }
-  if(!instant){ var row=document.createElement('div'); row.className='row co-chsend'; send=mkBtn(row,'Send','primary',function(){ if(host.classList.contains('used')||CO.busy) return; coachSend(join(picked())); }); send.disabled=true; host.appendChild(row); }
+  if(!instant){ var row=document.createElement('div'); row.className='row co-chsend'; send=mkBtn(row,'Send','primary',function(){ if(host.classList.contains('used')||CO.busy) return; var a=picked(),o=CO.other,inp=$('#coIn'),typed=inp.value.trim();
+    /* an answer typed after "Other..." in this message goes into that question's slot */
+    if(o&&o.host===host&&typed){ a[o.gi]=a[o.gi]?a[o.gi]+', '+typed:typed; inp.value=''; }
+    coachSend(join(a)); }); send.disabled=true; host.appendChild(row); }
 }
 function coachChoicesOnlyLast(){ var all=$('#coMsgs').querySelectorAll('.co-msg'); [].forEach.call(all,function(m,i){ var last=i===all.length-1&&m.classList.contains('coach'); m.classList.toggle('used',!last&&!!m.querySelector('.co-choices')); }); }
 function coachPlanCard(host,o){
