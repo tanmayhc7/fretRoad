@@ -257,6 +257,7 @@ function showSandbox(){
       pluck(OPEN[s]+f); boardS.vib(s);
       if($('#sMode').value==='chord') return;
       var root=+$('#sKey').value, sc=SCALES[$('#sScale').value], iv=(pcOf(s,f)-root+12)%12;
+      if($('#sMode').value==='keys'&&kcCurrent().tones.indexOf(pcOf(s,f))>-1) return;  /* a chord note outside the scale is still right */
       if(sc.indexOf(iv)<0) boardS.flash(s,f,NAMES[pcOf(s,f)],'miss',700);
     });
     ['sKey','sScale','sShow','sTri','sMode','sChordQ','sShape','sEasy'].forEach(function(id){$('#'+id).addEventListener('change',function(){ if(id==='sKey'||id==='sChordQ'||id==='sMode'||id==='sScale') fillShapes(); if(id!=='sEasy') easyFill(); drawScale(); })});

@@ -45,8 +45,11 @@ function keyChords(root,scaleName){
 function kcData(){ return keyChords(+$('#sKey').value, $('#sScale').value); }
 function kcCurrent(){ return kcData().chords[kcIndex]; }
 
+/* Rebuild the buttons only when the key or scale changes, so keyboard focus survives picking a chord. */
 function kcButtons(){
-  var host=$('#sKeyChords'), data=kcData(); host.innerHTML='';
+  var host=$('#sKeyChords'), data=kcData(), sig=data.chords.map(function(c){return c.roman+c.name}).join();
+  if(host.dataset.sig===sig){ [].forEach.call(host.children,function(b,i){ b.classList.toggle('on',i===kcIndex); b.setAttribute('aria-pressed',i===kcIndex?'true':'false'); }); return; }
+  host.dataset.sig=sig; host.innerHTML='';
   data.chords.forEach(function(c,i){
     var b=document.createElement('button'); b.type='button'; b.className='kc-btn'+(i===kcIndex?' on':''); b.setAttribute('aria-pressed',i===kcIndex?'true':'false');
     var r=document.createElement('span'); r.className='kc-rn'; r.textContent=c.roman;
