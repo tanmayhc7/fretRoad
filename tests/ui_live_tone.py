@@ -43,6 +43,13 @@ with sync_playwright() as p:
     check('lighter buzz on G found among mixed voicings',[x['chord'] for x in (r['buzz'] or [])]==['G'],r['buzz'])
     sub=pg.evaluate("""(function(){ var on=[]; for(var k=0;k<32;k++){ if(k%8===2||k%8===4) continue; on.push({t:1+k*.375-.075,v:1}); } return ctPickSub(on,1,.75,0); })()""")
     check('eighths played 75 ms early stay eighths, not a shuffle',sub==2,sub)
+    import synth_strums
+    synth_strums.SHAPES['F']=[53,57,60,65]   # the easy F (xx3211)
+    r=tone(pg,dict(chords=['C','F','G','Am'],bpm=80,pattern='D-D-D-D-',bars=8))
+    synth_strums.SHAPES['F']=[41,48,53,57,60,65]
+    check('easy F: strings it leaves out on purpose are not called muted',not any(x['chord']=='F' for x in (r['ring'] or [])),r['ring'])
+    t=pg.evaluate("ctToneText({dirN:6,dirKnown:4,onDown:null,offUp:.75})")
+    check('direction line reads cleanly with no on-beat strums',': ,' not in t and '75% of off-beat' in t,t)
     # ---- live detector ----
     x,lead,spb=take(chords=['C','G','Am','F'],bpm=90,pattern='D-DU-UDU',bars=6); load(pg,x)
     for off,cue in [(0,'Locked in|Steady'),(0.03,'Dragging'),(-0.03,'Rushing')]:

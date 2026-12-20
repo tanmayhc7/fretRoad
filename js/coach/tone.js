@@ -40,7 +40,11 @@ function cttStrings(sym,capo){
   if(typeof chordShapeOptions!=='function'||typeof LOW_OPEN==='undefined') return null; var sh=chordShapeOptions(sym)[0]; if(!sh) return null;
   var out=[]; sh.frets.forEach(function(f,i){ if(f<0) return; var m=LOW_OPEN[i]+f+(capo||0); out.push({s:i,name:CTT_SNAME[i],note:NAMES[m%12],hz:cttMidiHz(m)}); });
   /* a string whose note is a harmonic (2x to 6x) of a lower string's note can't be told apart from that string's overtones */
-  out.forEach(function(o){ o.testable=!out.some(function(p){ if(p.hz>=o.hz*.99) return false; for(var h=2;h<=6;h++) if(Math.abs(o.hz/(p.hz*h)-1)<.02) return true; return false; }); });
+  /* a hard chord is often played as an easier version (top four strings, a capo, a swap): judge only the strings every version
+     plays the same way, so a string the player leaves out on purpose is never called muted */
+  var alt=typeof easyVersions==='function'?easyVersions(sym,sh.frets):[];
+  out.forEach(function(o){ o.same=alt.every(function(v){ return v.frets[o.s]===sh.frets[o.s]; }); });
+  out.forEach(function(o){ o.testable=o.same&&!out.some(function(p){ if(p.hz>=o.hz*.99) return false; for(var h=2;h<=6;h++) if(Math.abs(o.hz/(p.hz*h)-1)<.02) return true; return false; }); });
   return out;
 }
 /* which strings of the chord rang: {weak:[s...], judged:[s...]} */
@@ -110,7 +114,8 @@ function ctTone(x,sr,S,plan){
 /* one or two lines for the take report sent to the model */
 function ctToneText(T){
   if(!T||!T.dirN) return ''; var L=[];
-  if(T.dirKnown) L.push('Strum direction (estimated from which strings sound first; '+T.dirKnown+' of '+T.dirN+' strums readable): '+(T.onDown!==null?Math.round(T.onDown*100)+'% of beat strums down':'')+(T.offUp!==null?', '+Math.round(T.offUp*100)+'% of off-beat strums up':'')+(T.pattern?', matches the pattern '+T.pattern.want+' on '+Math.round(T.pattern.match*100)+'%':'')+'.');
+  if(T.dirKnown){ var parts=[]; if(T.onDown!==null) parts.push(Math.round(T.onDown*100)+'% of beat strums down'); if(T.offUp!==null) parts.push(Math.round(T.offUp*100)+'% of off-beat strums up'); if(T.pattern) parts.push('matches the pattern '+T.pattern.want+' on '+Math.round(T.pattern.match*100)+'%');
+    L.push('Strum direction (estimated from which strings sound first; '+T.dirKnown+' of '+T.dirN+' strums readable): '+parts.join(', ')+'.'); }
   if(T.ring&&T.ring.length) L.push('Strings likely not ringing: '+T.ring.map(function(r){ return r.string+' ('+r.note+') in '+r.chord+' '+r.weak+'/'+r.of; }).join('; ')+'.');
   if(T.buzz&&T.buzz.length) L.push('Possible fret buzz on: '+T.buzz.map(function(b){ return b.chord+' (x'+b.x.toFixed(1)+' the rattle of the other chords)'; }).join(', ')+'.');
   return L.join('\n');
