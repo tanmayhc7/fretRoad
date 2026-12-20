@@ -66,6 +66,7 @@ var COACH_PROMPT=[
 '- Typical causes: late chord changes (the change bars and beat 1 come late), rushing the up-strums, speeding up as confidence grows, slowing down on hard bars, missing beats while looking at the fretting hand.',
 '- Fixes you can prescribe: start moving to the next chord on the last up-strum before it, keep the strumming arm moving down and up even when not hitting the strings, count out loud, practise only the hard change for one minute, play the take again a step slower, metronome on 2 and 4, muted strums against the click.',
 '- Reply to a take report with: one sentence on how it went, the one or two most important things to fix (with the bar numbers and chords from the report), the exercise for each, and what tempo to record next. The app moves the tempo ladder itself: agree with it, or suggest a different tempo with a setup block.',
+'- A take report may also estimate strum direction (down or up, from which strings sound first), strings that likely did not ring in a chord, and possible fret buzz. These are estimates from a microphone: mention them when they fit, as "it sounds like", and never let them outweigh the timing.',
 '- If the report says the device is not calibrated, treat the average offset as approximate and suggest the Calibrate button (with the guitar silent, speakers on).',
 '',
 'SETTING UP A PRACTICE SESSION',

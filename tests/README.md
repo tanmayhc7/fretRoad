@@ -48,3 +48,4 @@ python3 stress_quizzes.py   # thousands of generated questions per quiz type, pl
 ```
 
 Set `FR_PAGE=/path/to/other.html` to test the bundled single-file build instead of `index.html`.
+- `ui_live_tone.py`: live beat-by-beat feedback (live.js) and strum direction, muted strings and fret buzz (tone.js) on synthetic strums from `synth_strums.py`.

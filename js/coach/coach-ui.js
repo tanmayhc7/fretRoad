@@ -66,7 +66,7 @@ function coachBuild(){
       '<div class="row co-tempo"><button class="btn" id="coSlower" aria-label="Slower">&minus;</button><b id="coBpm"></b><button class="btn" id="coFaster" aria-label="Faster">+</button><span class="jsub" id="coLadMsg"></span></div></div>'+
      '<div class="row"><button class="btn primary big" id="coRec">Record a take</button><button class="btn" id="coCal">Calibrate</button></div>'+
      '<p class="jsub" id="coCalMsg"></p>'+
-     '<div class="co-live" id="coLive" hidden><div class="co-livehead"><b id="coCount"></b><span id="coLeft"></span></div><div class="co-now"><div class="bigname" id="coNow"></div><div class="co-next">next <b id="coNext"></b></div></div><div class="beats" id="coBeats" aria-hidden="true"></div><div class="co-prog"><i id="coProg"></i></div></div>'+
+     '<div class="co-live" id="coLive" hidden><div class="co-livehead"><b id="coCount"></b><span id="coLeft"></span></div><div class="co-now"><div class="bigname" id="coNow"></div><div class="co-next">next <b id="coNext"></b></div></div><div class="beats" id="coBeats" aria-hidden="true"></div><div class="co-prog"><i id="coProg"></i></div><div class="cl-live" id="clLive" aria-live="off"></div></div>'+
     '</div>'+
     '<div class="gcard co-res" id="coRes" hidden><span class="lab" id="coResLab">Take</span><div class="co-tiles" id="coTiles"></div><canvas id="coTl" height="180" aria-label="Timing of each strum against the beat"></canvas><p class="jsub co-key">Each dot is a strum: above the line is late, below is early. Green is within 15 ms, yellow within 30 ms, pink further off. Grey crosses landed between the counts; red ticks along the bottom are beats with no strum.</p><ul class="co-find" id="coFind"></ul><p class="co-lad" id="coLadNext"></p><div class="row"><audio id="coAudio" controls hidden></audio><button class="btn" id="coAsk" hidden>Ask the coach about this take</button></div></div>'+
     '<div class="co-takes" id="coTakes"></div>'+
@@ -282,6 +282,8 @@ function coachRecord(){
     for(i=0;i<count;i++) crTick(t1+i*spb,i%bpb===0,vol);
     if(p.guide==='click') for(i=0;i<nBeats;i++) crTick(beatT0+i*spb,i%bpb===0,vol);
     CO.rec={plan:JSON.parse(JSON.stringify(p)),spb:spb,count:count,nBeats:nBeats,beatT0:beatT0,end:end,t1:t1,sid:CO.sid};
+    /* live beat-by-beat feedback while recording (live.js); the count-in strums are ignored */
+    if(typeof lvStart==='function'){ var L0=crLat(); $('#clLive').innerHTML=''; lvStart({beatT0:beatT0,spb:spb,bpb:bpb,nBeats:nBeats,mode:p.guide,lat:L0?L0.lat:crGuessLat(),calibrated:!!L0,t0:CR.t0,strum:p.strum},ac.sampleRate); }
     btn.textContent='Stop'; btn.classList.remove('primary'); $('#coLive').hidden=false; $('#coRes').hidden=true; $('#coCal').disabled=true;
     cancelAnimationFrame(CO.raf); CO.raf=requestAnimationFrame(coachLiveTick);
   });
@@ -292,13 +294,13 @@ function coachLiveTick(){
   CO.raf=requestAnimationFrame(coachLiveTick);
   var bd=$('#coBeats'); if(bd.children.length!==bpb){ bd.innerHTML=''; for(var b=0;b<bpb;b++) bd.appendChild(document.createElement('i')); }
   if(now<R.beatT0){ var c=Math.floor((now-R.t1)/R.spb); $('#coCount').textContent=now<R.t1?'Get ready':'Count-in '+(c%bpb+1); $('#coLeft').textContent=''; var c0=ctChordAt(p,0); $('#coNow').textContent=c0?c0.sym:''; $('#coNext').textContent=c0?c0.next:''; coachBeatDots(c%bpb); $('#coProg').style.width='0%'; return; }
-  k=Math.min(k,R.nBeats-1); var ch=ctChordAt(p,k);
+  k=Math.min(k,R.nBeats-1); var ch=ctChordAt(p,k); if(typeof lvDraw==='function') lvDraw((now-R.beatT0)/R.spb);
   $('#coCount').textContent='Bar '+(Math.floor(k/bpb)+1)+' of '+Math.ceil(R.nBeats/bpb); $('#coLeft').textContent=Math.max(0,Math.ceil(R.end-now))+' s left';
   $('#coNow').textContent=ch?ch.sym:''; $('#coNext').textContent=ch?ch.next+(ch.left<=bpb?' in '+ch.left:''):''; coachBeatDots(k%bpb); $('#coProg').style.width=Math.min(100,(now-R.beatT0)/(R.end-R.beatT0)*100)+'%';
 }
 function coachBeatDots(i){ var bd=$('#coBeats'); for(var b=0;b<bd.children.length;b++) bd.children[b].className=b===i?'on cur':(b<i?'on':''); }
 function coachStopTake(abort){
-  var R=CO.rec; if(!R) return; CO.rec=null; cancelAnimationFrame(CO.raf); crSilence();
+  var R=CO.rec; if(!R) return; CO.rec=null; cancelAnimationFrame(CO.raf); crSilence(); if(typeof lvStop==='function') lvStop();
   var btn=$('#coRec'); btn.textContent='Record a take'; btn.classList.add('primary'); $('#coLive').hidden=true; $('#coCal').disabled=false;
   if(abort){ crAbort(); return; }
   var stoppedAt=ac.currentTime; btn.disabled=true; btn.textContent='Measuring...';
