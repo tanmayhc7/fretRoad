@@ -197,6 +197,15 @@ html.light .storyfab{background:rgba(255,255,255,.92);color:#1c2033;border-color
 
 /* chord finder */
 .finder-out{margin-top:14px;max-width:62ch}
+/* sandbox: easier versions of hard chords */
+.easy-note{max-width:62ch;margin:0 0 12px;line-height:1.5;color:var(--haze)}
+.easy-note:empty{display:none}
+.easy-note strong{display:block;font-size:1.15rem;color:var(--moon,#eeeaf8);margin-bottom:6px}
+.easy-meter{display:inline-block;vertical-align:middle;width:120px;height:6px;border-radius:3px;background:rgba(169,168,207,.25);overflow:hidden;margin-right:10px}
+.easy-meter i{display:block;height:100%;background:var(--brass,#e6b95f)}
+.easy-kept{color:var(--brass,#e6b95f);font-weight:700}
+.easy-note p{margin:6px 0 0}
+#boardS .link.capo{stroke-width:11;stroke:#2a1a12;opacity:.9;filter:drop-shadow(0 0 4px rgba(230,185,95,.8))}
 .fnd-name{font:800 clamp(2.4rem,7vw,3.8rem)/1 var(--f-display,inherit);letter-spacing:-.03em;color:var(--brass,#e6b95f);margin:4px 0 8px}
 .fnd-name.fnd-none{font-size:1.5rem;color:var(--haze);letter-spacing:0}
 .fnd-notes,.fnd-alt,.fnd-hint{margin:6px 0;line-height:1.55}
