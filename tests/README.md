@@ -29,6 +29,8 @@ python3 ui_cast.py          # Chromecast sender + receiver (fake Cast framework)
 python3 ui_ai.py            # bring-your-own-model plumbing and the riff helper
 python3 ui_coach.py         # AI coach: timing of synthetic takes, coach screen, tempo ladder, recorded take, chat
 python3 ui_coach_memory.py  # AI coach: notes kept between sessions, answer buttons, chat surviving a reload
+python3 ui_coach_extras.py  # AI coach extras: explain, daily tip, mistake drill, week plan, song charts, recap, read aloud
+python3 ui_coach_extras_qa.py  # AI coach extras: regression checks for the PR 39 QA findings
 python3 ui_recording.py     # play along with an audio file: mark changes, follow, reload
 python3 ui_ocr.py           # picture import: word boxes -> chords-over-lyrics text (synthetic)
 python3 ui_strum.py         # strum check fed a C chord and a wrong chord

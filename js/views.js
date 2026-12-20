@@ -95,6 +95,7 @@ function showMap(){
   if(!save.story){showStoryPicker(true); return;}
   if(!save.intro){save.intro=true; persist(); startTalk(storyIntro(),null,S().startBtn); return;}
   showChapterIntroOnce();
+  if(typeof cxTipDraw==='function') cxTipDraw();
 }
 
 /* level */
@@ -131,7 +132,7 @@ function showLesson(step){
   $('#lBack').disabled=(step===0);
   $('#lNext').textContent=(step<L.length-1)?'Next':(fromQuiz?'Back to the quiz':'Start the puzzle');
   $('#lSkip').textContent=fromQuiz?'Back to the quiz':'Skip lesson';
-  S.demo(boardL);
+  S.demo(boardL); if(typeof cxLessonReset==='function') cxLessonReset();
 }
 function startPuzzle(){
   clearLater(); phase='puzzle'; found={}; levelDone=false;

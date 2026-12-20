@@ -393,3 +393,24 @@ html.light .el-plate{fill:rgba(255,255,255,.75)}
 .ai-cost{margin-top:12px}.ai-cost summary{cursor:pointer;font-weight:600}
 .ai-costtab{width:100%;border-collapse:collapse;font-size:13px;margin:6px 0 10px}
 .ai-costtab th,.ai-costtab td{text-align:left;padding:5px 8px;border-bottom:1px solid var(--line)}.ai-costtab th{color:var(--haze);font-weight:600}
+/* coach extras: explain, daily tip, mistake review, week plan, song chart, recap */
+.cx-ans{margin-top:12px;padding:12px 14px;border-radius:14px;border:1px solid var(--glass);background:rgba(99,216,195,.06)}
+.cx-ans .lab,.cx-tip .lab{display:block;margin-bottom:6px}
+.cx-body p,.cx-steps p{margin:0 0 8px;white-space:pre-line}.cx-body p:last-child,.cx-steps p:last-child{margin:0}
+.cx-body pre.co-code{font:13px/1.35 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre;overflow-x:auto;margin:0 0 8px;padding:8px 10px;border-radius:8px;background:rgba(0,0,0,.22)}
+.cx-review{margin-top:14px;text-align:left}
+.cx-tip{max-width:640px;margin:14px auto 0;padding:12px 16px;border-radius:16px;border:1px solid var(--glass);background:rgba(12,16,44,.78);text-align:left}
+.cx-tip .row{margin-top:8px}.cx-tip .btn{padding:5px 12px;font-size:14px}
+.cx-today{margin:8px 0 0;font-weight:600}
+html.light .cx-tip{background:rgba(255,255,255,.92)}
+.cx-draft{margin-bottom:8px}.cx-draft .row{flex-wrap:nowrap;gap:8px;margin-top:4px}.cx-draft input{flex:1}
+.cx-goal{margin:6px 0 8px;font-weight:600}
+.cx-days{list-style:none;padding:0;margin:0 0 8px;display:flex;flex-direction:column;gap:4px}
+.cx-days li{padding:6px 8px 6px 12px;border-radius:10px;background:rgba(238,234,248,.04);border-left:3px solid var(--line)}
+.cx-days li.today{border-color:var(--brass);background:rgba(230,185,95,.08)}.cx-days li.done{border-color:var(--glass)}.cx-days li.missed{opacity:.7}
+.cx-dhead{display:flex;align-items:center;gap:10px}.cx-dhead b{min-width:96px;font-size:14px}.cx-dhead span{flex:1;font-size:14px}
+.cx-tick{padding:2px 10px;font-size:14px;line-height:1.2}
+.cx-steps{margin:6px 0 2px;font-size:14px}
+.cx-recap{margin-top:10px;font-size:14px}.cx-recap summary{cursor:pointer;font-weight:600}
+.cx-recl{margin:8px 0;padding-left:18px;display:flex;flex-direction:column;gap:4px}
+.cx-tipopt{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:14px;color:var(--haze)}

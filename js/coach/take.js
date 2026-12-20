@@ -53,7 +53,7 @@ function ctChordAt(plan,k){
 }
 /* read a plan the model put in its answer: a ```json block, or the last {...} that has chords or a tempo */
 function ctPlanFromText(t){
-  t=String(t||''); var cands=[],m,re=/```(?:json)?\s*([\s\S]*?)```/g;
+  t=String(t||'').replace(/```(?:remember|memory|week|chart)[ \t]*\n?[\s\S]*?(?:```|$)/gi,''); var cands=[],m,re=/```(?:json)?\s*([\s\S]*?)```/g;
   while((m=re.exec(t))) cands.push(m[1]);
   var a=t.lastIndexOf('{'); while(a>=0){ var b=t.indexOf('}',a); if(b>a){ var s=t.slice(a,b+1); if(/"(chords|bpm|target|timeSig|start|practice)"/.test(s)) cands.push(s); } a=a>0?t.lastIndexOf('{',a-1):-1; }
   for(var i=0;i<cands.length;i++){ try{ var o=ctPlanObj(JSON.parse(cands[i].trim())); if(o) return o; }catch(e){} }
