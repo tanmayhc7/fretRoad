@@ -142,6 +142,9 @@ button{font:inherit;color:inherit}
 .orb.hint .halo{fill:var(--glass);opacity:.3;animation:beat 1s ease-in-out infinite}
 .orb.hint text{display:none}
 .orb.dim{opacity:.35}
+.orb.muted .core{fill:rgba(20,10,16,.78);stroke:var(--rose);stroke-width:1.6}
+.orb.muted .mx{stroke:var(--rose);stroke-width:2.6;stroke-linecap:round;fill:none}
+.str.muted{opacity:.28;transition:opacity .2s}
 .link{fill:none;stroke:var(--brass);stroke-width:3;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;animation:draw .7s ease-out forwards;filter:drop-shadow(0 0 6px rgba(230,185,95,.7))}
 .linklbl{font-family:var(--f-body);font-size:13px;font-weight:700;fill:var(--brass);text-anchor:middle;paint-order:stroke;stroke:rgba(10,15,43,.85);stroke-width:4px}
 .reveal{margin-top:18px;border:1px solid rgba(230,185,95,.35);border-radius:18px;padding:18px 20px;background:linear-gradient(135deg,rgba(42,33,82,.85),rgba(17,25,69,.85));animation:rise .4s ease-out}

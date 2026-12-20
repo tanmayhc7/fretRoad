@@ -271,6 +271,6 @@ function currentShape(){ var o=chordShapeOptions(sandboxChordSym()); return o[+$
 function drawChordShape(){
   boardS.clearOrbs(); var sh=currentShape(); if(!sh){ toast('No shape on file for that chord.'); return; }
   var c=parseChord(sandboxChordSym()), ints=$('#sShow').value==='ints';
-  sh.frets.forEach(function(f,i){ if(f<0) return; var s=5-i, pc=pcOf(s,f), kind=pc===c.root?'root':'tone';
+  sh.frets.forEach(function(f,i){ if(f<0){ boardS.mute(5-i); return; } var s=5-i, pc=pcOf(s,f), kind=pc===c.root?'root':'tone';
     boardS.orb('s'+s+','+f,{s:s,f:f,label:NAMES[pc],kind:kind}); });
 }
