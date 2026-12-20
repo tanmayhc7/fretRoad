@@ -471,3 +471,28 @@ html.light .dr-step{background:rgba(0,0,0,.03)}
 @media (max-width:600px){.dr-step{grid-template-columns:auto 1fr}.dr-ctl{grid-column:2;justify-content:flex-end}.dr-min{min-width:0}}
 html.light .dr-tick{border-color:rgba(0,0,0,.35)!important}
 #warmRoot .jam-head #wBack{white-space:nowrap}
+/* coach anywhere, sandbox prompts, routine check-in, coach quiz, streak nudge (js/coach/coach-here.js, coach-quiz.js) */
+.ch-box{margin:0 0 14px}
+.ch-open{padding:6px 14px;font-size:14px}
+.ch-open[aria-expanded="true"]{background:rgba(230,185,95,.16);border-color:var(--brass)}
+.ch-panel{margin-top:8px;max-width:760px;text-align:left}
+.ch-panel .lab{display:block;margin-bottom:8px}
+.ch-sugg{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.ch-sugg .btn{font-size:13px;padding:5px 10px;text-align:left;white-space:normal}
+.ch-in{display:flex;gap:8px}.ch-in input{flex:1;min-width:0}
+.sp-row{max-width:760px;margin:0 0 14px}
+.sp-lab{display:block;font-size:14px;color:var(--haze);margin-bottom:4px}
+.sp-in{display:flex;gap:8px}.sp-in input{flex:1;min-width:0}
+.sp-out{margin-top:8px;padding:8px 12px;border-radius:12px;border:1px solid var(--glass);background:rgba(99,216,195,.06);font-size:14px}
+.sp-out.bad{border-color:rgba(242,112,143,.5);background:rgba(242,112,143,.06)}
+.sp-out p{margin:0}
+#sPosNote{margin:0 0 10px}
+.rc-box{margin:4px 0 12px;padding:10px 12px;border-radius:12px;background:rgba(230,185,95,.07);border:1px solid rgba(230,185,95,.3)}
+.rc-q{margin:0 0 8px;font-weight:600}.rc-row{gap:8px}.rc-note{margin:8px 0 0}
+.cq-row{margin-top:12px}.cq-row .lab{display:block;margin-bottom:4px}.cq-row p{margin:0 0 6px}
+.cx-nudge{border-color:rgba(230,185,95,.5)}
+@media (max-width:600px){.ch-in,.sp-in{flex-wrap:wrap}.ch-in .btn,.sp-in .btn{flex:1 0 auto}}
+.sp-in,.ch-in{align-items:center}
+.sp-in input,.ch-in input{background:rgba(0,0,0,.25);color:inherit;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:inherit;min-height:44px}
+.sp-in input:focus-visible,.ch-in input:focus-visible{outline:2px solid var(--brass);outline-offset:1px}
+html.light .sp-in input,html.light .ch-in input{background:rgba(255,255,255,.8)}
+#v-sand .ch-box{margin-top:-4px}

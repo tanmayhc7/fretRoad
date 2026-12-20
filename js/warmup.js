@@ -113,6 +113,7 @@ function warmRender(){
   var left=document.createElement('div'); top.appendChild(left); var mslot=document.createElement('div'); mslot.id='wMetroSlot'; top.appendChild(mslot);
   var head=document.createElement('div'); head.className='jam-head'; head.innerHTML='<button class="btn" id="wBack">Back to the map</button><div><h1>Daily practice</h1><p class="jsub">One exercise a day, five minutes. '+(st?st+(st===1?' day':' days')+' in a row.':'Start a streak today.')+'</p></div>';
   left.appendChild(head); head.querySelector('#wBack').addEventListener('click',function(){warmStop(); location.hash='map'});
+  if(typeof chMount==='function') chMount('warm',left);
   /* the coach plan's routine for today comes first, when the player agreed to one (js/coach/daily-routine.js) */
   var rt=typeof drToday==='function'?drToday():null;
   if(rt){ left.appendChild(drCard()); head.querySelector('.jsub').textContent='Your routine for today is set by your coach plan; the warm-up exercise below is part of it. '+(st?st+(st===1?' day':' days')+' in a row.':'Start a streak today.'); }

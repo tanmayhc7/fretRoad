@@ -70,7 +70,7 @@ function coachBuild(){
     '</div>'+
     '<div class="gcard co-res" id="coRes" hidden><span class="lab" id="coResLab">Take</span><div class="co-tiles" id="coTiles"></div><canvas id="coTl" height="180" aria-label="Timing of each strum against the beat"></canvas><p class="jsub co-key">Each dot is a strum: above the line is late, below is early. Green is within 15 ms, yellow within 30 ms, pink further off. Grey crosses landed between the counts; red ticks along the bottom are beats with no strum.</p><ul class="co-find" id="coFind"></ul><p class="co-lad" id="coLadNext"></p><div class="row"><audio id="coAudio" controls hidden></audio><button class="btn" id="coAsk" hidden>Ask the coach about this take</button></div></div>'+
     '<div class="co-takes" id="coTakes"></div>'+
-    '<div class="gcard cx-card" id="cxCard"><span class="lab">This week</span><div id="cxWeek"></div><details class="cx-recap" id="cxRecap"><summary>Weekly recap</summary><div id="cxRecapBody"></div></details><label class="cx-tipopt"><input type="checkbox" id="cxTipOn"> Daily tip on the map</label></div>'+
+    '<div class="gcard cx-card" id="cxCard"><span class="lab">This week</span><div id="cxWeek"></div><details class="cx-recap" id="cxRecap"><summary>Weekly recap</summary><div id="cxRecapBody"></div></details><div class="cq-row" id="cqRow"><span class="lab">Quiz from your coach</span></div><label class="cx-tipopt"><input type="checkbox" id="cxTipOn"> Daily tip on the map</label></div>'+
    '</div>'+
   '</div>';
   $('#coBack').addEventListener('click',function(){ if(history.length>1) history.back(); else location.hash='songs'; });

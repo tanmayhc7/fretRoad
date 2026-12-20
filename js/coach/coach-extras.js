@@ -42,7 +42,7 @@ function cxQuizReset(){ CX.qTok++; var h=$('#qCoach'); if(h){ h.hidden=true; h.i
 function cxQuizExplain(acts,q,ok){
   if(!aiConfigured()) return; var tok=CX.qTok;
   var btn=mkBtn(acts,'Ask the coach why','quiet',function(){ if(CX.qTok!==tok) return; btn.disabled=true;
-    var where=Q.mode==='stop'&&Q.level?'the quiz for the stop "'+Q.level.title+'"':(Q.mod?'the practice drill "'+Q.mod.name+'"':'a quiz');
+    var where=Q.mode==='stop'&&Q.level?'the quiz for the stop "'+Q.level.title+'"':(Q.mod?(Q.mod.coach?'the quiz you wrote for me, "'+Q.mod.name+'"':'the practice drill "'+Q.mod.name+'"'):'a quiz');
     var right=(q.choices||[]).filter(function(c){ return c.ok; }).map(function(c){ return c.label; });
     var u=['Explain this question from '+where+' in plain words.','Question: '+q.prompt];
     if(q.choices&&q.choices.length) u.push('Choices: '+q.choices.map(function(c){ return c.label; }).join(' | ')+'.');
@@ -65,7 +65,7 @@ function cxLessonAsk(){
 function cxReviewOffer(rv){
   if(!aiConfigured()) return; var miss=Q.queue.filter(function(q){ return q.missed&&!q.retry; }); if(!miss.length) return;
   var tok=++CX.qTok,box=document.createElement('div'); box.className='cx-review'; rv.appendChild(box);
-  var where=Q.mode==='stop'&&Q.level?'the stop "'+Q.level.title+'"'+(typeof isDone==='function'&&isDone(Q.level.id)?' (link id stop-'+Q.level.id+')':''):(Q.mod?'the practice drill "'+Q.mod.name+'" (link id practice-'+Q.mod.id+')':'a quiz');
+  var where=Q.mode==='stop'&&Q.level?'the stop "'+Q.level.title+'"'+(typeof isDone==='function'&&isDone(Q.level.id)?' (link id stop-'+Q.level.id+')':''):(Q.mod?(Q.mod.coach?'your own quiz "'+Q.mod.name+'"':'the practice drill "'+Q.mod.name+'" (link id practice-'+Q.mod.id+')'):'a quiz');
   var row=document.createElement('div'); row.className='acts'; box.appendChild(row); var out=document.createElement('div'); out.className='cx-ans'; out.hidden=true; out.setAttribute('aria-live','polite'); box.appendChild(out);
   var btn=mkBtn(row,'Turn my '+(miss.length===1?'miss':miss.length+' misses')+' into a 5-minute drill','',function(){ if(CX.qTok!==tok) return; btn.disabled=true;
     var u=['I just did the quiz for '+where+' and missed these questions on the first try:'];
@@ -78,7 +78,7 @@ function cxReviewOffer(rv){
 
 /* ---------- 2. daily tip on the map ---------- */
 function cxTipDraw(){
-  var box=$('#cxTip'); if(!box) return; var M=coachMem(),today=cxDay();
+  cxNudgeDraw(); var box=$('#cxTip'); if(!box) return; var M=coachMem(),today=cxDay();
   if(!aiConfigured()||M.tipOff||!(M.facts.length||M.log.length||M.seen)){ box.hidden=true; return; }
   var tip=M.tip&&M.tip.day===today&&typeof M.tip.text==='string'?M.tip:null;
   if(!tip&&!CX.tipBusy&&CX.tipFail!==cxTipKey()) cxTipFetch(false);
@@ -102,6 +102,44 @@ function cxTipFetch(force){
     var txt=cxClean(t).slice(0,600); if(!txt) throw new Error('empty'); if(ref===save){ M.tip={day:today,text:txt}; persist(); }
   }).catch(function(){ if(!force) CX.tipFail=cxTipKey(); else toast('Your model did not answer. Try again in a moment.'); })
   .then(function(){ CX.tipBusy=false; if(!$('#v-map').hidden) cxTipDraw(); });
+}
+
+/* ---------- streak nudge on the map ---------- */
+/* from mid-afternoon, a player who practised yesterday but not yet today gets a friendly line before the streak breaks. Built-in
+   lines work without a model; with one (and once the coach has been used) the coach writes one line a day. */
+var CX_NUDGE_HOUR=15;
+var CX_NUDGE='Write one friendly line, under 30 words, nudging this player to practise today so they keep their Daily streak going (the numbers are in the request). Mention today\'s plan or something from your notes if it fits. Warm, never guilt-tripping. Plain text: no greeting, no question, no answer buttons, no notes block, no links.';
+var CX_NUDGE_LINES=[
+  'Your {n}-day streak is still going. Five minutes today keeps it alive{plan}.',
+  '{n} days in a row so far. A short session today, even just the warm-up, makes it {n1}{plan}.',
+  'Don\'t let {n} days slip: pick up the guitar for five minutes and the streak carries on{plan}.',
+  'Your hands remember yesterday. Give them five minutes today and your streak reaches {n1}{plan}.'];
+function cxStreakState(){
+  var w=save.warm; if(!w||!w.days||typeof warmStreak!=='function') return null; var today=cxDay();
+  if(Object.prototype.hasOwnProperty.call(w.days,today)) return null; var n=warmStreak(w); return n>0?{n:n,today:today}:null;
+}
+function cxNudgeLocal(st){
+  var plan='',t=typeof drToday==='function'?drToday():null; if(t) plan=': today\'s routine is '+t.day.focus;
+  var a=st.today.split('-'),i=(+a[2]+ +a[1])%CX_NUDGE_LINES.length;
+  return CX_NUDGE_LINES[i].replace(/\{n\}/g,st.n).replace(/\{n1\}/g,st.n+1).replace('{plan}',plan);
+}
+function cxNudgeDraw(){
+  var box=$('#cxNudge'); if(!box) return; var st=cxStreakState(),M=save.coach&&typeof save.coach==='object'?save.coach:{},hid=M.nudge&&M.nudge.hide===(st&&st.today);
+  if(!st||hid||new Date().getHours()<CX_NUDGE_HOUR||M.nudgeOff){ box.hidden=true; return; }
+  M=coachMem(); var mine=M.nudge&&M.nudge.day===st.today&&typeof M.nudge.text==='string'?M.nudge.text:'';
+  if(!mine&&!CX.nudgeBusy&&CX.nudgeFail!==st.today&&aiConfigured()&&(M.facts.length||M.log.length||M.seen)) cxNudgeFetch(st);
+  box.hidden=false; box.innerHTML='';
+  var lab=document.createElement('span'); lab.className='lab'; lab.textContent='Keep your streak'; box.appendChild(lab);
+  var body=document.createElement('div'); body.className='cx-body'; body.textContent=mine||cxNudgeLocal(st); box.appendChild(body);
+  var row=document.createElement('div'); row.className='row'; box.appendChild(row);
+  mkBtn(row,'Open Daily','primary',function(){ location.hash='warmup'; });
+  mkBtn(row,'Not today','quiet',function(){ var m=coachMem(); m.nudge={day:m.nudge&&m.nudge.day,text:m.nudge&&m.nudge.text,hide:st.today}; persist(); box.hidden=true; });
+}
+function cxNudgeFetch(st){
+  var M=coachMem(),ref=save; CX.nudgeBusy=true;
+  cxAsk('nudge','My Daily streak is '+st.n+' day'+(st.n>1?'s':'')+' and I have not practised yet today. Nudge me.',CX_NUDGE).then(function(t){
+    var txt=cxClean(t).replace(/\s+/g,' ').slice(0,240); if(!txt) throw new Error('empty'); if(ref===save){ M.nudge={day:st.today,text:txt,hide:M.nudge&&M.nudge.hide}; persist(); }
+  }).catch(function(){ CX.nudgeFail=st.today; }).then(function(){ CX.nudgeBusy=false; if(!$('#v-map').hidden) cxNudgeDraw(); });
 }
 
 /* ---------- 4. weekly practice plan ---------- */
@@ -128,9 +166,15 @@ function cxWeekApply(o){
 }
 function cxWeekText(){
   var w=cxWeek(); if(!w) return ''; var i=cxWeekIdx(w);
-  if(i<0||i>=7) return 'Their last week plan (started '+w.start+') has ended; offer a new one when it fits.';
+  if(i<0||i>=7) return 'Their last week plan (started '+w.start+') has ended'+(i>=7&&!w.routineOff?' and their Daily routine is repeating it':'')+'; offer a new one when it fits.'+cxFeltText(w);
   return 'This week\'s plan (started '+w.start+', today is day '+(i+1)+')'+(w.goal?', goal: '+w.goal:'')+': '+w.days.map(function(d,k){ var key=cxDayAdd(w.start,k),done=cxDayDone(w,key);
-    return 'day '+(k+1)+' '+d.focus+(d.minutes?' ('+d.minutes+' min)':'')+(k<i?(done?' done':' missed'):(k===i?(done?' done today':' today'):'')); }).join('; ')+'.';
+    return 'day '+(k+1)+' '+d.focus+(d.minutes?' ('+d.minutes+' min)':'')+(k<i?(done?' done':' missed'):(k===i?(done?' done today':' today'):'')); }).join('; ')+'.'+cxFeltText(w);
+}
+/* the routine check-ins of the last week ("too easy" / "just right" / "too hard"), for the coach */
+function cxFeltText(w){
+  var c=w.checks&&typeof w.checks==='object'?w.checks:{},F={easy:'too easy',right:'just right',hard:'too hard'},from=cxDayAdd(cxDay(),-7);
+  var L=Object.keys(c).filter(function(k){ return k>=from&&F[c[k]]; }).sort().map(function(k){ return k+' '+F[c[k]]; });
+  return L.length?' How the finished routine felt (the player\'s check-in): '+L.join(', ')+'.':'';
 }
 function cxDayLabel(key){ var a=key.split('-'); return new Date(+a[0],+a[1]-1,+a[2]).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'}); }
 function cxWeekDraw(){
@@ -257,7 +301,7 @@ function cxBuild(){
   $('#cxSongIn').addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); cxDraftSong(); } });
   $('#cxTipOn').addEventListener('change',function(){ coachMem().tipOff=!this.checked; persist(); });
 }
-function cxCardDraw(){ if(!CO.built||!$('#cxCard')) return; cxWeekDraw(); cxRecapDraw(); $('#cxTipOn').checked=!coachMem().tipOff; cxSpeakBtn(); }
+function cxCardDraw(){ if(!CO.built||!$('#cxCard')) return; cxWeekDraw(); cxRecapDraw(); if(typeof cqDraw==='function') cqDraw(); $('#cxTipOn').checked=!coachMem().tipOff; cxSpeakBtn(); }
 /* a chart card under any reply that drafted one (also when the chat is replayed) */
 function cxBubbleExtras(d,text){ var c=cxChartParse(text); if(c) cxChartCard(d,c); }
 /* side effects of a fresh reply: a new or adjusted week plan, and reading it aloud */

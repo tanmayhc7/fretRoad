@@ -121,6 +121,7 @@ function drCard(){
   var note=document.createElement('p'); note.className='jsub';
   note.textContent=nDone>=st.length?'All done for today. Your coach sees this and plans the next days around it.':'Press Start and the timer walks you through each part; tick a part off when you finish it, timer or not. A link opens that tool and the timer keeps running.';
   c.appendChild(note);
+  if(nDone>=st.length) c.appendChild(rcBlock(t));
   if(t.cycle){ var rp=document.createElement('p'); rp.className='jsub'; rp.textContent='Your '+t.len+'-day plan has ended, so today repeats day '+(t.i+1)+'. Ask your coach for the next week whenever you like.'; c.appendChild(rp); }
   var row=document.createElement('div'); row.className='row'; c.appendChild(row);
   mkBtn(row,t.cycle?'Plan my next week':'Change my plan','',function(){ drAskCoach(t.cycle?CX_WEEK_NEW:'I want to change my daily routine. Ask me what to change.'); });
@@ -139,4 +140,45 @@ function drSetupDaily(){
   if(!warmTrack()){ w.track=/finger|travis|arpeggio|classical/i.test(txt)?'finger':'strum'; first=true; }
   if(!warmLevel()){ w.level=/advanced/i.test(txt)?'advanced':(/intermediate/i.test(txt)?'intermediate':'beginner'); first=true; }
   if(first) persist(); return first;
+}
+
+/* ---------- routine check-in ---------- */
+/* when today's routine is done: "How did today feel?" in one tap. The answer is kept per day (w.checks) and shown to the coach;
+   with a model plugged in, the coach rewrites tomorrow's day of the plan to fit (and only that day), and the card says what changed. */
+var RC={busy:'',fail:''};
+var RC_FEEL={easy:'too easy',right:'just right',hard:'too hard'};
+var CX_CHECK='The player just finished today\'s routine and told you how it felt (below). Rewrite only tomorrow\'s day of their plan to fit: if it felt too easy, step it up (a few bpm faster, a longer take, the next skill); if too hard, ease off (slower, shorter parts, more time on the basics, the easier chord versions); if just right, keep it close with one small step forward. Keep about the same total minutes, start with the Daily warm-up step linked as [[open:warmup|Daily warm-up]], and start every step with its minutes ("10 min: ..."). Reply with one short sentence saying what you changed for tomorrow, then one block fenced with ```day and ``` holding JSON like {"focus": "G to C changes", "minutes": 15, "steps": ["5 min: [[open:warmup|Daily warm-up]]", "10 min: ..."]}. No questions, no answer buttons, no notes block.';
+function rcChecks(w){ if(!w.checks||typeof w.checks!=='object') w.checks={}; Object.keys(w.checks).forEach(function(k){ if(k<cxDayAdd(cxDay(),-14)) delete w.checks[k]; }); return w.checks; }
+function rcBlock(t){
+  var w=t.w,v=rcChecks(w)[t.key],box=document.createElement('div'); box.className='rc-box';
+  var q=document.createElement('p'); q.className='rc-q'; q.textContent=v?'Today felt '+RC_FEEL[v]+'.':'How did today feel?'; box.appendChild(q);
+  var row=document.createElement('div'); row.className='row rc-row'; row.setAttribute('role','group'); row.setAttribute('aria-label','How did today feel?'); box.appendChild(row);
+  [['easy','Too easy'],['right','Just right'],['hard','Too hard']].forEach(function(o){
+    var b=mkBtn(row,o[1],v===o[0]?'primary':'',function(){ rcPick(o[0]); }); b.setAttribute('aria-pressed',v===o[0]?'true':'false'); if(RC.busy===t.key) b.disabled=true; });
+  var adj=w.adj&&w.adj.day===t.key?w.adj:null,note=document.createElement('p'); note.className='jsub rc-note'; note.setAttribute('aria-live','polite');
+  var j=(t.i+1)%t.len,next=w.days[j];
+  if(RC.busy===t.key) note.textContent='Your coach is adjusting tomorrow...';
+  else if(adj&&adj.line) note.textContent='Tomorrow, adjusted by your coach: '+adj.line+(next?' ('+next.focus+(next.minutes?', '+next.minutes+' min':'')+')':'');
+  else if(v&&RC.fail===t.key) note.textContent='Saved. Your model did not answer, so tomorrow stays as planned; your coach sees how today went next time you chat.';
+  else if(v&&!aiConfigured()) note.textContent='Saved. Your coach sees this next time you chat (plug in your own model under AI settings and it adjusts tomorrow for you).';
+  else if(v) note.textContent='Saved.';
+  else note.textContent='Two taps and your coach tunes tomorrow to you.';
+  box.appendChild(note);
+  return box;
+}
+function rcPick(v){
+  var t=drToday(); if(!t||RC.busy) return; var w=t.w,ch=rcChecks(w),same=ch[t.key]===v; ch[t.key]=v; persist();
+  if(!aiConfigured()||(same&&w.adj&&w.adj.day===t.key)){ drRefresh(); return; }
+  rcAdjust(t,v);
+}
+function rcDayParse(txt){ var m=/```day[ \t]*\n?([\s\S]*?)```/i.exec(String(txt||'')),o; if(!m) return null; try{ o=JSON.parse(m[1].trim()); }catch(e){ return null; } var r=cxWeekParse('```week\n'+JSON.stringify({days:[o]})+'\n```'); return r&&r.days[0]; }
+function rcAdjust(t,v){
+  var w=t.w,j=(t.i+1)%t.len,old=w.days[j],key=t.key,ref=save; RC.busy=key; RC.fail=''; drRefresh();
+  var today=drSteps(t.day).map(function(s){ return (s.mins?s.mins+' min: ':'')+drPlain(s.text); }).join('; ');
+  var u='Today (day '+(t.i+1)+' of my plan) was "'+t.day.focus+'": '+today+'.\nIt felt '+RC_FEEL[v]+'.\nTomorrow is day '+(j+1)+', "'+old.focus+'"'+(old.minutes?' ('+old.minutes+' min)':'')+': '+(old.steps||[]).join('; ')+'.\nAdjust tomorrow.';
+  cxAsk('checkin',u,CX_CHECK).then(function(txt){
+    if(ref!==save) return; var d=rcDayParse(txt),W2=cxWeek(); if(!d||W2!==w) throw new Error('no plan');
+    w.days[j]=d; w.adj={day:key,j:j,line:cxClean(String(txt).replace(/```day[\s\S]*?```/gi,'')).replace(/\s+/g,' ').slice(0,200)}; persist();
+  }).catch(function(){ if(ref===save) RC.fail=key; })
+  .then(function(){ RC.busy=''; if(ref===save) drRefresh(); });
 }
