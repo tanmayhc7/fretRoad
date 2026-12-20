@@ -62,7 +62,7 @@ function coachBuild(){
      '<p class="jsub" id="coCalMsg"></p>'+
      '<div class="co-live" id="coLive" hidden><div class="co-livehead"><b id="coCount"></b><span id="coLeft"></span></div><div class="co-now"><div class="bigname" id="coNow"></div><div class="co-next">next <b id="coNext"></b></div></div><div class="beats" id="coBeats" aria-hidden="true"></div><div class="co-prog"><i id="coProg"></i></div></div>'+
     '</div>'+
-    '<div class="gcard co-res" id="coRes" hidden><span class="lab" id="coResLab">Take</span><div class="co-tiles" id="coTiles"></div><canvas id="coTl" height="180" aria-label="Timing of each strum against the beat"></canvas><p class="jsub co-key">Each dot is a strum: above the line is late, below is early. Grey crosses landed between the counts, red marks are beats with no strum.</p><ul class="co-find" id="coFind"></ul><p class="co-lad" id="coLadNext"></p><div class="row"><audio id="coAudio" controls hidden></audio><button class="btn" id="coAsk" hidden>Ask the coach about this take</button></div></div>'+
+    '<div class="gcard co-res" id="coRes" hidden><span class="lab" id="coResLab">Take</span><div class="co-tiles" id="coTiles"></div><canvas id="coTl" height="180" aria-label="Timing of each strum against the beat"></canvas><p class="jsub co-key">Each dot is a strum: above the line is late, below is early. Green is within 15 ms, yellow within 30 ms, pink further off. Grey crosses landed between the counts; red ticks along the bottom are beats with no strum.</p><ul class="co-find" id="coFind"></ul><p class="co-lad" id="coLadNext"></p><div class="row"><audio id="coAudio" controls hidden></audio><button class="btn" id="coAsk" hidden>Ask the coach about this take</button></div></div>'+
     '<div class="co-takes" id="coTakes"></div>'+
    '</div>'+
   '</div>';
@@ -122,14 +122,21 @@ function coachBubble(role,text,local,extra){
   $('#coMsgs').appendChild(d); $('#coMsgs').scrollTop=$('#coMsgs').scrollHeight; return d;
 }
 /* plain text only (never HTML from the model); [[open:target|Label]] becomes a button to that part of fretRoad */
+/* light markdown, built as DOM nodes (never HTML): **bold**, # headings, - bullets */
+function coachInline(p,str){
+  str.split(/(\*\*[^*\n]+\*\*)/).forEach(function(seg){
+    if(/^\*\*[^*\n]+\*\*$/.test(seg)){ var b=document.createElement('b'); b.textContent=seg.slice(2,-2); p.appendChild(b); }
+    else if(seg) p.appendChild(document.createTextNode(seg));
+  });
+}
 function coachRender(host,text){
   var ok={}; coachLinks().forEach(function(l){ ok[l.id]=l.name; });
-  String(text).split(/\n{2,}/).forEach(function(par){
+  String(text).replace(/^#{1,6}\s+(.+)$/gm,'**$1**').replace(/^(\s*)[-*]\s+/gm,'$1• ').split(/\n{2,}/).forEach(function(par){
     var p=document.createElement('p'),re=/\[\[open:([^\]|]+)(?:\|([^\]]*))?\]\]/g,last=0,m;
-    while((m=re.exec(par))){ p.appendChild(document.createTextNode(par.slice(last,m.index))); var id=m[1].trim(),lab=(m[2]||ok[id]||id).trim();
+    while((m=re.exec(par))){ coachInline(p,par.slice(last,m.index)); var id=m[1].trim(),lab=(m[2]||ok[id]||id).trim();
       if(ok[id]){ var b=document.createElement('button'); b.type='button'; b.className='btn co-link'; b.textContent=lab; b.addEventListener('click',function(h){ return function(){ location.hash=h; }; }(id)); p.appendChild(b); }
       else p.appendChild(document.createTextNode(lab)); last=m.index+m[0].length; }
-    p.appendChild(document.createTextNode(par.slice(last))); host.appendChild(p);
+    coachInline(p,par.slice(last)); host.appendChild(p);
   });
 }
 function coachPlanCard(host,o){
@@ -231,7 +238,7 @@ function coachShowResult(t,next){
 function coachTimeline(S,plan){
   var cv=$('#coTl'),w=cv.clientWidth||600,h=180,dpr=window.devicePixelRatio||1; cv.width=w*dpr; cv.height=h*dpr; var g=cv.getContext('2d'); g.scale(dpr,dpr); g.clearRect(0,0,w,h);
   var span=Math.max(.05,Math.min(.15,.3*S.spb/Math.max(1,S.sub))),beats=S.nBeats,padL=34,padT=18,ih=h-padT-14,iw=w-padL-6;
-  function X(pos){ return padL+pos/Math.max(1,beats)*iw; } function Y(dev){ return padT+ih/2+Math.max(-1,Math.min(1,dev/span))*ih/2; }
+  function X(pos){ return padL+pos/Math.max(1,beats)*iw; } function Y(dev){ return padT+ih/2-Math.max(-1,Math.min(1,dev/span))*ih/2; }
   var css=getComputedStyle(document.body),moon=css.getPropertyValue('--moon')||'#eee',haze=css.getPropertyValue('--haze')||'#aaa';
   g.font='11px sans-serif'; g.fillStyle=haze; g.strokeStyle='rgba(238,234,248,.12)';
   S.badBars.forEach(function(b){ g.fillStyle='rgba(242,112,143,.10)'; g.fillRect(X(b.bar*S.bpb),padT,X((b.bar+1)*S.bpb)-X(b.bar*S.bpb),ih); });

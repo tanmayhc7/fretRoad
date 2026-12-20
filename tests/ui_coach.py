@@ -81,6 +81,8 @@ with sync_playwright() as p:
     check('drills are offered as link targets','practice-playstrum' in sysm)
     check('the user message is sent',body['messages'][-1]=={'role':'user','content':'I have never played before. Make me a plan.'},body['messages'][-1])
     check('model text shown as text, never markup',pg.evaluate("!window.__pwned&&!document.querySelector('#coMsgs img')"))
+    md=pg.evaluate("(function(){var d=document.createElement('div'); coachRender(d,'# Plan\\n\\n**Week 1** <b>x</b>\\n- one'); return [d.querySelectorAll('b').length,d.querySelector('b').textContent,d.textContent]})()")
+    check('light markdown: bold and headings as bold text, bullets, no markup from the model',md[0]==2 and md[1]=='Plan' and '<b>x</b>' in md[2] and '• one' in md[2],md)
     check('known link becomes a button, unknown one does not',pg.locator('#coMsgs .co-link').count()==1 and pg.locator('#coMsgs .co-link').inner_text()=='the Songs screen')
     check('JSON block is hidden from the text',pg.evaluate("!/\\\"chords\\\"/.test(document.getElementById('coMsgs').textContent.replace(/Suggested setup[^]*/,''))"))
     pg.click('#coMsgs .co-plan .btn')
