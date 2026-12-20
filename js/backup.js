@@ -15,9 +15,12 @@ function bkAiOut(){
 /* add the saved model setup on this device, keeping any key already typed in here */
 function bkAiIn(o){
   if(!o||typeof o!=='object'||typeof o.provider!=='string'||typeof aiCfg!=='function') return false;
+  /* only providers and fields this page knows, so a hand-made file cannot slip in odd keys such as __proto__ */
+  var known=typeof AI!=='undefined'?AI.providers:{},has=Object.prototype.hasOwnProperty; if(!has.call(known,o.provider)) return false;
   var c=aiCfg(); c.vals=c.vals&&typeof c.vals==='object'?c.vals:{};
-  Object.keys(o.vals&&typeof o.vals==='object'?o.vals:{}).forEach(function(p){ var v=o.vals[p]; if(!v||typeof v!=='object') return; var cur=c.vals[p]=c.vals[p]||{};
-    Object.keys(v).forEach(function(k){ if(!BK_SECRET.test(k)&&typeof v[k]==='string') cur[k]=v[k]; }); });
+  Object.keys(o.vals&&typeof o.vals==='object'?o.vals:{}).forEach(function(p){ var v=o.vals[p]; if(!has.call(known,p)||!v||typeof v!=='object') return;
+    var cur=has.call(c.vals,p)&&c.vals[p]&&typeof c.vals[p]==='object'?c.vals[p]:(c.vals[p]={});
+    known[p].fields.forEach(function(f){ var k=f.key; if(!f.secret&&!BK_SECRET.test(k)&&has.call(v,k)&&typeof v[k]==='string') cur[k]=v[k]; }); });
   if(!c.provider||!aiConfigured()) c.provider=o.provider;
   aiSaveCfg(c); return true;
 }
@@ -45,9 +48,11 @@ function importProgress(file){
     save=p; save.intro=true; persist(); viewCh=-1; var ai=bkAiIn(o.ai);
     if(typeof applyPrefs==='function') applyPrefs();
     if(window.applyStory) applyStory(); drawMap(); updateStat();
+    /* drop the old coach session now, so a reply still on its way cannot write into the new save; if the coach is open, reopen it */
+    if(typeof CO!=='undefined'&&CO.loaded&&typeof coachLoadSession==='function'){ coachLoadSession(); CO.saveRef=null; }
     if(typeof coachRefreshAI==='function'&&typeof CO!=='undefined'&&CO.built) coachRefreshAI();
-    /* the coach screen picks up the new save the next time it opens; if it is open now, reopen it */
     if(typeof showCoach==='function'&&$('#v-coach')&&!$('#v-coach').hidden) showCoach();
+    if(typeof prefsSync==='function'&&$('#prefOverlay')&&!$('#prefOverlay').hidden) prefsSync();
     var n=bkCoachCount(save.coach),bits=[save.done.length+' stops cleared'];
     if(n.facts) bits.push(n.facts+' coach note'+(n.facts===1?'':'s'));
     if(n.chat||n.plan) bits.push('your coach chat and plan');
