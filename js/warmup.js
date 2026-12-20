@@ -57,6 +57,7 @@ function showWarm(){
   showView('warm'); W.bump=0; W.month=new Date(); W.month.setDate(1); W.lvlTip=false;
   /* once per visit to the app: point out where the level is changed */
   try{ if(!sessionStorage.getItem('fr-lvl-tip')){ sessionStorage.setItem('fr-lvl-tip','1'); W.lvlTip=true; } }catch(e){}
+  if(typeof drSetupDaily==='function'&&drSetupDaily()) W.lvlTip=true;
   if(!warmTrack()) warmTrackAsk(); else if(!warmLevel()) warmAsk(); else warmRender();
 }
 /* first screen of Daily: strumming with a pick, or fingerpicking */

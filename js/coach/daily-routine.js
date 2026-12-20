@@ -8,8 +8,8 @@ var DR={timer:0,day:'',idx:-1,left:0,secs:0,paused:false};
 /* today's part of the plan: {w, day, i (0-6), cycle (0 = the plan's own week), key} or null */
 function drToday(){
   if(typeof cxWeek!=='function') return null; var w=cxWeek(); if(!w||w.routineOff) return null;
-  var n=cxWeekIdx(w); if(n<0) return null; var i=n%7; if(!w.days[i]) i=n%w.days.length;
-  return {w:w,day:w.days[i],i:i,cycle:Math.floor(n/7),key:cxDay()};
+  var n=cxWeekIdx(w); if(n<0) return null; var L=Math.min(7,w.days.length),i=n%L;
+  return {w:w,day:w.days[i],i:i,len:L,cycle:Math.floor(n/L),key:cxDay()};
 }
 /* "5 min: do this" -> {mins:5, text:'do this'} (also "5 minutes -", "5m ·") */
 function drStep(s){
@@ -50,14 +50,15 @@ function drTimerStart(k){
 }
 function drTimerPause(){ if(DR.idx<0) return; if(DR.paused){ DR.paused=false; DR.timer=setInterval(drTickSecond,1000); } else { DR.paused=true; clearInterval(DR.timer); DR.timer=0; } drPill(); drRefresh(); }
 function drTickSecond(){
-  if(DR.day!==cxDay()){ drTimerStop(); drRefresh(); return; }
+  /* a new day, or the plan was forgotten or set aside: stop instead of counting on unseen */
+  if(DR.day!==cxDay()||!drToday()){ drTimerStop(); drRefresh(); return; }
   DR.left--; if(DR.left>0){ drPill(); drLive(); return; }
   var k=DR.idx,t=drToday(); clearInterval(DR.timer); DR.timer=0; DR.idx=-1;
   try{ strum([64,67,72,76],.09); }catch(e){} if(navigator.vibrate) try{ navigator.vibrate(200); }catch(e){}
   var all=drTick(k,true),st=t?drSteps(t.day):[],next=-1,a=t?drTicks(t):[];
   for(var j=k+1;j<st.length;j++) if(a.indexOf(j)<0){ next=j; break; }
   toast(all?'Routine done for today. Nice work.':(next>=0?'Time. Next: '+drPlain(st[next].text).slice(0,60):'Time. Part done.'));
-  drPill(); drRefresh();
+  drPill(); if(all&&drOnDaily()&&typeof warmRender==='function') warmRender(); else drRefresh();
 }
 /* a small bar at the bottom while a part runs, so a link to another screen keeps the routine going */
 function drPill(){
@@ -72,8 +73,11 @@ function drPill(){
   p.querySelector('.dr-pt').textContent=drPlain(s.text).slice(0,48);
   p.querySelector('.dr-pc').textContent=drFmt(Math.max(0,DR.left));
   p.querySelector('.dr-pp').textContent=DR.paused?'Resume':'Pause';
-  var onDaily=$('#v-warm')&&!$('#v-warm').hidden; p.classList.toggle('home',!!onDaily);
+  p.classList.toggle('home',drOnDaily());
 }
+function drOnDaily(){ var v=$('#v-warm'); return !!(v&&!v.hidden); }
+/* the bar shows on every screen but Daily, also while paused, so recheck on each change of screen */
+addEventListener('hashchange',function(){ setTimeout(drPill,0); });
 function drLive(){ var c=document.querySelector('#drCard .dr-step.run .dr-clock'); if(c) c.textContent=drFmt(Math.max(0,DR.left)); }
 function drRefresh(){ var c=$('#drCard'); if(c&&c.parentNode){ c.parentNode.replaceChild(drCard(),c); } }
 
@@ -94,7 +98,7 @@ function drCard(){
   var lab=document.createElement('span'); lab.className='lab'; lab.textContent='Today\'s routine · from your coach plan'; c.appendChild(lab);
   var h=document.createElement('h2'); h.textContent=t.day.focus; c.appendChild(h);
   var sub=document.createElement('p'); sub.className='jsub dr-sub';
-  sub.textContent=(total?total+' minutes · ':'')+(t.cycle?'Day '+(t.i+1)+' of your plan, repeating':'Day '+(t.i+1)+' of 7')+(t.w.goal?' · Goal: '+t.w.goal:''); c.appendChild(sub);
+  sub.textContent=(total?total+' minutes · ':'')+(t.cycle?'Day '+(t.i+1)+' of your plan, repeating':'Day '+(t.i+1)+' of '+t.len)+(t.w.goal?' · Goal: '+t.w.goal:''); c.appendChild(sub);
   var bar=document.createElement('div'); bar.className='dr-bar'; bar.setAttribute('role','progressbar'); bar.setAttribute('aria-label','Parts done today'); bar.setAttribute('aria-valuemin','0'); bar.setAttribute('aria-valuemax',String(st.length)); bar.setAttribute('aria-valuenow',String(nDone));
   bar.innerHTML='<i></i>'; bar.firstChild.style.width=Math.round(100*nDone/st.length)+'%'; c.appendChild(bar);
   var ol=document.createElement('ol'); ol.className='dr-steps'; c.appendChild(ol);
@@ -117,7 +121,7 @@ function drCard(){
   var note=document.createElement('p'); note.className='jsub';
   note.textContent=nDone>=st.length?'All done for today. Your coach sees this and plans the next days around it.':'Press Start and the timer walks you through each part; tick a part off when you finish it, timer or not. A link opens that tool and the timer keeps running.';
   c.appendChild(note);
-  if(t.cycle){ var rp=document.createElement('p'); rp.className='jsub'; rp.textContent='Your 7-day plan has ended, so today repeats day '+(t.i+1)+'. Ask your coach for the next week whenever you like.'; c.appendChild(rp); }
+  if(t.cycle){ var rp=document.createElement('p'); rp.className='jsub'; rp.textContent='Your '+t.len+'-day plan has ended, so today repeats day '+(t.i+1)+'. Ask your coach for the next week whenever you like.'; c.appendChild(rp); }
   var row=document.createElement('div'); row.className='row'; c.appendChild(row);
   mkBtn(row,t.cycle?'Plan my next week':'Change my plan','',function(){ drAskCoach(t.cycle?CX_WEEK_NEW:'I want to change my daily routine. Ask me what to change.'); });
   mkBtn(row,'Set the routine aside','quiet',function(){ var w=cxWeek(); if(!w) return; drTimerStop(); w.routineOff=true; persist(); toast('Back to the plain Daily screen. Your coach can set the routine up again.'); if(typeof warmRender==='function') warmRender(); });
@@ -127,4 +131,12 @@ function drCard(){
 function drAskCoach(msg){
   location.hash='coach'; var n=0;
   (function wait(){ var v=$('#v-coach'); if(CO.built&&v&&!v.hidden&&!CO.busy){ coachSend(msg); return; } if(++n<40) setTimeout(wait,50); })();
+}
+/* a player who never set up Daily: pick a track and level from the plan and the coach's notes instead of asking first, so
+   "Open my daily routine" lands on the routine (both can be changed on the Daily screen; the level tip points that out) */
+function drSetupDaily(){
+  var t=drToday(); if(!t) return false; var w=warmData(),txt=JSON.stringify(t.w.days)+' '+coachMem().facts.map(function(f){ return f.t; }).join(' '),first=false;
+  if(!warmTrack()){ w.track=/finger|travis|arpeggio|classical/i.test(txt)?'finger':'strum'; first=true; }
+  if(!warmLevel()){ w.level=/advanced/i.test(txt)?'advanced':(/intermediate/i.test(txt)?'intermediate':'beginner'); first=true; }
+  if(first) persist(); return first;
 }

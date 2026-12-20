@@ -32,6 +32,7 @@ python3 ui_coach.py         # AI coach: timing of synthetic takes, coach screen,
 python3 ui_coach_memory.py  # AI coach: notes kept between sessions, answer buttons, chat surviving a reload
 python3 ui_coach_extras.py  # AI coach extras: explain, daily tip, mistake drill, week plan, song charts, recap, read aloud
 python3 ui_routine.py       # Daily routine from an agreed coach plan: ask first, parts with timers, ticks, repeat after day 7
+python3 ui_routine_qa.py    # Daily routine: regression checks for the PR 43 QA findings
 python3 ui_coach_extras_qa.py  # AI coach extras: regression checks for the PR 39 QA findings
 python3 ui_recording.py     # play along with an audio file: mark changes, follow, reload
 python3 ui_ocr.py           # picture import: word boxes -> chords-over-lyrics text (synthetic)
