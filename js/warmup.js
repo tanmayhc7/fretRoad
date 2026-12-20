@@ -1,4 +1,4 @@
-/* Daily practice: one finger exercise a day for the player's level (a 13-day cycle with the three Fingerstyle Lab patterns mixed in, reshuffled each cycle, so none repeats within thirteen days), a five-minute timer, and a calendar of practised and missed days. */
+/* Daily practice (with the coach plan's routine on top when there is one, see js/coach/daily-routine.js): one finger exercise a day for the player's level (a 13-day cycle with the three Fingerstyle Lab patterns mixed in, reshuffled each cycle, so none repeats within thirteen days), a five-minute timer, and a calendar of practised and missed days. */
 var W={ex:null,bump:0,timer:0,left:300,month:null,lvlTip:false};
 function ymd(d){return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
 function dayKey(){return ymd(new Date());}
@@ -57,6 +57,7 @@ function showWarm(){
   showView('warm'); W.bump=0; W.month=new Date(); W.month.setDate(1); W.lvlTip=false;
   /* once per visit to the app: point out where the level is changed */
   try{ if(!sessionStorage.getItem('fr-lvl-tip')){ sessionStorage.setItem('fr-lvl-tip','1'); W.lvlTip=true; } }catch(e){}
+  if(typeof drSetupDaily==='function'&&drSetupDaily()) W.lvlTip=true;
   if(!warmTrack()) warmTrackAsk(); else if(!warmLevel()) warmAsk(); else warmRender();
 }
 /* first screen of Daily: strumming with a pick, or fingerpicking */
@@ -112,6 +113,9 @@ function warmRender(){
   var left=document.createElement('div'); top.appendChild(left); var mslot=document.createElement('div'); mslot.id='wMetroSlot'; top.appendChild(mslot);
   var head=document.createElement('div'); head.className='jam-head'; head.innerHTML='<button class="btn" id="wBack">Back to the map</button><div><h1>Daily practice</h1><p class="jsub">One exercise a day, five minutes. '+(st?st+(st===1?' day':' days')+' in a row.':'Start a streak today.')+'</p></div>';
   left.appendChild(head); head.querySelector('#wBack').addEventListener('click',function(){warmStop(); location.hash='map'});
+  /* the coach plan's routine for today comes first, when the player agreed to one (js/coach/daily-routine.js) */
+  var rt=typeof drToday==='function'?drToday():null;
+  if(rt){ left.appendChild(drCard()); head.querySelector('.jsub').textContent='Your routine for today is set by your coach plan; the warm-up exercise below is part of it. '+(st?st+(st===1?' day':' days')+' in a row.':'Start a streak today.'); }
   left.appendChild(warmTrackRow()); left.appendChild(warmLevelRow());
   if(W.lvlTip){
     var tip=document.createElement('div'); tip.className='lvltip'; tip.setAttribute('role','note');
@@ -119,6 +123,8 @@ function warmRender(){
     mkBtn(tip.querySelector('.row'),'Got it','primary',function(){ W.lvlTip=false; tip.remove(); var r=host.querySelector('.lvlrow'); if(r) r.classList.remove('nudge'); });
     left.appendChild(tip);
   }
+  if(!rt&&typeof cxWeek==='function'&&cxWeek()&&cxWeek().routineOff){ var bk=document.createElement('div'); bk.className='row dr-back'; host.appendChild(bk);
+    mkBtn(bk,'Use my coach plan as my daily routine','quiet',function(){ var cw=cxWeek(); if(cw){ delete cw.routineOff; persist(); } warmRender(); }); }
   var grid=document.createElement('div'); grid.className='warmgrid wide'; host.appendChild(grid);
   var card=document.createElement('div'); card.className='gcard wcard'; grid.appendChild(card);
   var doneEx=done?warmFind(w.days[tk]):null;
@@ -151,7 +157,7 @@ function warmRender(){
   var rb=mkBtn(card.querySelector('.row'),'Daily reminder','quiet',function(){openPrefs()}); rb.setAttribute('aria-label','Set a daily reminder');
   grid.appendChild(warmCalendar(w));
 }
-function warmMark(ex){ var w=warmData(), tk=dayKey(); if(!w.days.hasOwnProperty(tk)){ w.days[tk]=ex.id; persist(); toast('Practice logged. See you tomorrow.'); } W.bump=0; warmRender(); }
+function warmMark(ex){ var w=warmData(), tk=dayKey(), rt=typeof drToday==='function'&&drToday(); if(!w.days.hasOwnProperty(tk)){ w.days[tk]=ex.id; persist(); toast(rt?'Warm-up logged. On to the next part of your routine.':'Practice logged. See you tomorrow.'); } if(rt) drWarmLogged(); W.bump=0; warmRender(); }
 function warmCalendar(w){
   var c=document.createElement('div'); c.className='gcard cal', m=W.month, y=m.getFullYear(), mo=m.getMonth(), first=new Date(y,mo,1), days=new Date(y,mo+1,0).getDate(), tk=dayKey();
   c.innerHTML='<div class="calhead"><button class="btn" aria-label="Previous month">&lsaquo;</button><b></b><button class="btn" aria-label="Next month">&rsaquo;</button></div><div class="calgrid" role="grid"></div><p class="legend"><i class="d ok"></i> practised <i class="d no"></i> missed <i class="d today"></i> today</p><p class="jsub calsum"></p>';
@@ -174,5 +180,6 @@ function warmCalendar(w){
 setTimeout(function(){
   try{ if(!save.warm||!warmLevel()) return; var w=warmData(); if(w.days.hasOwnProperty(dayKey())) return; if(window.__FRETROAD_TEST) return;
     if(sessionStorage.getItem('fr-fx-prompt')) return; var m=$('#v-map'); if(!m||m.hidden) return; sessionStorage.setItem('fr-fx-prompt','1');
-    toast("Today's 5-minute finger exercise: "+exerciseFor(new Date(),0).name+". Open Daily when you are ready."); }catch(e){}
+    var rt=typeof drToday==='function'&&drToday();
+    toast(rt?"Today's routine: "+rt.day.focus+(rt.day.minutes?' ('+rt.day.minutes+' min)':'')+'. Open Daily when you are ready.':"Today's 5-minute finger exercise: "+exerciseFor(new Date(),0).name+". Open Daily when you are ready."); }catch(e){}
 },4000);

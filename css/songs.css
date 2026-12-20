@@ -444,3 +444,30 @@ html.light #boardS .orb.kc-root .core{stroke:#2a1a06}
 html.light .kc-btn{background:rgba(0,0,0,.04);color:#1c2033;border-color:rgba(0,0,0,.18)}
 html.light .kc-btn.on{background:var(--brass);color:#2a1a06}
 @media (max-width:600px){.kc-chords{order:-1;width:100%;display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.kc-btn{min-width:0;padding:6px 2px}.kc-rn{font-size:.7rem}.kc-nm{font-size:.9rem}}
+/* Daily routine from the coach plan (js/coach/daily-routine.js) */
+.dr-card{border-color:rgba(230,185,95,.45);margin-top:10px}
+.dr-card h2{font-size:26px;margin:6px 0 4px}
+.dr-sub{margin:0 0 10px}
+.dr-bar{height:6px;border-radius:6px;background:rgba(238,234,248,.1);overflow:hidden;margin:0 0 12px}.dr-bar i{display:block;height:100%;background:var(--brass);transition:width .3s}
+.dr-steps{list-style:none;padding:0;margin:0 0 10px;display:flex;flex-direction:column;gap:6px}
+.dr-step{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:rgba(238,234,248,.04);border-left:3px solid var(--line)}
+.dr-step.run{border-color:var(--brass);background:rgba(230,185,95,.1)}
+.dr-step.done{border-color:var(--glass);opacity:.75}.dr-step.done .dr-text{text-decoration:line-through;text-decoration-color:rgba(238,234,248,.35)}
+.dr-tick{width:30px;height:30px;min-height:0;padding:0;border-radius:50%;border:2px solid rgba(238,234,248,.45)!important;background:transparent;font-weight:700}
+.dr-tick:hover{border-color:var(--brass)!important}
+.dr-step.done .dr-tick{border-color:var(--glass)!important;color:var(--glass)}
+.dr-body{flex:1 1 auto;min-width:0;line-height:1.45}
+.dr-min{display:inline-block;min-width:52px;margin-right:6px;color:var(--brass)}
+.dr-text .co-link{margin:2px 4px;padding:2px 10px;min-height:0;font-size:14px}
+.dr-ctl{flex:0 0 auto;display:flex;align-items:center;gap:6px}
+.dr-clock{font-variant-numeric:tabular-nums;font-size:20px;min-width:52px;text-align:right}
+.dr-back{margin:8px 0}
+.dr-pill{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:10px;padding:8px 10px 8px 16px;border-radius:999px;background:#0e1230;border:1px solid rgba(230,185,95,.55);box-shadow:0 8px 30px rgba(0,0,0,.4);max-width:calc(100vw - 24px)}
+.dr-pill.home{display:none}
+.dr-pt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:40vw;font-size:14px}.dr-pc{font-variant-numeric:tabular-nums;color:var(--brass)}
+.dr-pill .btn{min-height:0;padding:4px 12px;font-size:14px;white-space:nowrap;flex:0 0 auto}
+html.light .dr-pill{background:#fff;color:#1c2033}
+html.light .dr-step{background:rgba(0,0,0,.03)}
+@media (max-width:600px){.dr-step{grid-template-columns:auto 1fr}.dr-ctl{grid-column:2;justify-content:flex-end}.dr-min{min-width:0}}
+html.light .dr-tick{border-color:rgba(0,0,0,.35)!important}
+#warmRoot .jam-head #wBack{white-space:nowrap}
