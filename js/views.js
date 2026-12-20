@@ -270,7 +270,7 @@ function sandboxChordSym(){ return SHARP_NAMES[+$('#sKey').value]+$('#sChordQ').
 function fillShapes(){ var sel=$('#sShape'), prev=sel.value, opts=chordShapeOptions(sandboxChordSym()); sel.innerHTML=''; opts.forEach(function(o,i){var e=document.createElement('option'); e.value=i; e.textContent=o.name; sel.appendChild(e)}); if(prev&&sel.querySelector('option[value="'+prev+'"]')) sel.value=prev; }
 function currentShape(){ var o=chordShapeOptions(sandboxChordSym()); return o[+$('#sShape').value]||o[0]||null; }
 function drawChordShape(){
-  boardS.clearOrbs(); boardS.clearLinks(); var sh=currentShape(); if(!sh){ easyNote(null); toast('No shape on file for that chord.'); return; }
+  easyFill(); boardS.clearOrbs(); boardS.clearLinks(); var sh=currentShape(); if(!sh){ easyNote(null); toast('No shape on file for that chord.'); return; }
   var c=parseChord(sandboxChordSym()), ints=$('#sShow').value==='ints', ez=easyCurrent(); easyNote(ez,sh.frets);
   if(ez) return easyDraw(boardS,ez,c);
   sh.frets.forEach(function(f,i){ if(f<0){ boardS.mute(5-i); return; } var s=5-i, pc=pcOf(s,f), kind=pc===c.root?'root':'tone';

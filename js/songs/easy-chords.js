@@ -60,7 +60,7 @@ function easyVersions(sym,full){
     var r=(c.root-cp+12)%12, s=OPEN_SHAPES[SHARP_NAMES[r]+c.q]||OPEN_SHAPES[FLAT_NAMES[r]+c.q];
     if(!s) continue; var base=easyParse(s); if(easyHardness(base).hard||base.indexOf(0)<0) continue;
     var shapeName=(OPEN_SHAPES[SHARP_NAMES[r]+c.q]?SHARP_NAMES[r]:FLAT_NAMES[r])+c.q;
-    add({name:'Capo '+cp+', play an open '+shapeName+' shape',frets:base.map(function(f){return f<0?-1:f+cp}),capo:cp,kept:95,
+    add({name:'Capo '+cp+' + open '+shapeName+' shape',frets:base.map(function(f){return f<0?-1:f+cp}),capo:cp,kept:95,
       why:'Clamp a capo across fret '+cp+' and finger a plain open '+shapeName+'. The capo does the barre for you.',
       sound:'The same chord on every string, just voiced a little higher.'});
   }
@@ -73,6 +73,7 @@ function easyVersions(sym,full){
   });
   /* 3. hand-picked swaps */
   (EASY_SWAPS[key]||[]).forEach(function(w){ add({name:w.name,frets:easyParse(w.frets),capo:0,kept:w.kept,why:w.why,sound:'A close cousin of the full chord rather than the same notes.'}); });
+  out=out.filter(function(v){return v.kept>=70});   /* keep at least ~70% of the full sound */
   out.sort(function(a,b){return b.kept-a.kept});
   return out;
 }
@@ -80,12 +81,12 @@ function easyVersions(sym,full){
 /* ---- sandbox wiring: an "Easier version" picker under Chord type and Shape ---- */
 function easyList(){ var sh=typeof currentShape==='function'?currentShape():null; return sh?easyVersions(sandboxChordSym(),sh.frets):[]; }
 function easyFill(){
-  var sel=$('#sEasy'); if(!sel) return; var prev=sel.value, list=easyList(), sh=currentShape(); sel.innerHTML='';
+  var sel=$('#sEasy'); if(!sel) return; var prevName=sel.value===''?'':((sel.options[sel.selectedIndex]||{}).dataset||{}).name||'', list=easyList(), sh=currentShape(); sel.innerHTML='';
   function opt(v,t){ var e=document.createElement('option'); e.value=v; e.textContent=t; sel.appendChild(e); }
-  if(!list.length){ opt('',sh&&easyHardness(sh.frets).hard?'None on file for this one':'Not needed: no barre or stretch'); sel.disabled=true; return; }
+  if(!list.length){ opt('',typeof tuningId==='function'&&tuningId()!=='std'?'Only in standard tuning':(sh&&easyHardness(sh.frets).hard?'None on file for this one':'Not needed: no barre or stretch')); sel.disabled=true; return; }
   sel.disabled=false; opt('','Off: the full chord');
-  list.forEach(function(v,i){ opt(String(i),v.name+' (about '+v.kept+'% of the sound)'); });
-  if(prev!==''&&+prev<list.length) sel.value=prev;
+  list.forEach(function(v,i){ opt(String(i),v.name+' · '+v.kept+'%'); sel.lastChild.dataset.name=v.name; });
+  if(prevName) list.forEach(function(v,i){ if(v.name===prevName) sel.value=String(i); });   /* keep the same kind of version, else Off */
 }
 function easyCurrent(){ var sel=$('#sEasy'); if(!sel||sel.disabled||sel.value==='') return null; return easyList()[+sel.value]||null; }
 function easyNote(v,full){
