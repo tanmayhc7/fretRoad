@@ -25,7 +25,7 @@ function coachSeedFromSong(id){
   var s=songsList().filter(function(x){return x.id===id})[0]; if(!s) return null; var ch=parseChart(s.text,s.title),an=s.an||{};
   var bpb=an.bpb||4; return {title:s.title,chords:ch.seq,beatsPerChord:an.bpc||bpb,timeSig:bpb===3?'3/4':'4/4',capo:an.capo!==undefined?an.capo:(ch.capo||0),bpm:an.bpm||90};
 }
-function coachLeave(){ if(typeof cxHush==='function') cxHush(); if(CO.rec) coachStopTake(true); else if(CR.on&&!CO.cal) crAbort(); }
+function coachLeave(){ if(typeof cxHush==='function') cxHush(); if(typeof vcStop==='function') vcStop(); if(CO.rec) coachStopTake(true); else if(CR.on&&!CO.cal) crAbort(); }
 function showCoach(seedId){
   var swapped=CO.loaded&&CO.saveRef!==save; if(!CO.loaded||swapped) coachLoadSession();
   showView('coach'); coachBuild();
@@ -270,7 +270,7 @@ function coachCalibrate(){
 }
 /* ---------- recording a take ---------- */
 function coachRecord(){
-  if(CO.cal||CO.starting) return; if(typeof cxHush==='function') cxHush(); coachPlanFromForm(); var p=CO.plan,sid=CO.sid;
+  if(CO.cal||CO.starting) return; if(typeof cxHush==='function') cxHush(); if(typeof vcStop==='function') vcStop(); coachPlanFromForm(); var p=CO.plan,sid=CO.sid;
   var btn=$('#coRec'); btn.disabled=true; btn.textContent='Starting the mic...'; CO.starting=true; $('#coCal').disabled=true;
   crStart(function(ok,msg){
     CO.starting=false; btn.disabled=false;

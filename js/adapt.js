@@ -51,7 +51,7 @@ function adDetourList(){
   return out;
 }
 function adShowDetour(){
-  var list=adDetourList(); if(!list.length){ location.hash='map'; toast('No detour needed right now. The road is straight.'); return; }
+  var list=adDetourList(); if(list.length<2){ location.hash='map'; toast('No detour needed right now. The road is straight.'); return; }
   prepQuizView(); var w=adWeak()[0];
   Q.mode='detour'; Q.level=null; Q.mod=null; Q.lv=w.e.lv; Q.resume=false; Q.active=true; Q.streak=0;
   Q.queue=list; Q.i=0; Q.first=0; Q.total=list.length; Q.marks=[]; Q.adWeak=adWeak().slice(0,3).map(function(x){ return x.key; });
@@ -60,7 +60,7 @@ function adShowDetour(){
   renderQ();
 }
 function adDetourResult(rv){
-  var ok=Q.first>=AD_DET_N-1,A=adData(); A.det.n=(A.det.n||0)+1; A.det.last=Date.now();
+  var ok=Q.first>=Math.max(1,Q.total-1),A=adData(); A.det.n=(A.det.n||0)+1; A.det.last=Date.now();
   if(ok){ (Q.adWeak||[]).forEach(function(key){ var e=A.k[key]; if(e&&Array.isArray(e.r)){ e.r=e.r.slice(-3).concat([1,1]); } }); }
   persist();
   rv.innerHTML='<h3></h3><p></p><div class="acts" id="qra"></div>';
@@ -74,7 +74,7 @@ function adDetourResult(rv){
 function adLine(kind,w){
   var m=mentorName(),obj=w&&typeof w==='object',where=obj?adWhere(w):'',what=obj?adLabel(w):'';
   if(kind==='map') return m+': "Before we push on, we take the side road back through '+where+'. You have slipped on '+what+' a few times, and the road ahead leans on it."';
-  if(kind==='start') return 'Six quick ones on '+what+'. Get five and the road straightens.';
+  if(kind==='start') return 'A few quick ones on '+what+'. Miss no more than one and the road straightens.';
   if(kind==='clear') return m+': "That is the road back under your feet. On we go."';
   if(kind==='again') return m+': "Close. One more pass and it sticks. Or rest and come back; the side road waits."';
   if(kind==='fly') return m+': "You are flying through these stops. Try something harder in Practice: '+w+'."';

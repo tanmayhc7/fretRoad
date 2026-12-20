@@ -100,7 +100,7 @@ function settle(ok){
   var q=Q.queue[Q.i]; Q.answered=true; Q.marks[Q.i]=ok?'ok':'no';
   if(ok) Q.streak++; else Q.streak=0;
   if(!q.retry&&!q.missed&&typeof adNote==='function') adNote(q.key,q.lv||Q.lv,ok);
-  if(q.carry){ q.carryOk=ok; q.missed=true; }
+  if(q.carry){ q.carryOk=ok; if(!ok) q.missed=true; }   /* answered once, no retry, never counts toward passing */
   else if(!q.retry&&!q.missed){
     if(ok) Q.first++;
     else {q.missed=true; if(Q.mode==='stop'){var r=build(q.key); r.retry=true; Q.queue.push(r);}}

@@ -4,7 +4,15 @@
    TC_KEEP, so takes from different days can be compared. It travels with "Download progress" like the rest of save.coach. */
 var TC_KEEP=12, TC={a:null,b:null};
 function tcList(){ var M=save.coach; if(!M||typeof M!=='object') return []; if(!Array.isArray(M.tl)) M.tl=[];
-  if(M.tl.some(function(x){ return !tcValid(x); })) M.tl=M.tl.filter(tcValid); return M.tl; }
+  if(M.tl.some(function(x){ return !tcValid(x); })) M.tl=M.tl.filter(tcValid);
+  M.tl.forEach(tcClean); return M.tl; }
+/* a hand-edited backup may hold odd points: keep only what can be drawn */
+function tcClean(x){ var num=function(v){ return typeof v==='number'&&isFinite(v); };
+  if(x.pts.some(function(p){ return !Array.isArray(p)||!num(p[0])||!num(p[1]); })) x.pts=x.pts.filter(function(p){ return Array.isArray(p)&&num(p[0])&&num(p[1]); });
+  if(!Array.isArray(x.missed)||x.missed.some(function(k){ return !num(k); })) x.missed=(Array.isArray(x.missed)?x.missed:[]).filter(num);
+  if(!Array.isArray(x.pairs)||x.pairs.some(function(p){ return !p||typeof p.p!=='string'||!num(p.m); })) x.pairs=(Array.isArray(x.pairs)?x.pairs:[]).filter(function(p){ return p&&typeof p.p==='string'&&num(p.m); });
+  ['sd','mean','drift','ok','cov'].forEach(function(k){ if(x[k]!==null&&x[k]!==undefined&&!num(x[k])) x[k]=k==='sd'?0:null; });
+  if(typeof x.title!=='string') x.title=String(x.title||''); if(!num(x.d)) x.d=0; if(typeof x.id!=='string') x.id=String(x.id); }
 function tcValid(x){ return x&&typeof x==='object'&&Array.isArray(x.pts)&&typeof x.bpm==='number'&&x.bpb>0&&x.nb>0; }
 /* called when a take is analysed */
 function tcKeep(t){
@@ -13,7 +21,7 @@ function tcKeep(t){
   var pairs=S.change&&S.change.pairs?S.change.pairs.filter(function(c){ return c.n>=2; }).slice(0,8).map(function(c){ return {p:String(c.pair).slice(0,24),m:Math.round(c.mean*1000),n:c.n}; }):[];
   list.push({id:Date.now().toString(36)+Math.floor(Math.random()*1e3).toString(36),d:Date.now(),n:t.n,title:String(t.plan.title||ctChordsText(t.plan.chords,t.plan.bpc)).slice(0,60),
     bpm:t.bpm,mode:S.mode,sd:Math.round(S.sdLocal*1000),mean:S.mode==='click'?Math.round(S.mean*1000):null,drift:S.mode==='click'?Math.round(S.drift*1000):null,
-    clean:!!S.clean,bpb:S.bpb,nb:S.nBeats,missed:(S.missed||[]).slice(0,400),pts:pts.slice(0,1200),pairs:pairs,ok:S.chords?Math.round(S.chords.ok*100):null});
+    clean:!!S.clean,bpb:S.bpb,nb:S.nBeats,cov:typeof S.coverage==='number'?Math.round(S.coverage*1000)/1000:null,missed:(S.missed||[]).slice(0,400),pts:pts.slice(0,1200),pairs:pairs,ok:S.chords?Math.round(S.chords.ok*100):null});
   while(list.length>TC_KEEP) list.shift(); persist();
   TC.a=list.length>1?list[list.length-2].id:null; TC.b=list[list.length-1].id; tcDraw();
 }
@@ -23,7 +31,8 @@ function tcName(x){ var d=new Date(x.d); return d.toLocaleDateString(undefined,{
 function tcBars(x){ var nbars=Math.ceil(x.nb/x.bpb),sum=[],cnt=[]; for(var i=0;i<nbars;i++){ sum.push(0); cnt.push(0); }
   x.pts.forEach(function(p){ var b=Math.floor(p[0]/x.bpb); if(b>=0&&b<nbars){ sum[b]+=Math.abs(p[1]); cnt[b]++; } });
   return sum.map(function(s,i){ return cnt[i]>=2?s/cnt[i]:null; }); }
-function tcMissRate(x){ return x.nb?x.missed.length/x.nb:0; }
+/* the analyser leaves missed beats empty when under 60% of beats were strummed, so coverage is the truer number */
+function tcMissRate(x){ if(typeof x.cov==='number') return Math.max(0,1-x.cov); return x.nb?x.missed.length/x.nb:0; }
 function tcDraw(){
   if(!CO.built) return; var host=$('#tcCard');
   if(!host){ host=document.createElement('div'); host.id='tcCard'; host.className='gcard tc-card'; var after=$('#coTakes'); after.parentNode.insertBefore(host,after.nextSibling); }

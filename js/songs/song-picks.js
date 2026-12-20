@@ -46,7 +46,9 @@ var SP_SONGS=[
 var SP_CHORDS=['C','D','E','G','A','Am','Em','Dm','E7','A7','D7','G7','B7','C7','F','Bm','F#m','C#m','Bb'];
 var SP={open:false};
 function spPrefs(){ var P=save.picks; if(!P||typeof P!=='object') P=save.picks={}; if(!SP_GENRES.some(function(g){ return g[0]===P.genre; })) P.genre=null;
-  if(P.known!==null&&P.known!==undefined&&!Array.isArray(P.known)) P.known=null; return P; }
+  if(P.known!==null&&P.known!==undefined&&!Array.isArray(P.known)) P.known=null;
+  if(Array.isArray(P.known)&&P.known.some(function(x){ return typeof x!=='string'||!parseChord(x); })) P.known=P.known.filter(function(x){ return typeof x==='string'&&parseChord(x); });  /* a hand-edited backup */
+  return P; }
 function spSongChords(s){ var out=[]; ctParseChords(s.ch,4).forEach(function(c){ if(out.indexOf(c.sym)<0) out.push(c.sym); }); return out; }
 /* chords worked out from progress, until the player edits the list themselves */
 function spGuessKnown(){

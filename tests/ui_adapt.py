@@ -111,6 +111,24 @@ with sync_playwright() as p:
     pg.evaluate("var r=[{0:{transcript:'how do I fix my G to C change'},isFinal:true,length:1}]; __rec.onresult({results:r}); __rec.stop(); 0")
     check('speech lands in the box after what was typed',pg.input_value('#coIn')=='Hi coach, how do I fix my G to C change')
     check('nothing is sent until the player presses Send',len(seen)==n0 and pg.get_attribute('#vcMic','aria-pressed')=='false')
+    # code review / QA fixes
+    pg.fill('#coIn',''); pg.locator('#vcMic').click()
+    pg.evaluate("var r=[{0:{transcript:'help my timing'},isFinal:false,length:1}]; __rec.onresult({results:r}); 0")
+    pg.evaluate("document.getElementById('coSend').dispatchEvent(new MouseEvent('click',{bubbles:true})); 0"); pg.wait_for_function("!CO.busy",timeout=8000)
+    pg.evaluate("var r=[{0:{transcript:'help my timing'},isFinal:true,length:1}]; __rec.onresult({results:r}); 0")
+    check('a late speech result after Send does not refill the box',pg.input_value('#coIn')=='' and pg.get_attribute('#vcMic','aria-pressed')=='false')
+    check('starting a take stops listening',pg.evaluate("vcStart(); vcStop.toString().length>0&&coachRecord.toString().indexOf('vcStop')>-1"))
+    pg.evaluate("vcStop(); 0")
+    check('beats-missed uses coverage when the take kept it',pg.evaluate("tcMissRate({cov:.5,nb:40,missed:[]})")==0.5)
+    pg.evaluate("save.picks.known=['G',7,null]; persist(); location.hash='songs'; 0"); pg.wait_for_selector('#v-songs:not([hidden])')
+    check('a hand-edited chord list is cleaned, not fatal',pg.evaluate("JSON.stringify(save.picks.known)")=='["G"]')
+    pg.evaluate("save.coach.tl[0].pts.push(null,'x',[1]); location.hash='coach'; 0"); pg.wait_for_selector('#v-coach:not([hidden])')
+    check('odd saved take points are dropped, not fatal',pg.evaluate("save.coach.tl[0].pts.every(function(p){return Array.isArray(p)&&p.length===2})"))
+    pg.evaluate("save.adapt.k={fifthOf:{a:4,m:3,r:[0,0,1,0],lv:2}}; persist(); location.hash='quiz-4'; 0"); pg.wait_for_selector('#v-quiz:not([hidden])')
+    for i in range(30):
+        if pg.is_visible('#qResult'): break
+        pg.evaluate(ANS); pg.locator('#qActs .btn.primary').click()
+    check('a bonus question answered right is not treated as a miss',pg.evaluate("Q.queue.filter(function(q){return q.carry})[0].missed!==true"))
     check('no page errors',not errs,errs[:3])
     # phone previews
     if SHOTS:
