@@ -147,7 +147,7 @@ with sync_playwright() as p:
     pg.locator('#cxWeek .btn',has_text='Make my week plan').click(); pg.wait_for_function(idle,timeout=10000)
     check('week plan saved',pg.evaluate("coachMem().week&&coachMem().week.days.length===7&&coachMem().week.start===ymd(new Date())"))
     last=pg.locator('#coMsgs .co-msg.coach').last
-    check('week block hidden from the chat, with a note',not '```' in last.inner_text() and 'Week plan saved' in last.inner_text() and '"days"' not in last.inner_text())
+    check('week block hidden from the chat, with a note',not '```' in last.inner_text() and 'Plan saved as your daily routine' in last.inner_text() and '"days"' not in last.inner_text())
     check('week card lists 7 days, today with its steps and a warm-up link',pg.locator('#cxWeek .cx-days li').count()==7 and pg.locator('#cxWeek li.today .co-link').count()>=1)
     check('today is ticked off by the Daily warm-up',pg.evaluate("document.querySelector('#cxWeek li.today').classList.contains('done')&&document.querySelector('#cxWeek li.today .cx-tick').disabled"))
     said=pg.evaluate("window.__said.join(' ')")
@@ -159,7 +159,7 @@ with sync_playwright() as p:
     pg.locator('#cxWeek .btn',has_text='Adjust to my takes').click(); pg.wait_for_function(idle,timeout=10000)
     w=pg.evaluate("coachMem().week")
     check('an update keeps the week\'s start day and replaces the days',w['days'][1]['focus']=='Faster changes' and w['start']!=start and w['goal'].endswith('96 bpm'),w['start'])
-    check('update noted under the reply','Week plan updated' in pg.locator('#coMsgs .co-msg.coach').last.inner_text())
+    check('update noted under the reply','Plan updated. Your Daily routine follows it' in pg.locator('#coMsgs .co-msg.coach').last.inner_text())
     check('yesterday without practice shows as missed, with a tick button',pg.evaluate("var li=document.querySelector('#cxWeek .cx-days li'); li.classList.contains('missed')&&!li.querySelector('.cx-tick').disabled"))
     pg.locator('#cxWeek .cx-days li').first.locator('.cx-tick').click()
     check('a missed day can be ticked by hand',pg.evaluate("document.querySelector('#cxWeek .cx-days li').classList.contains('done')"))

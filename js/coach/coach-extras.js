@@ -122,6 +122,8 @@ function cxWeekParse(t){
 function cxWeekApply(o){
   var M=coachMem(),old=cxWeek(),i=old?cxWeekIdx(old):-1,keep=old&&!o.fresh&&i>=0&&i<7;
   M.week={start:keep?old.start:cxDay(),goal:o.goal||(keep?old.goal:''),days:o.days,made:Date.now(),done:keep&&old.done&&typeof old.done==='object'?old.done:{}};
+  /* the routine's ticks on the Daily screen stay with an update; a fresh plan starts clean */
+  if(keep&&old.ticks&&typeof old.ticks==='object') M.week.ticks=old.ticks;
   persist(); cxCardDraw(); return keep;
 }
 function cxWeekText(){
@@ -147,7 +149,7 @@ function cxWeekDraw(){
     if(k===i&&d.steps.length){ var st=document.createElement('div'); st.className='cx-steps'; coachRender(st,d.steps.map(function(x){ return '- '+x; }).join('\n'),false); li.appendChild(st); }
     ol.appendChild(li); });
   var r=document.createElement('div'); r.className='row'; host.appendChild(r);
-  mkBtn(r,'Adjust to my takes','',function(){ coachSend(CX_WEEK_ADJ); }); mkBtn(r,'New plan','quiet',function(){ coachSend(CX_WEEK_NEW); });
+  mkBtn(r,'Open my daily routine','primary',function(){ location.hash='warmup'; }); mkBtn(r,'Adjust to my takes','',function(){ coachSend(CX_WEEK_ADJ); }); mkBtn(r,'New plan','quiet',function(){ coachSend(CX_WEEK_NEW); });
 }
 
 /* ---------- 5. song-to-chart setup ---------- */
@@ -261,6 +263,7 @@ function cxBubbleExtras(d,text){ var c=cxChartParse(text); if(c) cxChartCard(d,c
 /* side effects of a fresh reply: a new or adjusted week plan, and reading it aloud */
 function cxAfterReply(t,d){
   var w=cxWeekParse(t);
-  if(w){ var kept=cxWeekApply(w); if(d){ var n=document.createElement('p'); n.className='co-noted'; n.textContent=kept?'Week plan updated (see This week).':'Week plan saved (see This week).'; d.appendChild(n); } }
+  if(w){ var kept=cxWeekApply(w); if(d){ var n=document.createElement('p'); n.className='co-noted'; n.textContent=kept?'Plan updated. Your Daily routine follows it.':'Plan saved as your daily routine. Open Daily each day and it is all set up.'; d.appendChild(n);
+    var r=document.createElement('div'); r.className='row'; d.appendChild(r); mkBtn(r,'Open my daily routine','primary',function(){ location.hash='warmup'; }); } }
   cxSay(t);
 }
