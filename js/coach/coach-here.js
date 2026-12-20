@@ -76,7 +76,9 @@ function chMount(view,host,before){
   var box=document.createElement('div'); box.className='ch-box'; box.dataset.view=view;
   var b=document.createElement('button'); b.type='button'; b.className='btn ch-open'; b.setAttribute('aria-expanded','false'); b.textContent='Ask the coach'; box.appendChild(b);
   var panel=document.createElement('div'); panel.className='gcard ch-panel'; panel.hidden=true; box.appendChild(panel);
-  b.addEventListener('click',function(){ var open=panel.hidden; panel.hidden=!open; b.setAttribute('aria-expanded',open?'true':'false'); if(open) chPanel(view,panel); });
+  b.addEventListener('click',function(){ var open=panel.hidden; panel.hidden=!open; b.setAttribute('aria-expanded',open?'true':'false');
+    /* keep a shown answer when nothing on screen changed; otherwise start fresh with new suggestions */
+    if(open){ var sig=CH_VIEWS[view]().text+'|'+aiConfigured(); if(panel.dataset.sig!==sig||!panel.querySelector('.ch-ans:not([hidden])')){ panel.dataset.sig=sig; chPanel(view,panel); } } });
   if(before&&before.parentNode===host) host.insertBefore(box,before); else host.appendChild(box);
   return box;
 }
@@ -110,7 +112,7 @@ function chAsk(view,panel,q){
 /* carry a question and its answer into the coach chat, as if asked there, without asking the model again */
 function chCarry(q,a){
   CH.carry={q:q,a:a,ref:save}; location.hash='coach';
-  var n=0; (function wait(){ var v=$('#v-coach'); if(CO.built&&v&&!v.hidden&&CO.loaded){ chCarryIn(); return; } if(++n<40) setTimeout(wait,50); })();
+  var n=0; (function wait(){ var v=$('#v-coach'); if(CO.built&&v&&!v.hidden&&CO.loaded&&!CO.busy){ chCarryIn(); return; } if(++n<600) setTimeout(wait,50); })();
 }
 function chCarryIn(){
   var c=CH.carry; CH.carry=null; if(!c||c.ref!==save||CO.busy) return;
@@ -128,7 +130,10 @@ function spParse(text){
   /* a note name: "a", "c#", "bb", "f#m", "am7" (a lone "a" only when it reads like a key: next to a scale or chord word) */
   var tok=/\s([a-g])(#|b)?(maj7|m7b5|m7|maj|min|m|dim|aug|sus2|sus4|add9|7|6|5)?(?=\s)/g,cands=[];
   while((m=tok.exec(t))){ cands.push({i:m.index,root:m[1],acc:m[2]||'',q:m[3]||''}); }
-  cands=cands.filter(function(c){ if(c.root!=='a'||c.acc||c.q) return true; var after=t.slice(c.i+3,c.i+40); return /^(minor|major|min|maj|pent|blues|dorian|mixo|natural|aeolian|ionian|scale|chord|shape|power|seventh|sus|add|dim|aug|key|box|pos)/.test(after)||/(in|of|key)\s$/.test(t.slice(0,c.i+1)); });
+  cands=cands.filter(function(c){ if(c.root!=='a'||c.acc||(c.q&&c.q!=='m')) return true; var after=t.slice(c.i+3+c.q.length,c.i+40); return /^(minor|major|min|maj|pent|blues|dorian|mixo|natural|aeolian|ionian|scale|chord|shape|power|seventh|sus|add|dim|aug|key|box|pos)/.test(after)||/(in|of|key|play|show|me)\s$/.test(t.slice(0,c.i+1)); });
+  /* the whole request is one chord: "Am", "E minor", "Bb major" */
+  var solo=/^\s([a-g])(#|b)?(maj7|m7b5|m7|maj|min|m|dim|aug|sus2|sus4|add9|7|6|5)?( (minor|major))?\s$/.exec(t);
+  if(solo&&!cands.length) cands=[{i:0,root:solo[1],acc:solo[2]||'',q:solo[3]||(solo[5]==='minor'?'m':'')}];
   var k=cands[0];
   if(k){ var pc=pcFromName(k.root.toUpperCase()+k.acc); if(pc!==null) o.key=pc; }
   var minorTok=k&&/^(m|min|m7|m7b5)$/.test(k.q),minorWord=/\bminor\b|\bmin\b/.test(t),majorWord=/\bmajor\b|\bmaj\b/.test(t);
@@ -140,7 +145,7 @@ function spParse(text){
   else if(/aeolian|natural minor|minor scale/.test(t)||(/scale/.test(t)&&(minorTok||minorWord))) o.scale='Natural minor';
   else if(/ionian|major scale/.test(t)||(/scale/.test(t)&&majorWord)) o.scale='Major';
   /* position */
-  if((m=/\b(?:box|position|pos|shape|pattern)\s*#?\s*(\d)\b/.exec(t))||(m=/\b(first|second|third|fourth|fifth|sixth|seventh)\s+(?:box|position|shape|pattern)\b/.exec(t))||(m=/\b(?:box|position|pattern)\s+(one|two|three|four|five|six|seven)\b/.exec(t))) o.position=SP_WORDNUM[m[1]]||+m[1];
+  if((m=/\b(?:box|position|pos|pattern)\s*#?\s*(\d)\b/.exec(t))||(m=/\b(first|second|third|fourth|fifth|sixth|seventh)\s+(?:box|position|pattern)\b/.exec(t))||(m=/\b(?:box|position|pattern)\s+(one|two|three|four|five|six|seven)\b/.exec(t))) o.position=SP_WORDNUM[m[1]]||+m[1];
   else if(/whole neck|entire neck|all over|everywhere|full neck/.test(t)) o.position=0;
   /* labels */
   if(/interval|degree/.test(t)) o.labels='intervals'; else if(/note name|names of the notes/.test(t)) o.labels='notes';
@@ -148,7 +153,7 @@ function spParse(text){
   if(/chord finder|find (a|the|my)? ?chord|name (a|the|my|this)? ?chord|what chord/.test(t)) o.mode='find';
   else if(/chords (in|of|for) |diatonic|key chords|chords that (fit|belong)|chords in the key/.test(t)||/\bkey of\b.*\bchords\b/.test(t)) o.mode='keys';
   else if(o.scale||o.position!==undefined) o.mode='scale';
-  else if(k&&(/chord|shape|grip|voicing|how (do i|to) play|\bplay\b/.test(t)||k.q)) o.mode='chord';
+  else if(k&&(/chord|shape|grip|voicing|how (do i|to) play|\bplay\b/.test(t)||k.q||solo)) o.mode='chord';
   if(!o.mode) return null;
   if(o.mode==='keys'){ if(!o.scale||!/^(Major|Natural minor)$/.test(o.scale)) o.scale=(minorTok||minorWord)?'Natural minor':'Major'; delete o.position; }
   if(o.mode==='chord'){

@@ -32,7 +32,7 @@ function showCoach(seedId){
   if(swapped&&CO.built){ $('#coMsgs').innerHTML=''; $('#coRes').hidden=true; $('#coTakes').innerHTML=''; if(CO.plan) coachFormFromPlan(); coachReplay(); coachWelcome(); coachMemDraw(); }
   if(seedId!==undefined){ coachNew(coachSeedFromSong(seedId)); if(history.replaceState) history.replaceState(null,'','#coach'); }
   else if(!CO.plan) coachNew();
-  coachRefreshAI();
+  coachRefreshAI(); if(typeof cxCardDraw==='function') cxCardDraw();
 }
 function coachBuild(){
   if(CO.built) return; CO.built=true; if(!CO.plan) CO.plan=coachDefaultPlan();
@@ -89,7 +89,7 @@ function coachBuild(){
   $('#coAsk').addEventListener('click',function(){ var t=CO.takes[CO.takes.length-1]; if(t) coachSendTake(t); });
   if(typeof backupInto==='function') backupInto($('#coMemRow'),{exp:'coExp',imp:'coImp',before:$('#coMemClear')});
   $('#coMemClear').addEventListener('click',function(){ var b=this; if(!b.dataset.sure){ b.dataset.sure='1'; b.textContent='Press again to forget everything'; setTimeout(function(){ b.dataset.sure=''; b.textContent='Forget everything'; },3000); return; }
-    b.dataset.sure=''; b.textContent='Forget everything'; var M=coachMem(); M.facts=[]; M.log=[]; delete M.week; delete M.tip; persist(); coachMemDraw(); toast('Your coach has forgotten its notes.'); });
+    b.dataset.sure=''; b.textContent='Forget everything'; var M=coachMem(); M.facts=[]; M.log=[]; delete M.week; delete M.tip; delete M.quiz; delete M.quizMiss; delete M.nudge; persist(); coachMemDraw(); toast('Your coach has forgotten its notes.'); });
   if(typeof cxBuild==='function') cxBuild();
   coachFormFromPlan(); coachReplay(); coachWelcome(); coachCalStatus(); coachMemDraw();
 }

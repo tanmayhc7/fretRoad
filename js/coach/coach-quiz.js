@@ -28,6 +28,12 @@ function cqStr(v){
 }
 function cqPc(v){ var t=String(v||'').replace(/♯/g,'#').replace(/♭/g,'b').trim(); t=t.charAt(0).toUpperCase()+t.slice(1); return /^[A-G][#b]?$/.test(t)?pcFromName(t):null; }
 function cqWhy(o){ var w=String(o&&o.why||'').replace(/\s+/g,' ').trim().slice(0,240); return w?' Your coach: '+w:''; }
+/* the chord's root, third, fifth or seventh found by its interval, so a sus, 6 or add9 chord never answers with the wrong note;
+   null when the chord has no such tone (no third in Csus4 or C5, no seventh in C6) */
+function cqTone(c,ti){
+  var iv=c.tones.map(function(x){ return (x-c.root+12)%12; }),want=[[0],[3,4],[7,6,8],/dim7/.test(c.q)?[9]:[10,11]][ti];
+  for(var i=0;i<want.length;i++){ var k=iv.indexOf(want[i]); if(k>-1) return c.tones[k]; } return null;
+}
 /* one spec -> a quiz question the quiz screen can run, or null when the spec does not make sense */
 function cqBuild(o){
   if(!o||typeof o!=='object') return null; var type=String(o.type||'').toLowerCase(),q=null,s,p,f;
@@ -36,8 +42,8 @@ function cqBuild(o){
       explain:(f?'Fret '+f+' is '+f+' semitones above the open '+NAMES[pcOf(s,0)]+', which makes it '+NAMES[p]+'.':'The open '+SNAME[s]+' string is '+NAMES[p]+'.')}; }
   else if(type==='find'){ s=cqStr(o.string); p=cqPc(o.note); if(s===null||p===null) return null; var fr=[]; for(f=0;f<=FRETS;f++) if(pcOf(s,f)===p) fr.push(f);
     q={kind:'click',prompt:'Click a '+NAMES[p]+' on the '+SNAME[s]+' string.',click:{s:s,pc:p},after:fr.map(function(x){ return {s:s,f:x,kind:'found',label:NAMES[p]}; }),explain:NAMES[p]+' is at '+fretWords(fr)+' on the '+SNAME[s]+' string.'}; }
-  else if(type==='chordtone'){ var c=typeof o.chord==='string'?parseChord(o.chord.replace(/♯/g,'#').replace(/♭/g,'b')):null,ti=CQ_TONES[String(o.tone||'').toLowerCase()]; if(!c||ti===undefined||ti>=c.tones.length||(ti===3&&c.tones.length<4)) return null;
-    p=c.tones[ti]; q={prompt:'What is the '+String(o.tone).toLowerCase()+' of '+c.sym+'?',choices:noteChoices(p),explain:c.sym+' is spelled '+c.tones.map(function(x){ return NAMES[x]; }).join(' ')+', so its '+String(o.tone).toLowerCase()+' is '+NAMES[p]+'.'}; }
+  else if(type==='chordtone'){ var c=typeof o.chord==='string'?parseChord(o.chord.replace(/♯/g,'#').replace(/♭/g,'b')):null,ti=CQ_TONES[String(o.tone||'').toLowerCase()]; if(!c||ti===undefined) return null;
+    p=cqTone(c,ti); if(p===null) return null; q={prompt:'What is the '+String(o.tone).toLowerCase()+' of '+c.sym+'?',choices:noteChoices(p),explain:c.sym+' is spelled '+c.tones.map(function(x){ return NAMES[x]; }).join(' ')+', so its '+String(o.tone).toLowerCase()+' is '+NAMES[p]+'.'}; }
   else if(type==='interval'){ var a=cqPc(o.from),b=cqPc(o.to); if(a===null||b===null||a===b) return null; var n=(b-a+12)%12,set=[n];
     shuffle([1,2,3,4,5,6,7,8,9,10,11].filter(function(x){ return x!==n&&Math.abs(x-n)<=3; })).slice(0,3).forEach(function(x){ set.push(x); });
     q={prompt:'Going up from '+NAMES[a]+' to '+NAMES[b]+', what interval is that?',choices:shuffle(set).map(function(x){ return {label:CQ_IVS[x].replace(/^a /,'').replace(/^./,function(ch){ return ch.toUpperCase(); }),ok:x===n}; }),
@@ -70,7 +76,7 @@ function cqMake(btn){
     z.intro=cxClean(String(t).replace(/```quiz[\s\S]*?```/gi,'')).replace(/\s+/g,' ').slice(0,240); coachMem().quiz=z; persist();
     if(location.hash==='#coachquiz') cqShow(); else location.hash='coachquiz';
   }).catch(function(e){ toast((e&&e.message&&/shape/.test(e.message))?e.message:'Your model did not answer: '+((e&&e.message)||'error')+'.'); })
-  .then(function(){ CQ.busy=false; if(btn&&btn.isConnected){ btn.disabled=false; btn.textContent=old; } });
+  .then(function(){ CQ.busy=false; if(btn&&btn.isConnected){ btn.disabled=false; btn.textContent=old; } if(CO.built&&!$('#v-coach').hidden) cqDraw(); });
 }
 function cqQuiz(){ var z=coachMem().quiz; return z&&typeof z==='object'&&Array.isArray(z.specs)&&z.specs.length?z:null; }
 /* run the saved quiz on the quiz screen */

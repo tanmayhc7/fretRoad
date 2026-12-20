@@ -160,6 +160,7 @@ function rcBlock(t){
   if(RC.busy===t.key) note.textContent='Your coach is adjusting tomorrow...';
   else if(adj&&adj.line) note.textContent='Tomorrow, adjusted by your coach: '+adj.line+(next?' ('+next.focus+(next.minutes?', '+next.minutes+' min':'')+')':'');
   else if(v&&RC.fail===t.key) note.textContent='Saved. Your model did not answer, so tomorrow stays as planned; your coach sees how today went next time you chat.';
+  else if(v&&t.len<2) note.textContent='Saved. Your plan has a single day, so it stays as it is; your coach sees how today went next time you chat.';
   else if(v&&!aiConfigured()) note.textContent='Saved. Your coach sees this next time you chat (plug in your own model under AI settings and it adjusts tomorrow for you).';
   else if(v) note.textContent='Saved.';
   else note.textContent='Two taps and your coach tunes tomorrow to you.';
@@ -168,7 +169,7 @@ function rcBlock(t){
 }
 function rcPick(v){
   var t=drToday(); if(!t||RC.busy) return; var w=t.w,ch=rcChecks(w),same=ch[t.key]===v; ch[t.key]=v; persist();
-  if(!aiConfigured()||(same&&w.adj&&w.adj.day===t.key)){ drRefresh(); return; }
+  if(!aiConfigured()||t.len<2||(same&&w.adj&&w.adj.day===t.key)){ drRefresh(); return; }
   rcAdjust(t,v);
 }
 function rcDayParse(txt){ var m=/```day[ \t]*\n?([\s\S]*?)```/i.exec(String(txt||'')),o; if(!m) return null; try{ o=JSON.parse(m[1].trim()); }catch(e){ return null; } var r=cxWeekParse('```week\n'+JSON.stringify({days:[o]})+'\n```'); return r&&r.days[0]; }

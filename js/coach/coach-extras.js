@@ -162,6 +162,9 @@ function cxWeekApply(o){
   M.week={start:keep?old.start:cxDay(),goal:o.goal||(keep?old.goal:''),days:o.days,made:Date.now(),done:keep&&old.done&&typeof old.done==='object'?old.done:{}};
   /* the routine's ticks on the Daily screen stay with an update; a fresh plan starts clean */
   if(keep&&old.ticks&&typeof old.ticks==='object') M.week.ticks=old.ticks;
+  /* how the finished routines felt is the player's history, kept with any plan; the coach's tweak of tomorrow only with an update */
+  if(old&&old.checks&&typeof old.checks==='object') M.week.checks=old.checks;
+  if(keep&&old.adj) M.week.adj=old.adj;
   persist(); cxCardDraw(); return keep;
 }
 function cxWeekText(){
