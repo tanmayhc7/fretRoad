@@ -25,14 +25,14 @@ function coachSeedFromSong(id){
   var s=songsList().filter(function(x){return x.id===id})[0]; if(!s) return null; var ch=parseChart(s.text,s.title),an=s.an||{};
   var bpb=an.bpb||4; return {title:s.title,chords:ch.seq,beatsPerChord:an.bpc||bpb,timeSig:bpb===3?'3/4':'4/4',capo:an.capo!==undefined?an.capo:(ch.capo||0),bpm:an.bpm||90};
 }
-function coachLeave(){ if(typeof cxHush==='function') cxHush(); if(CO.rec) coachStopTake(true); else if(CR.on&&!CO.cal) crAbort(); }
+function coachLeave(){ if(typeof cxHush==='function') cxHush(); if(typeof vcStop==='function') vcStop(); if(CO.rec) coachStopTake(true); else if(CR.on&&!CO.cal) crAbort(); }
 function showCoach(seedId){
   var swapped=CO.loaded&&CO.saveRef!==save; if(!CO.loaded||swapped) coachLoadSession();
   showView('coach'); coachBuild();
   if(swapped&&CO.built){ $('#coMsgs').innerHTML=''; $('#coRes').hidden=true; $('#coTakes').innerHTML=''; if(CO.plan) coachFormFromPlan(); coachReplay(); coachWelcome(); coachMemDraw(); }
   if(seedId!==undefined){ coachNew(coachSeedFromSong(seedId)); if(history.replaceState) history.replaceState(null,'','#coach'); }
   else if(!CO.plan) coachNew();
-  coachRefreshAI(); if(typeof cxCardDraw==='function') cxCardDraw();
+  coachRefreshAI(); if(typeof cxCardDraw==='function') cxCardDraw(); if(typeof tcDraw==='function') tcDraw(); if(typeof vcAttach==='function') vcAttach();
 }
 function coachBuild(){
   if(CO.built) return; CO.built=true; if(!CO.plan) CO.plan=coachDefaultPlan();
@@ -89,7 +89,7 @@ function coachBuild(){
   $('#coAsk').addEventListener('click',function(){ var t=CO.takes[CO.takes.length-1]; if(t) coachSendTake(t); });
   if(typeof backupInto==='function') backupInto($('#coMemRow'),{exp:'coExp',imp:'coImp',before:$('#coMemClear')});
   $('#coMemClear').addEventListener('click',function(){ var b=this; if(!b.dataset.sure){ b.dataset.sure='1'; b.textContent='Press again to forget everything'; setTimeout(function(){ b.dataset.sure=''; b.textContent='Forget everything'; },3000); return; }
-    b.dataset.sure=''; b.textContent='Forget everything'; var M=coachMem(); M.facts=[]; M.log=[]; delete M.week; delete M.tip; delete M.quiz; delete M.quizMiss; delete M.nudge; persist(); coachMemDraw(); toast('Your coach has forgotten its notes.'); });
+    b.dataset.sure=''; b.textContent='Forget everything'; var M=coachMem(); M.facts=[]; M.log=[]; delete M.week; delete M.tip; delete M.quiz; delete M.quizMiss; delete M.nudge; delete M.tl; persist(); coachMemDraw(); if(typeof tcDraw==='function') tcDraw(); toast('Your coach has forgotten its notes.'); });
   if(typeof cxBuild==='function') cxBuild();
   coachFormFromPlan(); coachReplay(); coachWelcome(); coachCalStatus(); coachMemDraw();
 }
@@ -128,7 +128,7 @@ function coachLinks(){
   if(typeof songsList==='function') songsList().forEach(function(s){ L.push({id:'jam-'+s.id,name:'Your song: '+s.title}); });
   return L;
 }
-function coachSystem(){ var M=coachMem(); return COACH_PROMPT+'\n'+coachContext({plan:CO.plan,takes:CO.takes,calibrated:!!crLat(),links:coachLinks(),facts:M.facts.map(function(f){ return f.t; }),log:M.log.slice(-12),since:CO.prevSeen,week:typeof cxWeekText==='function'?cxWeekText():''}); }
+function coachSystem(){ var M=coachMem(); return COACH_PROMPT+'\n'+coachContext({plan:CO.plan,takes:CO.takes,calibrated:!!crLat(),links:coachLinks(),facts:M.facts.map(function(f){ return f.t; }),log:M.log.slice(-12),since:CO.prevSeen,week:typeof cxWeekText==='function'?cxWeekText():'',adapt:typeof adCoachText==='function'?adCoachText():''}); }
 
 /* ---------- what the coach remembers about the player ---------- */
 /* save.coach = {facts:[{t,d}], log:[take summaries], chat:[...], plan:{...}, seen:time}. Facts written as "topic: value" replace an
@@ -270,7 +270,7 @@ function coachCalibrate(){
 }
 /* ---------- recording a take ---------- */
 function coachRecord(){
-  if(CO.cal||CO.starting) return; if(typeof cxHush==='function') cxHush(); coachPlanFromForm(); var p=CO.plan,sid=CO.sid;
+  if(CO.cal||CO.starting) return; if(typeof cxHush==='function') cxHush(); if(typeof vcStop==='function') vcStop(); coachPlanFromForm(); var p=CO.plan,sid=CO.sid;
   var btn=$('#coRec'); btn.disabled=true; btn.textContent='Starting the mic...'; CO.starting=true; $('#coCal').disabled=true;
   crStart(function(ok,msg){
     CO.starting=false; btn.disabled=false;
@@ -317,7 +317,7 @@ function coachStopTake(abort){
 function coachTakeDone(S,R,r){
   var p=R.plan,prev=CO.takes[CO.takes.length-1],next=ctLadderNext(p,S);
   var t={n:CO.takes.length+1,bpm:p.bpm,mode:S.mode,mean:S.mean,sdLocal:S.sdLocal,drift:S.drift,clean:S.clean,n2:S.n,S:S,plan:p,sent:false};
-  t.summary=ctSummaryText(S,p,t.n,prev,next); CO.takes.push(t); coachLogTake(t);
+  t.summary=ctSummaryText(S,p,t.n,prev,next); CO.takes.push(t); coachLogTake(t); if(typeof tcKeep==='function') tcKeep(t);
   if(CO.plan.target===p.target) coachSetBpm(next.bpm);
   if(CO.lastWav) URL.revokeObjectURL(CO.lastWav); CO.lastWav=URL.createObjectURL(crWav(r.x,r.sr)); var au=$('#coAudio'); au.src=CO.lastWav; au.hidden=false;
   coachShowResult(t,next); coachTakeRow(t);

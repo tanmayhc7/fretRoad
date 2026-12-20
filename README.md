@@ -92,6 +92,8 @@ Practice unlocks afterwards, from beginner to advanced.
 <img src="docs/screens/lesson.jpg" alt="A lesson showing the three notes of an A major chord on the low E string" width="860">
 </div>
 
+**The road bends around you.** fretRoad notices the kinds of questions you keep missing. Your guide then sends you down a short side road to review them, and later quizzes slip in a bonus question from them. Breeze through the stops instead and it points you at harder drills. It all runs on your device.
+
 <br>
 
 ## 🎭 Pick your story
@@ -140,6 +142,8 @@ Plug in your own model (Anthropic, any OpenAI-compatible service, or one running
 - **A weekly recap** from your takes, in plain words: "your G to C change went from 180 ms late to 40 ms late."
 - **Ask the coach why** on any lesson step or quiz answer, and turn the questions you missed into a five-minute drill.
 - **A daily tip** on the map, from what the coach knows about you, and **replies read aloud** so your hands can stay on the guitar.
+- **Compare two takes**, even from different days: both timelines bar by bar, how much steadier you got, and which chord changes got smoother or rougher.
+- **Talk instead of typing.** Your browser turns speech into text, so a spoken message costs the same as a typed one.
 
 Only text goes to the model (the chat and timing numbers), never your audio. A practice session costs about 15 cents with Claude Sonnet, and nothing with a local model. Setup and costs: [docs/BRING_YOUR_OWN_MODEL.md](docs/BRING_YOUR_OWN_MODEL.md). The timing report works without any model.
 
@@ -158,7 +162,7 @@ Turn on the mic and fretRoad checks you are really playing the right notes. **Ch
 <td width="50%" valign="top">
 
 ### 🎶 Your own songs, with a band
-Import a chord chart from text, a PDF or even a **photo**, then play along with a backing band that follows the chart. It tells you how late your chord changes were and drills the slow ones.
+Import a chord chart from text, a PDF or even a **photo**, then play along with a backing band that follows the chart. It tells you how late your chord changes were and drills the slow ones. **Songs you can play** suggests English, Hollywood, Bollywood or Hindi songs that use only the chords you know, at your tempo.
 
 </td>
 </tr>

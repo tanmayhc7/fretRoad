@@ -115,6 +115,7 @@ function coachContext(o){
   if(o.log&&o.log.length) L.push('Recent takes, oldest first (date, what, tempo, spread, average offset, main issue): '+o.log.map(function(t){ return new Date(t.d).toISOString().slice(0,10)+' '+t.title+' '+t.bpm+' bpm ±'+t.sd+' ms'+(t.mean===null||t.mean===undefined?'':' '+(t.mean<0?'':'+')+t.mean+' ms')+(t.clean?' clean':'')+(t.issue?' ('+t.issue+')':''); }).join('; ')+'.');
   L.push('');
   if(o.week) L.push(o.week);
+  if(o.adapt) L.push(o.adapt);
   if(o.calibrated!==undefined) L.push('Audio delay calibrated on this device: '+(o.calibrated?'yes':'no')+'.');
   if(o.links&&o.links.length) L.push('Link targets you may use (id: name, level): '+o.links.map(function(l){ return l.id+': '+l.name+(l.tier?' ('+l.tier+')':''); }).join('; ')+'.');
   return L.join('\n');

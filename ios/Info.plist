@@ -6,6 +6,8 @@
 	<string>fretRoad</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>fretRoad turns what you say to the coach into text, so you can talk instead of typing.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>fretRoad listens to your guitar to check notes and chords, and to tune.</string>
 	<key>NSCameraUsageDescription</key>

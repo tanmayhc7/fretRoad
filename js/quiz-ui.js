@@ -16,6 +16,7 @@ function showQuiz(id){
   if(Q.active&&Q.resume&&Q.mode==='stop'&&Q.level&&Q.level.id===id){Q.resume=false; renderQ(); return;}
   Q.mode='stop'; Q.level=L; Q.mod=null; Q.lv=id; Q.resume=false; Q.active=true; Q.streak=0;
   Q.queue=shuffle(L.quiz).map(build); Q.i=0; Q.first=0; Q.total=Q.queue.length; Q.marks=[];
+  if(typeof adCarry==='function'){ var cq=adCarry(id); if(cq) Q.queue.splice(Math.min(2,Q.queue.length),0,cq); }  /* one carry-over from a weak earlier topic; never counts toward passing */
   $('#qWhere').textContent=chapterTag(CHAPTERS[chapterIxOf(id)])+' · Stop '+(CHAPTERS[chapterIxOf(id)].levels.indexOf(id)+1)+' · '+placeName(id); $('#qTitle').textContent=L.title+': quiz';
   typeInto($('#qBubble'),S().quizIntro);
   renderQ();
@@ -98,7 +99,9 @@ function onCellQ(s,f){
 function settle(ok){
   var q=Q.queue[Q.i]; Q.answered=true; Q.marks[Q.i]=ok?'ok':'no';
   if(ok) Q.streak++; else Q.streak=0;
-  if(!q.retry&&!q.missed){
+  if(!q.retry&&!q.missed&&typeof adNote==='function') adNote(q.key,q.lv||Q.lv,ok);
+  if(q.carry){ q.carryOk=ok; if(!ok) q.missed=true; }   /* answered once, no retry, never counts toward passing */
+  else if(!q.retry&&!q.missed){
     if(ok) Q.first++;
     else {q.missed=true; if(Q.mode==='stop'){var r=build(q.key); r.retry=true; Q.queue.push(r);}}
   }
@@ -119,6 +122,7 @@ function settle(ok){
 function showResult(){
   Q.active=false; $('#qMain').hidden=true;
   var rv=$('#qResult'); rv.hidden=false;
+  if(Q.mode==='detour'&&typeof adDetourResult==='function') return adDetourResult(rv);
   if(Q.mode==='practice'&&Q.mod&&Q.mod.coach&&typeof cqResult==='function'){ cqResult(rv); if(typeof cxReviewOffer==='function') cxReviewOffer(rv); return; }
   if(Q.mode==='practice'){
     var M=Q.mod; if(!save.best) save.best={};
@@ -134,6 +138,7 @@ function showResult(){
     return;
   }
   var L=Q.level,passed=Q.first>=4,nxt=nextStopId(L.id); nxt=nxt?{id:nxt}:null;
+  if(typeof adStopScore==='function') adStopScore(L.id,Q.first,Q.total);
   if(passed){
     if(!isPassed(L.id)){save.passed.push(L.id); viewCh=-1; persist();}
     updateStat(); strum(L.chime,.09);
@@ -149,6 +154,8 @@ function showResult(){
     mkBtn(ra3,'Review the lesson','',function(){pendingLesson=0; location.hash='stop-'+L.id});
     mkBtn(ra3,'Back to the map','',function(){location.hash='map'});
   }
+  var cq=Q.queue.filter(function(x){ return x.carry&&x.carryOk!==undefined; })[0];
+  if(cq){ var cp=document.createElement('p'); cp.className='ad-carry'; cp.textContent='Bonus question from '+cq.from+': '+(cq.carryOk?'right, so that weak spot is fading.':'missed. It does not count here, but the map may offer a detour.'); rv.insertBefore(cp,$('#qra')); }
   if(typeof cxReviewOffer==='function') cxReviewOffer(rv);
 }
 function drawMods(){
@@ -161,6 +168,7 @@ function drawMods(){
       var b=document.createElement('button'); b.className='mod'+(open?'':' locked'); b.disabled=!open; b.dataset.id=M.id;
       var runs=save.pathRuns&&save.pathRuns[M.id]; var tag=M.kind==='elec'?'Interactive · hear the difference · no guitar needed':(M.kind==='path'||M.kind==='pick')?((M.kind==='pick'?(M.family==='strum'?'Strumming · ':'Fingerpicking · '):'')+'Watch and play along · no mic'+(runs?' · played '+runs+(runs===1?' time':' times'):'')):!open?('Clear stop '+M.needs+' to unlock'):(M.kind==='tune'?'Uses the mic':(best!==undefined?'Best '+best+' of '+M.rounds:(play?'Uses the mic':M.rounds+' questions'))+(play||M.kind==='tune'?'':' · no guitar needed'));
       b.innerHTML='<strong>'+M.name+'</strong><span class="d">'+M.desc+'</span><span class="tag'+(play&&open?' mic':'')+'">'+tag+'</span>';
+      if(open&&typeof adSuggestDrill==='function'&&adSuggestDrill(M)){ b.classList.add('ad-sugg'); var sg=document.createElement('span'); sg.className='ad-tag'; sg.textContent='Suggested for you'; b.insertBefore(sg,b.firstChild); }
       b.addEventListener('click',function(){location.hash='practice-'+M.id});
       grid.appendChild(b);
     });
