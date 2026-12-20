@@ -225,7 +225,7 @@ function cxRecapDraw(){
 /* ---------- 7. read aloud ---------- */
 function cxCanSpeak(){ return typeof window.speechSynthesis!=='undefined'&&typeof window.SpeechSynthesisUtterance==='function'; }
 function cxSpeakOn(){ return !!coachMem().speak&&cxCanSpeak(); }
-function cxHush(){ if(cxCanSpeak()){ try{ window.speechSynthesis.cancel(); }catch(e){} } }
+function cxHush(){ if(!cxCanSpeak()) return; var S=window.speechSynthesis; try{ if(S.speaking||S.pending) S.cancel(); }catch(e){} }
 function cxSpeechText(t){
   return cxClean(String(t||'').replace(/\[\[choices\+?:([^\]]*)\]\]/gi,function(a,o){ var x=o.split('|').map(function(s){ return s.trim(); }).filter(Boolean); return x.length?'\nYou can answer: '+x.join(', ')+'.\n':''; }))
     .replace(/```[\s\S]*?```/g,' (see the screen for this part) ').replace(/\[\[open:[^\]|]*\|?([^\]]*)\]\]/g,'$1').replace(/\*\*|__|`/g,'').replace(/^#{1,6}\s+/gm,'').replace(/^\s*[-*•]\s+/gm,'')
