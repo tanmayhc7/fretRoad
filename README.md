@@ -135,7 +135,7 @@ Plug in your own model (Anthropic, any OpenAI-compatible service, or one running
 - **A tempo ladder** starts fast songs at 60 bpm and moves up after each clean take.
 - **It remembers you.** The coach keeps short notes on your level, goals and what keeps going wrong, on your device, so it never asks twice. You can read and delete them.
 - **Tap to answer.** Most questions come with answer buttons, so you rarely have to type.
-- **A plan for your week.** Seven days, each starting with the Daily warm-up. Days tick themselves off when you practise, and the coach adjusts the rest of the week after your takes.
+- **A plan that becomes your daily routine.** The coach shows you a plan first, and once you agree it sets up your Daily screen: today's parts with their minutes, a timer that walks you through them (and keeps running when a part opens another tool), and ticks that log the day. No picking what to practise each day. The coach adjusts the rest of the week after your takes, and the routine repeats until you ask for a new week.
 - **Name a song, get a chart.** The coach drafts the chords by section, capo, tempo and strum pattern for you to check, save to Songs for the play-along, or practise right there.
 - **A weekly recap** from your takes, in plain words: "your G to C change went from 180 ms late to 40 ms late."
 - **Ask the coach why** on any lesson step or quiz answer, and turn the questions you missed into a five-minute drill.
@@ -303,7 +303,8 @@ js/coach/             the AI coach: timing analysis (take.js), recording and
                       calibration (rec.js), its instructions (coach-prompt.js),
                       the screen, memory and answer buttons (coach-ui.js),
                       week plan, song charts, recap, tips, read-aloud and
-                      explain buttons (coach-extras.js)
+                      explain buttons (coach-extras.js), the Daily routine
+                      from an agreed plan (daily-routine.js)
 cast/                 the Chromecast TV receiver
 docs/  tools/  tests/
 ```
