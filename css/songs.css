@@ -377,3 +377,19 @@ html.light .el-plate{fill:rgba(255,255,255,.75)}
 .co-lad{font-weight:600;margin:12px 0 0}
 .co-takes .srow b{min-width:150px}
 .co-msg pre.co-code{font:13px/1.35 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:inherit;white-space:pre;overflow-x:auto;margin:0 0 8px;padding:8px 10px;border-radius:8px;background:rgba(0,0,0,.22)}
+/* coach: tappable answers and what the coach remembers */
+.co-choices{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 8px;white-space:normal}
+.co-choice{padding:6px 12px;font-size:14px;border-color:var(--glass)}
+.co-choice[aria-pressed=true]{background:var(--brass);color:#22160a;border-color:var(--brass)}
+.co-choice.co-other{border-style:dashed}
+.co-chsend{margin:2px 0 6px}.co-chsend .btn{padding:6px 14px;font-size:14px}
+.co-msg.used .co-choices,.co-msg.used .co-chsend{opacity:.55;pointer-events:none}
+.co-noted{margin:8px 0 0!important;font-size:12px;color:var(--haze);white-space:normal}
+.co-mem{margin-top:10px;font-size:14px}.co-mem summary{cursor:pointer;color:var(--haze)}
+.co-mem ul{list-style:none;padding:0;margin:6px 0;display:flex;flex-direction:column;gap:4px}
+.co-mem li{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 4px 4px 10px;border-radius:10px;background:rgba(238,234,248,.05)}
+.co-mem li.jsub{background:none;padding:0}
+.co-x{padding:2px 9px;font-size:15px;line-height:1}
+.ai-cost{margin-top:12px}.ai-cost summary{cursor:pointer;font-weight:600}
+.ai-costtab{width:100%;border-collapse:collapse;font-size:13px;margin:6px 0 10px}
+.ai-costtab th,.ai-costtab td{text-align:left;padding:5px 8px;border-bottom:1px solid var(--line)}.ai-costtab th{color:var(--haze);font-weight:600}

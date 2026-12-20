@@ -37,7 +37,10 @@ function aiAsk(req){
   var msgs=Array.isArray(req.messages)?req.messages.filter(function(m){ return m&&(m.role==='user'||m.role==='assistant')&&typeof m.content==='string'&&m.content.trim(); }).map(function(m){ return {role:m.role,content:m.content.slice(0,12000)}; }):null;
   if(msgs&&!msgs.length) msgs=null; var user=String(req.user||(msgs?msgs[msgs.length-1].content:''));
   if(!msgs) msgs=[{role:'user',content:user}];
-  return Promise.resolve().then(function(){ return p.ask({task:req.task||'',system:String(req.system||''),user:user,messages:msgs,data:req.data||null},v); })
+  /* cacheSystem: how many leading characters of the system prompt stay the same from one message to the next (the coach's standing
+     instructions), so a provider that caches prompts can reuse them */
+  var sys=String(req.system||''),cacheAt=Math.max(0,Math.min(sys.length,+req.cacheSystem||0));
+  return Promise.resolve().then(function(){ return p.ask({task:req.task||'',system:sys,cacheAt:cacheAt,user:user,messages:msgs,data:req.data||null},v); })
     .then(function(t){ if(t&&typeof t==='object'&&typeof t.text==='string') t=t.text; if(typeof t!=='string'||!t.trim()) throw new Error('The model sent back no text.'); return t.slice(0,20000); });
 }
 /* no model name typed for an OpenAI-compatible server: use the first one its /models list offers (Ollama, LM Studio, OpenAI and
@@ -66,10 +69,19 @@ function aiClaudeModel(name){
   var o=/^(?:claude-)?(\d+)(?:-(\d+))?-(opus|sonnet|haiku)(?:-latest)?$/.exec(t); if(o) return id(o[3],o[1],o[2]);
   return raw;
 }
+/* Prompt caching: the standing instructions, and the conversation up to the newest message, are marked so that the next message
+   within a few minutes reads them back from the cache at a tenth of the input price instead of paying for them again. */
+function aiClaudeBody(r,v){
+  var E={type:'ephemeral'},sys=r.system,msgs=(r.messages||[{role:'user',content:r.user}]).map(function(m){ return {role:m.role,content:m.content}; });
+  if(r.cacheAt>0&&r.cacheAt<sys.length) sys=[{type:'text',text:sys.slice(0,r.cacheAt),cache_control:E},{type:'text',text:sys.slice(r.cacheAt)}];
+  else if(r.cacheAt>0) sys=[{type:'text',text:sys,cache_control:E}];
+  if(r.cacheAt>0&&msgs.length){ var L=msgs[msgs.length-1]; L.content=[{type:'text',text:L.content,cache_control:E}]; }
+  return {model:aiClaudeModel(v.model),max_tokens:16000,system:sys,messages:msgs};
+}
 aiRegister({id:'anthropic',name:'Anthropic Messages API',fields:[
   {key:'base',label:'Address',def:'https://api.anthropic.com'},{key:'model',label:'Model (for example claude-sonnet-5-5; "Opus 5.5" or just "Sonnet" works too; empty means the newest Sonnet)',def:'',optional:true},{key:'key',label:'API key',secret:true}],
   ask:function(r,v){ return aiFetch(String(v.base).replace(/\/+$/,'')+'/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':v.key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
-      body:JSON.stringify({model:aiClaudeModel(v.model),max_tokens:16000,system:r.system,messages:r.messages||[{role:'user',content:r.user}]})})
+      body:JSON.stringify(aiClaudeBody(r,v))})
       .then(function(j){
         /* newer models can answer with several blocks (for example thinking first, then text): keep every text block */
         var t=j&&Array.isArray(j.content)?j.content.filter(function(b){ return b&&b.type==='text'&&typeof b.text==='string'; }).map(function(b){ return b.text; }).join('\n\n').trim():'';

@@ -77,6 +77,12 @@ with sync_playwright() as p:
     check('"Opus 5.5" sent as claude-opus-5-5 with room to think',abodies[-1]['model']=='claude-opus-5-5' and abodies[-1]['max_tokens']>=8000,abodies[-1])
     pg.evaluate("aiSaveCfg({provider:'anthropic',vals:{anthropic:{base:'https://claude.example.test',model:'',key:'k'}}})")
     pg.evaluate("aiAsk({task:'test',system:'s',user:'u'})"); check('no model given: Sonnet',abodies[-1]['model']=='claude-sonnet-5-5',abodies[-1]['model'])
+    pg.evaluate("aiOpenDialog()"); check('AI settings show what it costs',pg.evaluate("!!document.querySelector('#aiCost summary')&&document.querySelectorAll('#aiCost tr').length===4&&/Sonnet 5.5/.test(document.getElementById('aiCost').textContent)")); pg.evaluate("document.getElementById('aiOverlay').hidden=true")
+    check('one-off questions are sent without cache marks',abodies[-1]['system']=='s' and abodies[-1]['messages']==[{'role':'user','content':'u'}],abodies[-1])
+    pg.evaluate("aiAsk({task:'coach',system:'RULES\\nnow',cacheSystem:6,messages:[{role:'user',content:'hi'},{role:'assistant',content:'yo'},{role:'user',content:'next'}]})")
+    bd=abodies[-1]; E={'type':'ephemeral'}
+    check('coach: standing instructions cached, the changing part after them',bd['system']==[{'type':'text','text':'RULES\n','cache_control':E},{'type':'text','text':'now'}],bd['system'])
+    check('coach: conversation cached up to the newest message',bd['messages'][-1]=={'role':'user','content':[{'type':'text','text':'next','cache_control':E}]} and bd['messages'][0]=={'role':'user','content':'hi'},bd['messages'])
     check('model names normalised',pg.evaluate("[aiClaudeModel('opus'),aiClaudeModel('Claude Sonnet 4.6'),aiClaudeModel('claude-haiku-5-5'),aiClaudeModel('gpt-5')].join(',')")=='claude-opus-5-5,claude-sonnet-4-6,claude-haiku-5-5,gpt-5')
     check('Claude 3.x names keep the version first',pg.evaluate("[aiClaudeModel('Claude 3.5 Sonnet'),aiClaudeModel('sonnet 3.7'),aiClaudeModel('claude-opus-4-1-20250805')].join(',')")=='claude-3-5-sonnet-latest,claude-3-7-sonnet-latest,claude-opus-4-1-20250805')
     oseen=[]

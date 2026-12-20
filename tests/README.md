@@ -27,6 +27,8 @@ python3 ui_profiles.py      # player profiles in Settings
 python3 ui_cast.py          # Chromecast sender + receiver (fake Cast framework)
 - `ui_tuning.py`: DADGAD chord shapes, the tuning picker on Songs and in the jam, standard tuning untouched.
 python3 ui_ai.py            # bring-your-own-model plumbing and the riff helper
+python3 ui_coach.py         # AI coach: timing of synthetic takes, coach screen, tempo ladder, recorded take, chat
+python3 ui_coach_memory.py  # AI coach: notes kept between sessions, answer buttons, chat surviving a reload
 python3 ui_recording.py     # play along with an audio file: mark changes, follow, reload
 python3 ui_ocr.py           # picture import: word boxes -> chords-over-lyrics text (synthetic)
 python3 ui_strum.py         # strum check fed a C chord and a wrong chord
