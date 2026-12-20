@@ -26,7 +26,8 @@ def strum(chord,direction,dur,seed,spread=0.007,mute=None,buzz=0.0,top=None):
     for i,m in enumerate(ms):
         s=string(m,dur,seed*31+i,buzz)*(0.9 if direction=='D' else 0.7)
         a=int(i*spread*sr); out[a:a+len(s)]+=s[:len(out)-a]
-    return out[:int(sr*dur)]
+    out=out[:int(sr*dur)]; f=int(sr*0.02); out[-f:]*=np.linspace(1,0,f)  # a hand damping the strings, not a click from a hard cut
+    return out
 def take(chords,bpm,pattern,bars,mute=None,buzz=None,lead=1.0):
     spb=60/bpm; total=lead+bars*4*spb+1; x=np.zeros(int(sr*total)); seed=1; beat=0
     for bar in range(bars):

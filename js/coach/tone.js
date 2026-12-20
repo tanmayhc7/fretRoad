@@ -68,8 +68,11 @@ function ctTone(x,sr,S,plan){
   var T={dirs:[],findings:[]},good=S.list.filter(function(o){ return o.in&&!o.stray&&!o.rough; });
   if(good.length<6||!x||!x.length) return T;
   var capo=plan&&plan.capo||0,bpb=S.bpb||4,ringBy={},buzzBy={};
+  /* each window ends at the next sound of any kind (a stray or buried strum still adds an attack), not just the next judged strum */
+  var all=S.list.map(function(o){ return o.t; }).sort(function(a,b){ return a-b; });
   good.forEach(function(o,i){
-    var nx=good[i+1]?good[i+1].t:o.t+.5,dir=cttDir(x,sr,o.t),off=Math.abs(o.pos-Math.round(o.pos))>1e-6;
+    var nx=o.t+.5; for(var j=0;j<all.length;j++) if(all[j]>o.t+.03){ nx=Math.min(nx,all[j]); break; }
+    var dir=cttDir(x,sr,o.t),off=Math.abs(o.pos-Math.round(o.pos))>1e-6;
     T.dirs.push({pos:o.pos,off:off,d:dir.d,ms:dir.ms});
     var c=plan&&plan.chords&&plan.chords.length?ctChordAt(plan,Math.floor(o.pos+1e-6)):null; if(!c||nx-o.t<.2) return;
     if(off&&ctChordAt(plan,Math.ceil(o.pos)).change) return;

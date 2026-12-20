@@ -56,6 +56,23 @@ with sync_playwright() as p:
       for(var i=0;i<__x.length;i+=128) lvFeed(__x.subarray(i,i+128),i); lvStop();
       return {n:LV.strums.length,strays:LV.strums.filter(function(s){return s.stray}).map(function(s){return s.pos+':'+Math.round(s.dev*1000)})}; })()"""%(lead,spb))
     check('live: G C D G in D-DU-UDU (128-sample chunks like the worklet) has no strays',not r['strays'] and r['n']==48,r)
+    import numpy as np
+    def clicks(n,spb,lead,amp):
+        sr=44100; y=np.random.default_rng(3).standard_normal(int(sr*(lead+n*spb+1)))*0.002; t=np.arange(int(sr*.04))/sr
+        for k in range(n):
+            f=5200 if k%4==0 else 4400; env=np.minimum(1,t/.003)*np.exp(-t/.007); a=int((lead+k*spb)*sr); y[a:a+len(t)]+=amp*np.sin(2*np.pi*f*t)*env
+        return y.astype(np.float32)
+    load(pg,clicks(16,.75,1.0,0.9))
+    r=pg.evaluate("""(function(){ lvStart({beatT0:1,spb:.75,bpb:4,nBeats:16,mode:'click',lat:0,calibrated:true,t0:0},44100);
+      for(var i=0;i<__x.length;i+=128) lvFeed(__x.subarray(i,i+128),i); lvStop(); return LV.strums.length; })()""")
+    check('live: a loud click through the speakers alone is not heard as strums',r==0,r)
+    x,lead,spb=take(chords=['C','G','Am','F'],bpm=80,pattern='D-D-D-D-',bars=4); c=clicks(16,spb,lead-0.03,0.3); n=min(len(x),len(c)); x=x[:n]+c[:n]; load(pg,x)
+    r=pg.evaluate("""(function(){ lvStart({beatT0:%f,spb:%f,bpb:4,nBeats:16,mode:'click',lat:0,calibrated:true,t0:0},44100);
+      for(var i=0;i<__x.length;i+=128) lvFeed(__x.subarray(i,i+128),i); lvStop(); var on=LV.strums.filter(function(s){return s.on});
+      return {n:LV.strums.length,on:on.length,mean:ctMean(on.map(function(s){return s.dev}))*1000,odd:LV.strums.filter(function(s){return !s.on}).map(function(s){return s.pos+':'+Math.round(s.dev*1000)})}; })()"""%(lead-0.03,spb))
+    check('live: strums 30 ms late with the click audible read as late, not as the click',r['n']==16 and r['on']==16 and 18<r['mean']<42,r)
+    pg.evaluate("lvStart({beatT0:0,spb:.5,bpb:4,nBeats:16,mode:'countin',lat:0,calibrated:true,t0:0},44100); lvFeed(new Float32Array(4096),0); 0")
+    check('live: count-in only feeds nothing',pg.evaluate("LV.strums.length")==0)
     # ---- live strip on the coach screen ----
     pg.evaluate("location.hash='coach'"); pg.wait_for_selector('#v-coach:not([hidden])')
     pg.evaluate("document.getElementById('coLive').hidden=false; lvStart({beatT0:0,spb:.5,bpb:4,nBeats:32,mode:'click',lat:0,calibrated:false,t0:0},44100); [0,.5,1.02,1.5,2.04,2.5,3,3.47].forEach(function(t){ lvHit(t*44100); }); lvDraw(8.2); 0")
@@ -69,6 +86,8 @@ with sync_playwright() as p:
     check('readout and cue show',pg.inner_text('#clDev')!='' and pg.inner_text('#clCue')!='')
     check('says it is approximate and not calibrated','not calibrated' in pg.inner_text('#clLive'))
     pg.screenshot(path='/tmp/live_strip.png') if os.environ.get('SHOT') else None
+    pg.evaluate("lvStart({beatT0:0,spb:.5,bpb:4,nBeats:32,mode:'countin',lat:0,t0:0},44100); lvDraw(3); 0")
+    check('count-in only: live timing explains it is off','Count-in only' in pg.inner_text('#clLive'))
     pg.evaluate("lvStart({beatT0:0,spb:.5,bpb:4,nBeats:32,mode:'free',lat:0,t0:0},44100); lvDraw(3); 0")
     check('no click: live timing explains it is off','live timing is off' in pg.inner_text('#clLive'))
     pg.evaluate("lvStop()")
