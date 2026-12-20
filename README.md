@@ -37,11 +37,11 @@ It is made for **intermediate players**, people who can already play but still f
 
 <br>
 
-## 🎬 See it in 24 seconds
+## 🎬 See it in 27 seconds
 
 <div align="center">
 <a href="https://tanmayhc7.github.io/fretRoad/docs/brag.mp4">
-<img src="docs/brag.gif" alt="A 24-second walkthrough of fretRoad: lesson, puzzle, quiz and drills" width="860">
+<img src="docs/brag.gif" alt="A 27-second walkthrough of fretRoad: lesson, puzzle, quiz, drills and the AI coach" width="860">
 </a>
 <br>
 <sub>Click for the full-quality video.</sub>
