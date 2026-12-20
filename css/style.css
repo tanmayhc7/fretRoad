@@ -161,6 +161,7 @@ button{font:inherit;color:inherit}
 .ctl select{background:rgba(238,234,248,.07);color:var(--moon);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font:inherit;min-width:9ch}
 .ctl select option{background:#111945;color:var(--moon)}
 .chk{display:flex!important;align-items:center;gap:8px;padding-bottom:9px;color:var(--moon)!important;font-size:1rem!important}
+.chk[hidden]{display:none!important}
 .chk input{accent-color:var(--brass);width:18px;height:18px}
 
 /* dialogue overlay */

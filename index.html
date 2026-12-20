@@ -9,9 +9,9 @@
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/bricolage-grotesque-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/albert-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/style.css?v=20261220e">
-<link rel="stylesheet" href="css/songs.css?v=20261220f">
-<link rel="stylesheet" href="css/redesign.css?v=20261220e">
+<link rel="stylesheet" href="css/style.css?v=20261220h">
+<link rel="stylesheet" href="css/songs.css?v=20261220h">
+<link rel="stylesheet" href="css/redesign.css?v=20261220h">
 </head>
 <!-- fretRoad. Copyright (C) 2026 Tanmay Chandavarkar. Free software under the GNU AGPL-3.0; source: https://github.com/tanmayhc7/FretRoad -->
 <body><a class="skip" href="#stoplist">Skip to the stops</a><div id="skybg"><canvas id="sky"></canvas></div>
@@ -257,22 +257,25 @@
   <section id="v-sand" hidden>
     <div class="lv-head"><button class="btn" id="back2">Back to the map</button></div>
     <h1 style="margin-bottom:8px">The Open Road</h1>
-    <p style="color:var(--haze);margin-bottom:18px;max-width:60ch">Pick a key and a scale, or switch to chord shapes, then click anywhere on the neck to hear it. Or pick Chord finder, choose notes on the neck, and see what chord they make.</p>
+    <p style="color:var(--haze);margin-bottom:18px;max-width:60ch">Pick a key and a scale, or switch to chord shapes, then click anywhere on the neck to hear it. Or pick Chord finder, choose notes on the neck, and see what chord they make. Chords in a key steps through every chord that belongs to a key, one at a time.</p>
     <div class="ctl">
       <label id="sKeyLbl">Key<select id="sKey"></select></label>
-      <label>Show<select id="sMode"><option value="scale">A scale</option><option value="chord">A chord shape</option><option value="find">Chord finder: pick the notes</option></select></label>
-      <label class="forScale">Scale<select id="sScale"></select></label>
+      <label>Show<select id="sMode"><option value="scale">A scale</option><option value="chord">A chord shape</option><option value="find">Chord finder: pick the notes</option><option value="keys">Chords in a key</option></select></label>
+      <label class="forScale forKey">Scale<select id="sScale"></select></label>
+      <label class="forKey" hidden>View<select id="sKView"><option value="neck">Across the neck</option><option value="shape">One chord shape</option></select></label>
       <label class="forChord" hidden>Chord type<select id="sChordQ"></select></label>
-      <label class="forChord" hidden>Shape<select id="sShape"></select></label>
-      <label class="forChord" hidden>Easier version<select id="sEasy"></select></label>
-      <button class="btn forChord" id="sStrum" hidden>Strum it</button>
+      <label class="forChord forKey" id="sShapeLbl" hidden>Shape<select id="sShape"></select></label>
+      <label class="forChord forKey" id="sEasyLbl" hidden>Easier version<select id="sEasy"></select></label>
+      <button class="btn forChord forKey" id="sStrum" hidden>Strum it</button>
       <button class="btn forFind" id="sFindStrum" hidden>Play the chord</button><button class="btn forFind" id="sFindClear" hidden>Clear</button>
       <label class="chk"><input type="checkbox" class="lefty-toggle" id="sLefty"> Left-handed</label>
-      <label class="forScale">Label notes as<select id="sShow"><option value="notes">Note names</option><option value="ints">Intervals</option></select></label>
+      <label class="forScale forKey">Label notes as<select id="sShow"><option value="notes">Note names</option><option value="ints">Intervals</option></select></label>
       <label class="chk forScale"><input type="checkbox" id="sTri" checked> Mark the chord tones</label>
     </div>
+    <div class="kc-row forKey" hidden><button class="btn" id="sKPrev" aria-label="Previous chord">‹</button><div class="kc-chords" id="sKeyChords" role="group" aria-label="Chords in this key"></div><button class="btn" id="sKNext" aria-label="Next chord">›</button><button class="btn" id="sKPlay">Play through</button></div>
     <div class="easy-note" id="sEasyNote" aria-live="polite"></div>
     <div class="board-wrap" id="boardS"></div>
+    <div class="finder-out kc-out" id="sKeyOut" hidden aria-live="polite"></div>
     <div class="finder-out" id="sFindOut" hidden></div>
   </section>
 </div>
@@ -321,75 +324,76 @@
 </div>
 <div id="toastHost" aria-live="polite"></div>
 
-<script src="js/core.js?v=20261220e"></script>
-<script src="js/prefs.js?v=20261220e"></script>
-<script src="js/audio.js?v=20261220e"></script>
-<script src="js/fretboard.js?v=20261220e"></script>
-<script src="js/story-core.js?v=20261220e"></script>
-<script src="js/world/world-core.js?v=20261220e"></script>
-<script src="js/world/dawn.js?v=20261220e"></script>
-<script src="js/world/detail.js?v=20261220e"></script>
-<script src="js/world/atmos.js?v=20261220e"></script>
-<script src="js/world/delhi.js?v=20261220e"></script>
-<script src="js/world/valley.js?v=20261220e"></script>
-<script src="js/stories/jordan.js?v=20261220e"></script>
-<script src="js/stories/heer.js?v=20261220e"></script>
-<script src="js/levels-ch1.js?v=20261220e"></script>
-<script src="js/level-tools.js?v=20261220e"></script>
-<script src="js/levels-ch2.js?v=20261220e"></script>
-<script src="js/levels-ch3.js?v=20261220e"></script>
-<script src="js/levels-ch4.js?v=20261220e"></script>
-<script src="js/levels-basics.js?v=20261220e"></script>
-<script src="js/chapters.js?v=20261220e"></script>
-<script src="js/quiz-bank.js?v=20261220e"></script>
-<script src="js/quiz-bank-2.js?v=20261220e"></script>
-<script src="js/quiz-ui.js?v=20261220e"></script>
-<script src="js/views.js?v=20261220f"></script>
-<script src="js/theory.js?v=20261220e"></script>
-<script src="js/quiz-basics.js?v=20261220e"></script>
-<script src="js/drills.js?v=20261220e"></script>
-<script src="js/drills-more.js?v=20261220e"></script>
-<script src="js/drills-extra.js?v=20261220e"></script>
-<script src="js/drills-noguitar.js?v=20261220e"></script>
-<script src="js/drills-paths.js?v=20261220e"></script>
-<script src="js/drills-pick.js?v=20261220e"></script>
-<script src="js/elec-tone.js?v=20261220e"></script>
-<script src="js/rhythm.js?v=20261220e"></script>
-<script src="js/metronome.js?v=20261220e"></script>
-<script src="js/fret-anim.js?v=20261220e"></script>
-<script src="js/pick-anim.js?v=20261220e"></script>
-<script src="js/mic.js?v=20261220e"></script>
-<script src="js/songs/chords.js?v=20261220e"></script>
-<script src="js/songs/easy-chords.js?v=20261220f"></script>
-<script src="js/songs/chart.js?v=20261220e"></script>
-<script src="js/songs/ocr.js?v=20261220e"></script>
-<script src="js/songs/diagram.js?v=20261220e"></script>
-<script src="js/songs/backing.js?v=20261220e"></script>
-<script src="js/songs/listen.js?v=20261220e"></script>
-<script src="js/songs/songs-ui.js?v=20261220e"></script>
-<script src="js/songs/jam-ui.js?v=20261220e"></script>
-<script src="js/songs/analysis.js?v=20261220e"></script>
-<script src="js/songs/recording.js?v=20261220e"></script>
-<script src="js/ai/ai.js?v=20261220e"></script>
-<script src="js/ai/riff.js?v=20261220e"></script>
-<script src="js/finder.js?v=20261220e"></script>
-<script src="js/songs/tunings.js?v=20261220e"></script>
-<script src="js/ai/ai-ui.js?v=20261220e"></script>
-<script src="js/coach/take.js?v=20261220e"></script>
-<script src="js/coach/rec.js?v=20261220e"></script>
-<script src="js/coach/coach-prompt.js?v=20261220e"></script>
-<script src="js/coach/coach-ui.js?v=20261220e"></script>
-<script src="js/coach/coach-extras.js?v=20261220e"></script>
-<script src="js/play.js?v=20261220e"></script>
-<script src="js/finger-ex.js?v=20261220e"></script>
-<script src="js/profiles.js?v=20261220e"></script>
-<script src="js/warmup.js?v=20261220e"></script>
-<script src="js/tour.js?v=20261220e"></script>
-<script src="js/tester.js?v=20261220e"></script>
-<script src="js/feedback.js?v=20261220e"></script>
-<script src="js/backup.js?v=20261220e"></script>
-<script src="js/cast.js?v=20261220e"></script>
-<script src="js/landing.js?v=20261220e"></script>
-<script src="js/main.js?v=20261220e"></script>
+<script src="js/core.js?v=20261220h"></script>
+<script src="js/prefs.js?v=20261220h"></script>
+<script src="js/audio.js?v=20261220h"></script>
+<script src="js/fretboard.js?v=20261220h"></script>
+<script src="js/story-core.js?v=20261220h"></script>
+<script src="js/world/world-core.js?v=20261220h"></script>
+<script src="js/world/dawn.js?v=20261220h"></script>
+<script src="js/world/detail.js?v=20261220h"></script>
+<script src="js/world/atmos.js?v=20261220h"></script>
+<script src="js/world/delhi.js?v=20261220h"></script>
+<script src="js/world/valley.js?v=20261220h"></script>
+<script src="js/stories/jordan.js?v=20261220h"></script>
+<script src="js/stories/heer.js?v=20261220h"></script>
+<script src="js/levels-ch1.js?v=20261220h"></script>
+<script src="js/level-tools.js?v=20261220h"></script>
+<script src="js/levels-ch2.js?v=20261220h"></script>
+<script src="js/levels-ch3.js?v=20261220h"></script>
+<script src="js/levels-ch4.js?v=20261220h"></script>
+<script src="js/levels-basics.js?v=20261220h"></script>
+<script src="js/chapters.js?v=20261220h"></script>
+<script src="js/quiz-bank.js?v=20261220h"></script>
+<script src="js/quiz-bank-2.js?v=20261220h"></script>
+<script src="js/quiz-ui.js?v=20261220h"></script>
+<script src="js/views.js?v=20261220h"></script>
+<script src="js/theory.js?v=20261220h"></script>
+<script src="js/quiz-basics.js?v=20261220h"></script>
+<script src="js/drills.js?v=20261220h"></script>
+<script src="js/drills-more.js?v=20261220h"></script>
+<script src="js/drills-extra.js?v=20261220h"></script>
+<script src="js/drills-noguitar.js?v=20261220h"></script>
+<script src="js/drills-paths.js?v=20261220h"></script>
+<script src="js/drills-pick.js?v=20261220h"></script>
+<script src="js/elec-tone.js?v=20261220h"></script>
+<script src="js/rhythm.js?v=20261220h"></script>
+<script src="js/metronome.js?v=20261220h"></script>
+<script src="js/fret-anim.js?v=20261220h"></script>
+<script src="js/pick-anim.js?v=20261220h"></script>
+<script src="js/mic.js?v=20261220h"></script>
+<script src="js/songs/chords.js?v=20261220h"></script>
+<script src="js/songs/easy-chords.js?v=20261220h"></script>
+<script src="js/songs/chart.js?v=20261220h"></script>
+<script src="js/songs/ocr.js?v=20261220h"></script>
+<script src="js/songs/diagram.js?v=20261220h"></script>
+<script src="js/songs/backing.js?v=20261220h"></script>
+<script src="js/songs/listen.js?v=20261220h"></script>
+<script src="js/songs/songs-ui.js?v=20261220h"></script>
+<script src="js/songs/jam-ui.js?v=20261220h"></script>
+<script src="js/songs/analysis.js?v=20261220h"></script>
+<script src="js/songs/recording.js?v=20261220h"></script>
+<script src="js/ai/ai.js?v=20261220h"></script>
+<script src="js/ai/riff.js?v=20261220h"></script>
+<script src="js/key-chords.js?v=20261220h"></script>
+<script src="js/finder.js?v=20261220h"></script>
+<script src="js/songs/tunings.js?v=20261220h"></script>
+<script src="js/ai/ai-ui.js?v=20261220h"></script>
+<script src="js/coach/take.js?v=20261220h"></script>
+<script src="js/coach/rec.js?v=20261220h"></script>
+<script src="js/coach/coach-prompt.js?v=20261220h"></script>
+<script src="js/coach/coach-ui.js?v=20261220h"></script>
+<script src="js/coach/coach-extras.js?v=20261220h"></script>
+<script src="js/play.js?v=20261220h"></script>
+<script src="js/finger-ex.js?v=20261220h"></script>
+<script src="js/profiles.js?v=20261220h"></script>
+<script src="js/warmup.js?v=20261220h"></script>
+<script src="js/tour.js?v=20261220h"></script>
+<script src="js/tester.js?v=20261220h"></script>
+<script src="js/feedback.js?v=20261220h"></script>
+<script src="js/backup.js?v=20261220h"></script>
+<script src="js/cast.js?v=20261220h"></script>
+<script src="js/landing.js?v=20261220h"></script>
+<script src="js/main.js?v=20261220h"></script>
 </body>
 </html>
