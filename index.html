@@ -10,7 +10,7 @@
 <link rel="preload" href="fonts/bricolage-grotesque-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/albert-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/style.css?v=20261220e">
-<link rel="stylesheet" href="css/songs.css?v=20261220e">
+<link rel="stylesheet" href="css/songs.css?v=20261220f">
 <link rel="stylesheet" href="css/redesign.css?v=20261220e">
 </head>
 <!-- fretRoad. Copyright (C) 2026 Tanmay Chandavarkar. Free software under the GNU AGPL-3.0; source: https://github.com/tanmayhc7/FretRoad -->
@@ -264,12 +264,14 @@
       <label class="forScale">Scale<select id="sScale"></select></label>
       <label class="forChord" hidden>Chord type<select id="sChordQ"></select></label>
       <label class="forChord" hidden>Shape<select id="sShape"></select></label>
+      <label class="forChord" hidden>Easier version<select id="sEasy"></select></label>
       <button class="btn forChord" id="sStrum" hidden>Strum it</button>
       <button class="btn forFind" id="sFindStrum" hidden>Play the chord</button><button class="btn forFind" id="sFindClear" hidden>Clear</button>
       <label class="chk"><input type="checkbox" class="lefty-toggle" id="sLefty"> Left-handed</label>
       <label class="forScale">Label notes as<select id="sShow"><option value="notes">Note names</option><option value="ints">Intervals</option></select></label>
       <label class="chk forScale"><input type="checkbox" id="sTri" checked> Mark the chord tones</label>
     </div>
+    <div class="easy-note" id="sEasyNote" aria-live="polite"></div>
     <div class="board-wrap" id="boardS"></div>
     <div class="finder-out" id="sFindOut" hidden></div>
   </section>
@@ -342,7 +344,7 @@
 <script src="js/quiz-bank.js?v=20261220e"></script>
 <script src="js/quiz-bank-2.js?v=20261220e"></script>
 <script src="js/quiz-ui.js?v=20261220e"></script>
-<script src="js/views.js?v=20261220e"></script>
+<script src="js/views.js?v=20261220f"></script>
 <script src="js/theory.js?v=20261220e"></script>
 <script src="js/quiz-basics.js?v=20261220e"></script>
 <script src="js/drills.js?v=20261220e"></script>
@@ -358,6 +360,7 @@
 <script src="js/pick-anim.js?v=20261220e"></script>
 <script src="js/mic.js?v=20261220e"></script>
 <script src="js/songs/chords.js?v=20261220e"></script>
+<script src="js/songs/easy-chords.js?v=20261220f"></script>
 <script src="js/songs/chart.js?v=20261220e"></script>
 <script src="js/songs/ocr.js?v=20261220e"></script>
 <script src="js/songs/diagram.js?v=20261220e"></script>
