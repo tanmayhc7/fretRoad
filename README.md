@@ -123,6 +123,23 @@ A valley, a lake and a bold, teasing guide who laughs at your careful playing. D
 
 <br>
 
+## 🎓 An AI coach that hears your timing
+
+<div align="center">
+<img src="docs/screens/coach.jpg" alt="The AI coach screen: the coach's feedback with answer buttons on the left, and a recorded take on the right with timing tiles and a dot for every strum against the beat" width="900">
+</div>
+
+Plug in your own model (Anthropic, any OpenAI-compatible service, or one running on your computer) and fretRoad gets a **guitar coach** you can talk to about anything: a plan for someone who has never held a guitar, how to start soloing, a song you want to learn.
+
+- **Record a take** of up to two minutes against the click. fretRoad finds every strum and measures it against the beat, in your browser, down to a few milliseconds: rushing, dragging, drifting, late chord changes, missed beats. Even the ones you can't hear yet.
+- **A tempo ladder** starts fast songs at 60 bpm and moves up after each clean take.
+- **It remembers you.** The coach keeps short notes on your level, goals and what keeps going wrong, on your device, so it never asks twice. You can read and delete them.
+- **Tap to answer.** Most questions come with answer buttons, so you rarely have to type.
+
+Only text goes to the model (the chat and timing numbers), never your audio. A practice session costs about 15 cents with Claude Sonnet, and nothing with a local model. Setup and costs: [docs/BRING_YOUR_OWN_MODEL.md](docs/BRING_YOUR_OWN_MODEL.md). The timing report works without any model.
+
+<br>
+
 ## ✨ Everything it can do
 
 <table>
@@ -184,7 +201,7 @@ Add several players on the same device. Everyone gets their own profile and thei
 </tr>
 </table>
 
-Plus **left-handed mode**, a light theme, a daily reminder, backup and restore of your progress to a file, a first-visit tour, and an optional **riff helper** that can plug into your own AI model ([how](docs/BRING_YOUR_OWN_MODEL.md)).
+Plus **left-handed mode**, a light theme, a daily reminder, backup and restore of your progress to a file, a first-visit tour, and a **riff helper** that reads a short riff from a recording and suggests a tab, with your own AI model to explain it ([how](docs/BRING_YOUR_OWN_MODEL.md)).
 
 <br>
 
@@ -252,7 +269,7 @@ fretRoad is a free, non-commercial labour of love, kept by one person. If it hel
 
 <br>
 
-fretRoad is plain HTML, CSS and JavaScript, built on SVG and the Web Audio API. **No framework, no build step, no dependencies**, and the only network request is for two web fonts. Scripts are classic `<script>` tags in `index.html`, so load order matters.
+fretRoad is plain HTML, CSS and JavaScript, built on SVG and the Web Audio API. **No framework, no build step, no dependencies**, and the only network request is for two web fonts (plus your own AI model, if you plug one in). Scripts are classic `<script>` tags in `index.html`, so load order matters.
 
 **Run it locally**
 
@@ -276,7 +293,10 @@ js/songs/             chart parsing, OCR import, chord diagrams, backing band,
                       chord listening, recording and analysis, tunings
 js/stories/           one file per storyline (jordan, heer)
 js/world/             the animated backdrops
-js/ai/                the bring-your-own-model riff helper
+js/ai/                the bring-your-own-model plug and the riff helper
+js/coach/             the AI coach: timing analysis (take.js), recording and
+                      calibration (rec.js), its instructions (coach-prompt.js),
+                      the screen, memory and answer buttons (coach-ui.js)
 cast/                 the Chromecast TV receiver
 docs/  tools/  tests/
 ```
