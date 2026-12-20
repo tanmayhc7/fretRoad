@@ -20,7 +20,7 @@ function jamBuild(){
    '<label>Capo <select id="jCapo"></select></label>'+
    '<label>Key <span class="tr"><button class="btn" id="jTrM" aria-label="Down a semitone">&minus;</button><b id="jTrV">0</b><button class="btn" id="jTrP" aria-label="Up a semitone">+</button></span></label>'+
    '<label class="chk"><input type="checkbox" id="jCount" checked> Count in</label>'+'<label class="chk"><input type="checkbox" class="lefty-toggle"> Left-handed</label>'+'<label class="chk">Tuning <select class="tuning-select" aria-label="Tuning"><option value="std">Standard</option><option value="dadgad">DADGAD</option></select></label>'+
-   '<button class="btn" id="jMic">Listen to me</button>'+
+   '<button class="btn" id="jMic">Listen to me</button><button class="btn" id="jCoach">Coach me on this song</button>'+
   '</div>'+
   '<div class="chartwrap" id="jChart"></div>'+
   '<div class="gcard stats"><h3>Your chord changes</h3><p class="jsub">Time from the beat to a clean strum, averaged. Slow ones are your homework.</p><div id="jStats"></div></div>';
@@ -37,6 +37,7 @@ function jamBuild(){
   $('#jCount').addEventListener('change',function(){J.count=this.checked});
   syncLefty(); if(typeof syncTuning==="function") syncTuning();
   $('#jMic').addEventListener('click',function(){jamListen(!J.listening)});
+  $('#jCoach').addEventListener('click',function(){ var id=/^#jam-(.+)$/.exec(location.hash); if(id) location.hash='coach-'+id[1]; });
 }
 function jamSetSong(title,seqArr,chart,opts){
   opts=opts||{}; J.title=title; J.chart=chart; J.orig=seqArr.slice(); J.tr=0; J.capo=opts.capo||0; J.bpm=opts.bpm||80; J.bpc=opts.bpc||4; J.bpb=opts.bpb||4; J.solo=opts.solo||''; J.drill=null; J.idx=0; J.log=[];

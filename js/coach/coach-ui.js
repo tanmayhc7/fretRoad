@@ -1,0 +1,270 @@
+/* Coach, part 3: the AI coach screen (#coach). A session holds a chat with the person's own model, a practice setup (song, meter,
+   chords, tempo ladder) and recorded takes. "New session" (and starting one from Songs or a song) wipes all three. The timing
+   report is worked out on this device; the model only ever sees text. */
+var CO={built:false,plan:null,msgs:[],takes:[],busy:false,rec:null,cal:false,starting:false,raf:0,live:null,lastWav:null,sid:0};
+var CO_START=[
+  ['Make me a practice plan','I want a practice plan. Ask me what you need to know first.'],
+  ['I have never played','I have never held a guitar before. Where do I start?'],
+  ['I want to start soloing','I want to start soloing. Give me a plan.'],
+  ['Set up a song for me','I want to practise a song with you. Ask me which one, then set it up.'],
+  ['Help my timing','My timing is not steady. How do we fix it?']
+];
+function coachDefaultPlan(){ return ctPlan({title:'',chords:'G C D G',timeSig:'4/4',beatsPerChord:4,bpm:90,guide:'click',takeSeconds:60}); }
+function coachNew(seed){
+  if(CO.rec) coachStopTake(true); CO.sid++; CO.msgs=[]; CO.takes=[]; CO.busy=false; CO.lastWav&&URL.revokeObjectURL(CO.lastWav); CO.lastWav=null;
+  CO.plan=seed?ctPlan(seed,coachDefaultPlan()):coachDefaultPlan();
+  if(CO.built){ $('#coMsgs').innerHTML=''; $('#coRes').hidden=true; $('#coTakes').innerHTML=''; coachFormFromPlan(); coachWelcome(); }
+}
+/* start a fresh session from one of the person's songs or a jam track (id as in #jam-...) */
+function coachSeedFromSong(id){
+  var m=/^j:([a-z0-9-]+):(\d+)$/.exec(id||'');
+  if(m&&typeof JAMS!=='undefined'){ var j=JAMS.filter(function(x){return x.id===m[1]})[0]; if(j){ var key=+m[2]; return {title:j.name+' in '+KEYN(key),chords:jamSeq(j,key),beatsPerChord:j.bpc,bpm:j.bpm}; } }
+  if(typeof songsList!=='function') return null;
+  var s=songsList().filter(function(x){return x.id===id})[0]; if(!s) return null; var ch=parseChart(s.text,s.title),an=s.an||{};
+  var bpb=an.bpb||4; return {title:s.title,chords:ch.seq,beatsPerChord:an.bpc||bpb,timeSig:bpb===3?'3/4':'4/4',capo:an.capo!==undefined?an.capo:(ch.capo||0),bpm:an.bpm||90};
+}
+function coachLeave(){ if(CO.rec) coachStopTake(true); else if(CR.on&&!CO.cal) crAbort(); }
+function showCoach(seedId){
+  showView('coach'); coachBuild();
+  if(seedId!==undefined){ coachNew(coachSeedFromSong(seedId)); if(history.replaceState) history.replaceState(null,'','#coach'); }
+  else if(!CO.plan) coachNew();
+  coachRefreshAI();
+}
+function coachBuild(){
+  if(CO.built) return; CO.built=true; if(!CO.plan) CO.plan=coachDefaultPlan();
+  $('#coachRoot').innerHTML=
+  '<div class="lv-head"><button class="btn" id="coBack">Back</button></div>'+
+  '<div class="jam-head co-head"><div><h1>AI coach <span class="beta">beta</span></h1><p class="jsub">Talk to your coach about anything guitar, from your very first chord to soloing. Record a take and it tells you, beat by beat, where you are off the click, even by a few milliseconds.</p></div>'+
+   '<div class="row"><button class="btn" id="coNew">New session</button><button class="btn quiet" id="coSet">AI settings</button></div></div>'+
+  '<div class="co-grid">'+
+   '<div class="gcard co-chat"><span class="lab">Coach</span><div class="co-msgs" id="coMsgs" aria-live="polite"></div><div class="chips co-starts" id="coStarts"></div>'+
+    '<p class="jsub" id="coNoAI" hidden>To chat, plug in your own model under <button class="btn quiet" id="coSet2">AI settings</button>. The timing report on the right works without one.</p>'+
+    '<div class="co-in"><textarea id="coIn" rows="2" placeholder="Ask your coach anything about guitar..." aria-label="Message to the coach"></textarea><button class="btn primary" id="coSend">Send</button></div></div>'+
+   '<div class="co-side">'+
+    '<div class="gcard"><span class="lab">Practice setup</span>'+
+     '<div class="co-form">'+
+      '<label class="fld co-wide">Song <select id="coSong"></select></label>'+
+      '<label class="fld co-wide">Title <input type="text" id="coTitle" placeholder="What you are practising"></label>'+
+      '<label class="fld co-wide">Chords <input type="text" id="coChords" spellcheck="false" placeholder="G D Em C  (G:8 = eight beats)"></label>'+
+      '<label class="fld">Time <select id="coSig"><option>4/4</option><option>3/4</option><option>2/4</option><option>6/8</option><option>12/8</option></select></label>'+
+      '<label class="fld">Beats per chord <input type="number" id="coBpc" min="1" max="32"></label>'+
+      '<label class="fld">Capo <input type="number" id="coCapo" min="0" max="11"></label>'+
+      '<label class="fld">Song tempo <input type="number" id="coTarget" min="30" max="260"></label>'+
+      '<label class="fld">Ladder starts at <input type="number" id="coStart" min="30" max="260"></label>'+
+      '<label class="fld">Step <input type="number" id="coStep" min="1" max="30"></label>'+
+      '<label class="fld">Take length <select id="coSecs"><option value="30">30 s</option><option value="60">1 min</option><option value="90">1.5 min</option><option value="120">2 min</option></select></label>'+
+      '<label class="fld">Guide <select id="coGuide"><option value="click">Click all the way</option><option value="countin">Count-in only</option><option value="free">No click</option></select></label>'+
+      '<label class="fld">Click volume <input type="range" id="coVol" min="0" max="1" step=".05" value=".7"></label>'+
+     '</div>'+
+     '<div class="co-ladder"><span class="lab">Tempo ladder</span><div class="co-rungs" id="coRungs"></div>'+
+      '<div class="row co-tempo"><button class="btn" id="coSlower" aria-label="Slower">&minus;</button><b id="coBpm"></b><button class="btn" id="coFaster" aria-label="Faster">+</button><span class="jsub" id="coLadMsg"></span></div></div>'+
+     '<div class="row"><button class="btn primary big" id="coRec">Record a take</button><button class="btn" id="coCal">Calibrate</button></div>'+
+     '<p class="jsub" id="coCalMsg"></p>'+
+     '<div class="co-live" id="coLive" hidden><div class="co-livehead"><b id="coCount"></b><span id="coLeft"></span></div><div class="co-now"><div class="bigname" id="coNow"></div><div class="co-next">next <b id="coNext"></b></div></div><div class="beats" id="coBeats" aria-hidden="true"></div><div class="co-prog"><i id="coProg"></i></div></div>'+
+    '</div>'+
+    '<div class="gcard co-res" id="coRes" hidden><span class="lab" id="coResLab">Take</span><div class="co-tiles" id="coTiles"></div><canvas id="coTl" height="180" aria-label="Timing of each strum against the beat"></canvas><p class="jsub co-key">Each dot is a strum: above the line is late, below is early. Green is within 15 ms, yellow within 30 ms, pink further off. Grey crosses landed between the counts; red ticks along the bottom are beats with no strum.</p><ul class="co-find" id="coFind"></ul><p class="co-lad" id="coLadNext"></p><div class="row"><audio id="coAudio" controls hidden></audio><button class="btn" id="coAsk" hidden>Ask the coach about this take</button></div></div>'+
+    '<div class="co-takes" id="coTakes"></div>'+
+   '</div>'+
+  '</div>';
+  $('#coBack').addEventListener('click',function(){ if(history.length>1) history.back(); else location.hash='songs'; });
+  $('#coNew').addEventListener('click',function(){ coachNew(); coachRefreshAI(); });
+  $('#coSet').addEventListener('click',function(){ aiOpenDialog(); }); $('#coSet2').addEventListener('click',function(){ aiOpenDialog(); });
+  $('#coSend').addEventListener('click',function(){ coachSend(); });
+  $('#coIn').addEventListener('keydown',function(e){ if(e.key==='Enter'&&!e.shiftKey){ e.preventDefault(); coachSend(); } });
+  CO_START.forEach(function(s){ mkBtn($('#coStarts'),s[0],'',function(){ coachSend(s[1]); }); });
+  ['coTitle','coChords','coSig','coBpc','coCapo','coTarget','coStart','coStep','coSecs','coGuide'].forEach(function(id){ $('#'+id).addEventListener('change',coachPlanFromForm); });
+  $('#coSong').addEventListener('change',function(){ var v=this.value; if(!v) return; var seed=coachSeedFromSong(v); if(seed){ CO.plan=ctPlan(seed,CO.plan); coachFormFromPlan(); } this.value=''; });
+  $('#coSlower').addEventListener('click',function(){ coachSetBpm(CO.plan.bpm-CO.plan.step); });
+  $('#coFaster').addEventListener('click',function(){ coachSetBpm(CO.plan.bpm+CO.plan.step); });
+  $('#coRec').addEventListener('click',function(){ if(CO.rec) coachStopTake(false); else coachRecord(); });
+  $('#coCal').addEventListener('click',coachCalibrate);
+  $('#coAsk').addEventListener('click',function(){ var t=CO.takes[CO.takes.length-1]; if(t) coachSendTake(t); });
+  coachFormFromPlan(); coachWelcome(); coachCalStatus();
+}
+function coachWelcome(){ if(CO.msgs.length) return; coachBubble('assistant','Hi, I am your guitar coach. Tell me where you are with the guitar and what you want to play, or pick one of the buttons below. When you want to work on a song, set it up on the right (or ask me to) and record a take: I will go through your timing with you.',true); }
+function coachRefreshAI(){ if(!CO.built) return; var ok=aiConfigured(); $('#coNoAI').hidden=ok; $('#coSend').disabled=CO.busy; }
+/* ---------- setup form and tempo ladder ---------- */
+function coachFormFromPlan(){
+  var p=CO.plan,sel=$('#coSong'); sel.innerHTML='';
+  var o0=document.createElement('option'); o0.value=''; o0.textContent='Load one of your songs or a jam track...'; sel.appendChild(o0);
+  (typeof songsList==='function'?songsList():[]).forEach(function(s){ var o=document.createElement('option'); o.value=s.id; o.textContent=s.title; sel.appendChild(o); });
+  if(typeof JAMS!=='undefined') JAMS.forEach(function(j){ var o=document.createElement('option'); o.value='j:'+j.id+':'+j.key; o.textContent='Jam: '+j.name+' in '+KEYN(j.key); sel.appendChild(o); });
+  $('#coTitle').value=p.title; $('#coChords').value=ctChordsText(p.chords,p.bpc); $('#coSig').value=p.timeSig; $('#coBpc').value=p.bpc; $('#coCapo').value=p.capo;
+  $('#coTarget').value=p.target; $('#coStart').value=p.start; $('#coStep').value=p.step; var ss=$('#coSecs'); if(!ss.querySelector('option[value="'+p.secs+'"]')){ var so=document.createElement('option'); so.value=String(p.secs); so.textContent=p.secs+' s'; ss.appendChild(so); } ss.value=String(p.secs); $('#coGuide').value=p.guide;
+  coachDrawLadder();
+}
+function coachPlanFromForm(){
+  var p=CO.plan,o={title:$('#coTitle').value,chords:$('#coChords').value,timeSig:$('#coSig').value,beatsPerChord:+$('#coBpc').value,capo:+$('#coCapo').value,takeSeconds:+$('#coSecs').value,guide:$('#coGuide').value};
+  if(+$('#coTarget').value!==p.target) o.target=+$('#coTarget').value; else { if(+$('#coStart').value!==p.start) o.start=+$('#coStart').value; if(+$('#coStep').value!==p.step) o.step=+$('#coStep').value; }
+  CO.plan=ctPlan(o,p); coachFormFromPlan();
+}
+function coachSetBpm(b){ var p=CO.plan; p.bpm=Math.max(30,Math.min(p.target,Math.round(b))); coachDrawLadder(); }
+function coachRungs(p){ var r=[],b=p.start; while(b<p.target){ r.push(b); b+=p.step; } r.push(p.target); return r; }
+function coachDrawLadder(){
+  var p=CO.plan,host=$('#coRungs'); host.innerHTML=''; var best=0; CO.takes.forEach(function(t){ if(t.clean&&t.bpm>best) best=t.bpm; });
+  coachRungs(p).forEach(function(b){ var i=document.createElement('button'); i.type='button'; i.className='co-rung'+(b===p.bpm?' cur':'')+(best&&b<=best?' done':''); i.textContent=b; i.title='Practise at '+b+' bpm'; i.addEventListener('click',function(){ coachSetBpm(b); }); host.appendChild(i); });
+  $('#coBpm').textContent=p.bpm+' bpm'; $('#coLadMsg').textContent=p.bpm>=p.target?'At the song tempo.':(p.target-p.bpm)+' bpm to go to the song tempo.';
+}
+/* ---------- chat ---------- */
+function coachLinks(){
+  var L=[{id:'songs',name:'Songs (import a chart, play along with a backing band)'},{id:'warmup',name:'Daily warm-up'},{id:'sandbox',name:'Chord finder and sandbox'},{id:'map',name:'The road (story lessons)'}];
+  if(typeof PRACTICE!=='undefined') PRACTICE.forEach(function(m){ if(/^[a-z]+$/.test(m.id)&&(typeof practiceOpen!=='function'||practiceOpen(m))) L.push({id:'practice-'+m.id,name:m.name,tier:m.tier||''}); });
+  if(typeof JAMS!=='undefined') JAMS.forEach(function(j){ L.push({id:'jam-j:'+j.id+':'+j.key,name:'Jam track: '+j.name+' in '+KEYN(j.key)}); });
+  if(typeof songsList==='function') songsList().forEach(function(s){ L.push({id:'jam-'+s.id,name:'Your song: '+s.title}); });
+  return L;
+}
+function coachSystem(){ return COACH_PROMPT+'\n'+coachContext({plan:CO.plan,takes:CO.takes,calibrated:!!crLat(),links:coachLinks()}); }
+function coachBubble(role,text,local,extra){
+  var d=document.createElement('div'); d.className='co-msg '+(role==='user'?'me':'coach')+(local?' local':'');
+  if(extra&&extra.report){ var det=document.createElement('details'); var sm=document.createElement('summary'); sm.textContent=extra.report; det.appendChild(sm); var pre=document.createElement('pre'); pre.textContent=text; det.appendChild(pre); d.appendChild(det); }
+  else coachRender(d,role==='assistant'?ctStripPlan(text):text);
+  if(role==='assistant'&&!local){ var plan=ctPlanFromText(text); if(plan) coachPlanCard(d,plan); }
+  $('#coMsgs').appendChild(d); $('#coMsgs').scrollTop=$('#coMsgs').scrollHeight; return d;
+}
+/* plain text only (never HTML from the model); [[open:target|Label]] becomes a button to that part of fretRoad */
+/* light markdown, built as DOM nodes (never HTML): **bold**, # headings, - bullets */
+function coachInline(p,str){
+  str.split(/(\*\*[^*\n]+\*\*)/).forEach(function(seg){
+    if(/^\*\*[^*\n]+\*\*$/.test(seg)){ var b=document.createElement('b'); b.textContent=seg.slice(2,-2); p.appendChild(b); }
+    else if(seg) p.appendChild(document.createTextNode(seg));
+  });
+}
+function coachRender(host,text){
+  var ok={}; coachLinks().forEach(function(l){ ok[l.id]=l.name; });
+  /* ```fenced``` blocks (tab, chord boxes) keep their spacing in a monospace box; the rest gets the light markdown */
+  String(text).split(/```[a-z]*[ \t]*\n?([\s\S]*?)```/i).forEach(function(part,pi){
+    if(pi%2){ var pre=document.createElement('pre'); pre.className='co-code'; pre.textContent=part.replace(/\n+$/,''); host.appendChild(pre); return; }
+    part.replace(/^\n+|\n+$/g,'').replace(/^#{1,6}\s+(.+)$/gm,'**$1**').replace(/^(\s*)[-*]\s+/gm,'$1• ').split(/\n{2,}/).forEach(function(par){ if(!par.trim()) return;
+    var p=document.createElement('p'),re=/\[\[open:([^\]|]+)(?:\|([^\]]*))?\]\]/g,last=0,m;
+    while((m=re.exec(par))){ coachInline(p,par.slice(last,m.index)); var id=m[1].trim(),lab=(m[2]||ok[id]||id).trim();
+      if(ok[id]){ var b=document.createElement('button'); b.type='button'; b.className='btn co-link'; b.textContent=lab; b.addEventListener('click',function(h){ return function(){ location.hash=h; }; }(id)); p.appendChild(b); }
+      else p.appendChild(document.createTextNode(lab)); last=m.index+m[0].length; }
+    coachInline(p,par.slice(last)); host.appendChild(p);
+  }); });
+}
+function coachPlanCard(host,o){
+  var p=ctPlan(o,CO.plan),c=document.createElement('div'); c.className='co-plan';
+  var t=document.createElement('p'); t.textContent='Suggested setup: '+[p.title,p.timeSig,ctChordsText(p.chords,p.bpc),p.capo?'capo '+p.capo:'','song tempo '+p.target+' bpm','next take at '+p.bpm+' bpm'].filter(Boolean).join(' · '); c.appendChild(t);
+  var b=mkBtn(c,'Use this setup','primary',function(){ CO.plan=ctPlan(o,CO.plan); coachFormFromPlan(); b.textContent='Set up'; b.disabled=true; toast('Practice setup updated.'); });
+  host.appendChild(c);
+}
+function coachHistory(){ var m=CO.msgs.slice(-16); while(m.length&&m[0].role!=='user') m.shift(); return m; }
+function coachSend(text){
+  var inp=$('#coIn'); text=String(text!==undefined?text:inp.value).trim(); if(!text||CO.busy) return;
+  if(!aiConfigured()){ coachBubble('user',text,true); coachBubble('assistant','I need a model to talk. Open AI settings and plug in your own (OpenAI-compatible, Anthropic, or a model on your computer). Your takes are still measured without one.',true); aiOpenDialog(); return; }
+  inp.value=''; CO.msgs.push({role:'user',content:text}); var ub=coachBubble('user',text);
+  /* the model never saw it: take the bubble back out and put the text back in the box to try again */
+  coachAsk(function(){ ub.remove(); if(!inp.value) inp.value=text; });
+}
+function coachAsk(onFail){
+  var sid=CO.sid; CO.busy=true; coachRefreshAI(); var wait=coachBubble('assistant','Thinking...',true); wait.classList.add('wait');
+  aiAsk({task:'coach',system:coachSystem(),messages:coachHistory(),data:{plan:CO.plan,takes:CO.takes.length}}).then(function(t){
+    if(sid!==CO.sid) return; wait.remove(); CO.msgs.push({role:'assistant',content:t}); coachBubble('assistant',t);
+  }).catch(function(e){ if(sid!==CO.sid) return; wait.remove(); CO.msgs.pop(); if(onFail) onFail(); coachBubble('assistant','Your model did not answer: '+((e&&e.message)||'error')+'. Try again in a moment.',true); })
+  .then(function(){ if(sid===CO.sid){ CO.busy=false; coachRefreshAI(); } });
+}
+function coachSendTake(t){
+  if(!aiConfigured()||CO.busy||t.sent) return; t.sent=true; $('#coAsk').hidden=true;
+  CO.msgs.push({role:'user',content:t.summary}); var rb=coachBubble('user',t.summary,false,{report:'Take '+t.n+' report sent to the coach ('+t.bpm+' bpm)'});
+  coachAsk(function(){ t.sent=false; rb.remove(); if(CO.takes[CO.takes.length-1]===t) $('#coAsk').hidden=false; });
+}
+/* ---------- calibration ---------- */
+function coachCalStatus(){ var l=crLat(); $('#coCalMsg').textContent=l?'Audio delay on this device: '+Math.round(l.lat*1000)+' ms (calibrated). Headphones give the cleanest takes.':'Not calibrated yet: press Calibrate once with your speakers on and the guitar quiet, so "ahead or behind the click" is exact. Steadiness is exact either way.'; }
+function coachCalibrate(){
+  if(CO.rec||CO.starting||CO.cal) return; CO.cal=true; var b=$('#coCal'); b.disabled=true; $('#coRec').disabled=true; $('#coCalMsg').textContent='Listening to 8 clicks... keep the guitar quiet.';
+  crCalibrate(function(r){ CO.cal=false; b.disabled=false; $('#coRec').disabled=false; if(r.ok){ coachCalStatus(); toast('Calibrated: '+Math.round(r.lat*1000)+' ms.'); } else $('#coCalMsg').textContent=r.msg; });
+}
+/* ---------- recording a take ---------- */
+function coachRecord(){
+  if(CO.cal||CO.starting) return; coachPlanFromForm(); var p=CO.plan,sid=CO.sid;
+  var btn=$('#coRec'); btn.disabled=true; btn.textContent='Starting the mic...'; CO.starting=true; $('#coCal').disabled=true;
+  crStart(function(ok,msg){
+    CO.starting=false; btn.disabled=false;
+    if(!ok){ btn.textContent='Record a take'; $('#coCal').disabled=false; $('#coCalMsg').textContent=msg; return; }
+    /* left the screen or started a new session while the mic was starting */
+    if(sid!==CO.sid||$('#v-coach').hidden){ crAbort(); btn.textContent='Record a take'; $('#coCal').disabled=false; return; }
+    var spb=60/p.bpm,bpb=p.bpb,count=bpb<3?bpb*2:bpb,nBeats=Math.max(bpb*2,Math.ceil(p.secs/spb/bpb)*bpb),t1=ac.currentTime+.35,vol=+$('#coVol').value;
+    var beatT0=t1+count*spb,end=beatT0+nBeats*spb,i;
+    for(i=0;i<count;i++) crTick(t1+i*spb,i%bpb===0,vol);
+    if(p.guide==='click') for(i=0;i<nBeats;i++) crTick(beatT0+i*spb,i%bpb===0,vol);
+    CO.rec={plan:JSON.parse(JSON.stringify(p)),spb:spb,count:count,nBeats:nBeats,beatT0:beatT0,end:end,t1:t1,sid:CO.sid};
+    btn.textContent='Stop'; btn.classList.remove('primary'); $('#coLive').hidden=false; $('#coRes').hidden=true; $('#coCal').disabled=true;
+    cancelAnimationFrame(CO.raf); CO.raf=requestAnimationFrame(coachLiveTick);
+  });
+}
+function coachLiveTick(){
+  var R=CO.rec; if(!R) return; var now=ac.currentTime,p=R.plan,bpb=p.bpb,k=Math.floor((now-R.beatT0)/R.spb);
+  if(now>=R.end+.6){ coachStopTake(false); return; }
+  CO.raf=requestAnimationFrame(coachLiveTick);
+  var bd=$('#coBeats'); if(bd.children.length!==bpb){ bd.innerHTML=''; for(var b=0;b<bpb;b++) bd.appendChild(document.createElement('i')); }
+  if(now<R.beatT0){ var c=Math.floor((now-R.t1)/R.spb); $('#coCount').textContent=now<R.t1?'Get ready':'Count-in '+(c%bpb+1); $('#coLeft').textContent=''; var c0=ctChordAt(p,0); $('#coNow').textContent=c0?c0.sym:''; $('#coNext').textContent=c0?c0.next:''; coachBeatDots(c%bpb); $('#coProg').style.width='0%'; return; }
+  k=Math.min(k,R.nBeats-1); var ch=ctChordAt(p,k);
+  $('#coCount').textContent='Bar '+(Math.floor(k/bpb)+1)+' of '+Math.ceil(R.nBeats/bpb); $('#coLeft').textContent=Math.max(0,Math.ceil(R.end-now))+' s left';
+  $('#coNow').textContent=ch?ch.sym:''; $('#coNext').textContent=ch?ch.next+(ch.left<=bpb?' in '+ch.left:''):''; coachBeatDots(k%bpb); $('#coProg').style.width=Math.min(100,(now-R.beatT0)/(R.end-R.beatT0)*100)+'%';
+}
+function coachBeatDots(i){ var bd=$('#coBeats'); for(var b=0;b<bd.children.length;b++) bd.children[b].className=b===i?'on cur':(b<i?'on':''); }
+function coachStopTake(abort){
+  var R=CO.rec; if(!R) return; CO.rec=null; cancelAnimationFrame(CO.raf); crSilence();
+  var btn=$('#coRec'); btn.textContent='Record a take'; btn.classList.add('primary'); $('#coLive').hidden=true; $('#coCal').disabled=false;
+  if(abort){ crAbort(); return; }
+  var stoppedAt=ac.currentTime; btn.disabled=true; btn.textContent='Measuring...';
+  crStop(function(r){
+    var played=Math.floor((Math.min(stoppedAt,R.end)-R.beatT0)/R.spb), nB=Math.min(R.nBeats,Math.floor(played/R.plan.bpb)*R.plan.bpb);
+    if(!r||r.t0===null||nB<R.plan.bpb*2){ btn.disabled=false; btn.textContent='Record a take'; toast('That take was too short to measure. Play at least two bars.'); return; }
+    var L=crLat(),lat=L?L.lat:crGuessLat();
+    ctAnalyze({x:r.x,sr:r.sr},{mode:R.plan.guide,spb:R.spb,beatT0:R.beatT0-r.t0,nBeats:nB,lat:lat,calibrated:!!L,plan:R.plan,setBpm:R.plan.bpm}).then(function(S){
+      if(R.sid!==CO.sid) return; coachTakeDone(S,R,r);
+    }).catch(function(e){ toast('Could not measure that take ('+((e&&e.message)||'error')+').'); })
+    .then(function(){ btn.disabled=false; btn.textContent='Record a take'; });
+  });
+}
+function coachTakeDone(S,R,r){
+  var p=R.plan,prev=CO.takes[CO.takes.length-1],next=ctLadderNext(p,S);
+  var t={n:CO.takes.length+1,bpm:p.bpm,mode:S.mode,mean:S.mean,sdLocal:S.sdLocal,drift:S.drift,clean:S.clean,n2:S.n,S:S,plan:p,sent:false};
+  t.summary=ctSummaryText(S,p,t.n,prev,next); CO.takes.push(t);
+  if(CO.plan.target===p.target) coachSetBpm(next.bpm);
+  if(CO.lastWav) URL.revokeObjectURL(CO.lastWav); CO.lastWav=URL.createObjectURL(crWav(r.x,r.sr)); var au=$('#coAudio'); au.src=CO.lastWav; au.hidden=false;
+  coachShowResult(t,next); coachTakeRow(t);
+  if(aiConfigured()) coachSendTake(t); else $('#coAsk').hidden=true;
+}
+function coachTile(host,label,value,cls){ var d=document.createElement('div'); d.className='co-tile'+(cls?' '+cls:''); var b=document.createElement('b'); b.textContent=value; var s=document.createElement('span'); s.textContent=label; d.appendChild(b); d.appendChild(s); host.appendChild(d); }
+function coachShowResult(t,next){
+  var S=t.S,res=$('#coRes'); res.hidden=false; $('#coResLab').textContent='Take '+t.n+' · '+t.bpm+' bpm'+(t.plan.title?' · '+t.plan.title:'');
+  var tiles=$('#coTiles'); tiles.innerHTML=''; var sd=Math.round(S.sdLocal*1000);
+  coachTile(tiles,'steadiness','±'+sd+' ms',sd<20?'good':(sd<30?'ok':'bad'));
+  if(S.mode==='click'){ var m=Math.round(S.mean*1000); coachTile(tiles,m<0?'ahead of the click':'behind the click',Math.abs(m)+' ms'+(S.calibrated?'':' *'),Math.abs(m)<10?'good':(Math.abs(m)<25?'ok':'bad'));
+    var d=Math.round(S.drift*1000); coachTile(tiles,'drift over the take',(d<0?'−':'+')+Math.abs(d)+' ms',Math.abs(d)<15?'good':(Math.abs(d)<40?'ok':'bad')); }
+  else coachTile(tiles,'your tempo',Math.round(S.playedBpm)+' bpm',Math.abs(S.playedBpm/S.setBpm-1)<.03?'good':'ok');
+  coachTile(tiles,'strums measured',String(S.n),S.n>=8?'':'bad');
+  if(S.chords) coachTile(tiles,'chords right',Math.round(S.chords.ok*100)+'%',S.chords.ok>=.85?'good':(S.chords.ok>=.6?'ok':'bad'));
+  var ul=$('#coFind'); ul.innerHTML=''; S.findings.forEach(function(f){ var li=document.createElement('li'); li.className='sev'+f.sev; var tag=document.createElement('span'); tag.className='co-sev'; tag.textContent=['Going well','Subtle, hard to hear','You can hear it','Fix this first'][f.sev]; li.appendChild(tag); li.appendChild(document.createTextNode(' '+f.text)); ul.appendChild(li); });
+  if(S.mode==='click'&&!S.calibrated){ var li=document.createElement('li'); li.className='sev0'; li.textContent='* Not calibrated: "ahead or behind" includes your device\'s audio delay. Press Calibrate once.'; ul.appendChild(li); }
+  $('#coLadNext').textContent=next.msg; $('#coAsk').hidden=!aiConfigured()||t.sent;
+  coachTimeline(S,t.plan); res.scrollIntoView({block:'nearest',behavior:'smooth'});
+}
+/* each strum as a dot: x is time, y is how early or late it was */
+function coachTimeline(S,plan){
+  var cv=$('#coTl'),w=cv.clientWidth||600,h=180,dpr=window.devicePixelRatio||1; cv.width=w*dpr; cv.height=h*dpr; var g=cv.getContext('2d'); g.scale(dpr,dpr); g.clearRect(0,0,w,h);
+  var span=Math.max(.05,Math.min(.15,.3*S.spb/Math.max(1,S.sub))),beats=S.nBeats,padL=34,padT=18,ih=h-padT-14,iw=w-padL-6;
+  function X(pos){ return padL+pos/Math.max(1,beats)*iw; } function Y(dev){ return padT+ih/2-Math.max(-1,Math.min(1,dev/span))*ih/2; }
+  var css=getComputedStyle(document.body),moon=css.getPropertyValue('--moon')||'#eee',haze=css.getPropertyValue('--haze')||'#aaa';
+  g.font='11px sans-serif'; g.fillStyle=haze; g.strokeStyle='rgba(238,234,248,.12)';
+  S.badBars.forEach(function(b){ g.fillStyle='rgba(242,112,143,.10)'; g.fillRect(X(b.bar*S.bpb),padT,X((b.bar+1)*S.bpb)-X(b.bar*S.bpb),ih); });
+  g.fillStyle=haze;
+  for(var bar=0;bar*S.bpb<beats;bar++){ var x=X(bar*S.bpb); g.beginPath(); g.moveTo(x,padT); g.lineTo(x,padT+ih); g.stroke(); var c=plan.chords&&plan.chords.length?ctChordAt(plan,bar*S.bpb):null; if(c&&(c.change||bar===0)&&iw/(beats/S.bpb)>18) g.fillText(c.sym,x+2,12); }
+  g.strokeStyle='rgba(238,234,248,.45)'; g.beginPath(); g.moveTo(padL,Y(0)); g.lineTo(padL+iw,Y(0)); g.stroke();
+  g.fillStyle=haze; g.fillText('late',2,padT+10); g.fillText('early',2,padT+ih-2); g.fillText('+'+Math.round(span*1000),2,padT+22); g.fillText('−'+Math.round(span*1000),2,padT+ih-14);
+  S.list.forEach(function(x){ if(!x.in) return; var px=X(x.pos+(x.stray?x.dev/S.spb:0)),py=Y(x.stray?0:x.dev-(S.mode==='click'?0:0));
+    if(x.stray){ g.strokeStyle=haze; g.beginPath(); g.moveTo(px-3,py-3); g.lineTo(px+3,py+3); g.moveTo(px+3,py-3); g.lineTo(px-3,py+3); g.stroke(); return; }
+    var a=Math.abs(x.dev)*1000; g.fillStyle=a<15?'#63d8c3':(a<30?'#e6b95f':'#f2708f'); g.globalAlpha=x.rough?.45:1; g.beginPath(); g.arc(px,py,x.pos%1?2.4:3.4,0,7); g.fill(); g.globalAlpha=1; });
+  g.fillStyle='#f2708f'; S.missed.forEach(function(k){ g.fillRect(X(k)-1,padT+ih-6,2,6); });
+}
+function coachTakeRow(t){
+  var d=document.createElement('div'); d.className='srow co-take';
+  var b=document.createElement('b'); b.textContent='Take '+t.n+' · '+t.bpm+' bpm'; var s=document.createElement('span');
+  s.textContent='±'+Math.round(t.sdLocal*1000)+' ms'+(t.mode==='click'?', '+(t.mean<0?'':'+')+Math.round(t.mean*1000)+' ms':'')+(t.clean?' · clean':''); d.appendChild(b); d.appendChild(s);
+  mkBtn(d,'Show','',function(){ coachShowResult(t,ctLadderNext(t.plan,t.S)); }); $('#coTakes').insertBefore(d,$('#coTakes').firstChild);
+}
+(function(){
+  if(typeof window!=='undefined'&&window.__FRETROAD_TEST) window.__FRETROAD_TEST.CO=CO;
+})();

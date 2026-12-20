@@ -25,6 +25,8 @@ function route(){
   if(h==='songs') return showSongs();
   if(h==='warmup') return showWarm();
   var mj=/^jam-(.+)$/.exec(h); if(mj) return showJam(mj[1]);
+  if(h==='coach') return showCoach();
+  var mc=/^coach-(.+)$/.exec(h); if(mc) return showCoach(mc[1]);
   var m=/^stop-(\d+)$/.exec(h);
   if(m&&unlocked(+m[1])&&LEVELS.some(function(l){return l.id===+m[1]})) return showLevel(+m[1]);
   var mq=/^quiz-(\d+)$/.exec(h);

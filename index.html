@@ -9,9 +9,9 @@
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/bricolage-grotesque-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/albert-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/style.css?v=20261204a">
-<link rel="stylesheet" href="css/songs.css?v=20261204a">
-<link rel="stylesheet" href="css/redesign.css?v=20261204a">
+<link rel="stylesheet" href="css/style.css?v=20261220b">
+<link rel="stylesheet" href="css/songs.css?v=20261220b">
+<link rel="stylesheet" href="css/redesign.css?v=20261220b">
 </head>
 <!-- fretRoad. Copyright (C) 2026 Tanmay Chandavarkar. Free software under the GNU AGPL-3.0; source: https://github.com/tanmayhc7/FretRoad -->
 <body><a class="skip" href="#stoplist">Skip to the stops</a><div id="skybg"><canvas id="sky"></canvas></div>
@@ -27,7 +27,7 @@
       <div class="dawn" id="dawnGauge" aria-hidden="true"><svg viewBox="0 0 64 36"><path d="M4 30 A28 28 0 0 1 60 30" class="dawn-track"/><path d="M4 30 A28 28 0 0 1 60 30" class="dawn-done" id="dawnArc"/><line x1="0" y1="30.5" x2="64" y2="30.5" class="dawn-horizon"/><circle id="dawnSun" cx="4" cy="30" r="4.2" class="dawn-sun"/></svg></div>
       <div class="stat" id="stat"></div>
       <button class="btn" id="metroBtn" aria-expanded="false" aria-controls="metro">Metronome</button>
-      <button class="btn" id="aiBtn" aria-haspopup="dialog">AI <span class="beta">beta</span></button>
+      <button class="btn" id="aiBtn" title="AI coach">AI coach <span class="beta">beta</span></button>
       <button class="btn" id="warmBtn">Daily</button>
       <button class="btn" id="songsBtn">Songs</button>
       <button class="btn" id="goSandbox">Sandbox</button>
@@ -233,7 +233,7 @@
     <div class="jam-head"><h1>Songs</h1><label class="chk"><input type="checkbox" class="lefty-toggle"> Left-handed chord diagrams</label><label class="chk">Tuning <select class="tuning-select" aria-label="Tuning for chord diagrams and backing"><option value="std">Standard (EADGBE)</option><option value="dadgad">DADGAD</option></select></label></div>
     <p class="jsub">Bring your own chord charts and play along with a backing band that listens to you.</p>
     <div id="songList" class="songgrid"></div>
-    <div class="row"><button class="btn primary" id="addSongBtn">Add a song</button></div>
+    <div class="row"><button class="btn primary" id="addSongBtn">Add a song</button><button class="btn" id="coachStartBtn">Start a coach session</button></div>
     <div class="gcard" id="songAdd" hidden>
       <h3>Add a song</h3>
       <div id="impDrop" class="drop"><p>Drop a PDF, a photo of a chart, a .txt / .cho file, or the song itself (mp3) here, or</p><label class="btn">Choose a file<input type="file" id="impFile" accept=".txt,.cho,.chordpro,.pdf,.mp3,.m4a,.wav,.ogg,audio/*,image/*,text/plain" hidden></label></div>
@@ -248,6 +248,7 @@
   </section>
   <section id="v-warm" hidden><div id="warmRoot"></div></section>
   <section id="v-jam" hidden><div id="jamRoot"></div></section>
+  <section id="v-coach" hidden><div id="coachRoot"></div></section>
 
   <!-- SANDBOX -->
   <section id="v-sand" hidden>
@@ -307,7 +308,7 @@
 <div class="overlay" id="aiOverlay" hidden role="dialog" aria-label="AI helper (beta)">
   <div class="storybox fbbox">
     <h2>AI helper <span class="beta">beta</span></h2>
-    <p class="sub">An optional extra. fretRoad has no AI of its own and never sends your audio anywhere. If you want explanations for riffs (open a song with a recording, then Riff helper), plug in your own model here. It works only as well as the model you connect.</p>
+    <p class="sub">An optional extra. fretRoad has no AI of its own and never sends your audio anywhere. If you want explanations for riffs (open a song with a recording, then Riff helper), plug in your own model here. The same model is your coach on the AI coach screen. It works only as well as the model you connect.</p>
     <div id="aiSettingsHost"></div>
     <p class="sub"><a href="https://github.com/tanmayhc7/FretRoad/blob/main/docs/BRING_YOUR_OWN_MODEL.md" target="_blank" rel="noopener">How to connect a model, and how to add your own provider</a></p>
     <div class="row"><button class="btn quiet" id="aiClose">Close</button></div>
@@ -315,69 +316,73 @@
 </div>
 <div id="toastHost" aria-live="polite"></div>
 
-<script src="js/core.js?v=20261204a"></script>
-<script src="js/prefs.js?v=20261204a"></script>
-<script src="js/audio.js?v=20261204a"></script>
-<script src="js/fretboard.js?v=20261204a"></script>
-<script src="js/story-core.js?v=20261204a"></script>
-<script src="js/world/world-core.js?v=20261204a"></script>
-<script src="js/world/dawn.js?v=20261204a"></script>
-<script src="js/world/detail.js?v=20261204a"></script>
-<script src="js/world/atmos.js?v=20261204a"></script>
-<script src="js/world/delhi.js?v=20261204a"></script>
-<script src="js/world/valley.js?v=20261204a"></script>
-<script src="js/stories/jordan.js?v=20261204a"></script>
-<script src="js/stories/heer.js?v=20261204a"></script>
-<script src="js/levels-ch1.js?v=20261204a"></script>
-<script src="js/level-tools.js?v=20261204a"></script>
-<script src="js/levels-ch2.js?v=20261204a"></script>
-<script src="js/levels-ch3.js?v=20261204a"></script>
-<script src="js/levels-ch4.js?v=20261204a"></script>
-<script src="js/levels-basics.js?v=20261204a"></script>
-<script src="js/chapters.js?v=20261204a"></script>
-<script src="js/quiz-bank.js?v=20261204a"></script>
-<script src="js/quiz-bank-2.js?v=20261204a"></script>
-<script src="js/quiz-ui.js?v=20261204a"></script>
-<script src="js/views.js?v=20261204a"></script>
-<script src="js/theory.js?v=20261204a"></script>
-<script src="js/quiz-basics.js?v=20261204a"></script>
-<script src="js/drills.js?v=20261204a"></script>
-<script src="js/drills-more.js?v=20261204a"></script>
-<script src="js/drills-extra.js?v=20261204a"></script>
-<script src="js/drills-noguitar.js?v=20261204a"></script>
-<script src="js/drills-paths.js?v=20261204a"></script>
-<script src="js/drills-pick.js?v=20261204a"></script>
-<script src="js/elec-tone.js?v=20261204a"></script>
-<script src="js/rhythm.js?v=20261204a"></script>
-<script src="js/metronome.js?v=20261204a"></script>
-<script src="js/fret-anim.js?v=20261204a"></script>
-<script src="js/pick-anim.js?v=20261204a"></script>
-<script src="js/mic.js?v=20261204a"></script>
-<script src="js/songs/chords.js?v=20261204a"></script>
-<script src="js/songs/chart.js?v=20261204a"></script>
-<script src="js/songs/ocr.js?v=20261204a"></script>
-<script src="js/songs/diagram.js?v=20261204a"></script>
-<script src="js/songs/backing.js?v=20261204a"></script>
-<script src="js/songs/listen.js?v=20261204a"></script>
-<script src="js/songs/songs-ui.js?v=20261204a"></script>
-<script src="js/songs/jam-ui.js?v=20261204a"></script>
-<script src="js/songs/analysis.js?v=20261204a"></script>
-<script src="js/songs/recording.js?v=20261204a"></script>
-<script src="js/ai/ai.js?v=20261204a"></script>
-<script src="js/ai/riff.js?v=20261204a"></script>
-<script src="js/finder.js?v=20261204a"></script>
-<script src="js/songs/tunings.js?v=20261204a"></script>
-<script src="js/ai/ai-ui.js?v=20261204a"></script>
-<script src="js/play.js?v=20261204a"></script>
-<script src="js/finger-ex.js?v=20261204a"></script>
-<script src="js/profiles.js?v=20261204a"></script>
-<script src="js/warmup.js?v=20261204a"></script>
-<script src="js/tour.js?v=20261204a"></script>
-<script src="js/tester.js?v=20261204a"></script>
-<script src="js/feedback.js?v=20261204a"></script>
-<script src="js/backup.js?v=20261204a"></script>
-<script src="js/cast.js?v=20261204a"></script>
-<script src="js/landing.js?v=20261204a"></script>
-<script src="js/main.js?v=20261204a"></script>
+<script src="js/core.js?v=20261220b"></script>
+<script src="js/prefs.js?v=20261220b"></script>
+<script src="js/audio.js?v=20261220b"></script>
+<script src="js/fretboard.js?v=20261220b"></script>
+<script src="js/story-core.js?v=20261220b"></script>
+<script src="js/world/world-core.js?v=20261220b"></script>
+<script src="js/world/dawn.js?v=20261220b"></script>
+<script src="js/world/detail.js?v=20261220b"></script>
+<script src="js/world/atmos.js?v=20261220b"></script>
+<script src="js/world/delhi.js?v=20261220b"></script>
+<script src="js/world/valley.js?v=20261220b"></script>
+<script src="js/stories/jordan.js?v=20261220b"></script>
+<script src="js/stories/heer.js?v=20261220b"></script>
+<script src="js/levels-ch1.js?v=20261220b"></script>
+<script src="js/level-tools.js?v=20261220b"></script>
+<script src="js/levels-ch2.js?v=20261220b"></script>
+<script src="js/levels-ch3.js?v=20261220b"></script>
+<script src="js/levels-ch4.js?v=20261220b"></script>
+<script src="js/levels-basics.js?v=20261220b"></script>
+<script src="js/chapters.js?v=20261220b"></script>
+<script src="js/quiz-bank.js?v=20261220b"></script>
+<script src="js/quiz-bank-2.js?v=20261220b"></script>
+<script src="js/quiz-ui.js?v=20261220b"></script>
+<script src="js/views.js?v=20261220b"></script>
+<script src="js/theory.js?v=20261220b"></script>
+<script src="js/quiz-basics.js?v=20261220b"></script>
+<script src="js/drills.js?v=20261220b"></script>
+<script src="js/drills-more.js?v=20261220b"></script>
+<script src="js/drills-extra.js?v=20261220b"></script>
+<script src="js/drills-noguitar.js?v=20261220b"></script>
+<script src="js/drills-paths.js?v=20261220b"></script>
+<script src="js/drills-pick.js?v=20261220b"></script>
+<script src="js/elec-tone.js?v=20261220b"></script>
+<script src="js/rhythm.js?v=20261220b"></script>
+<script src="js/metronome.js?v=20261220b"></script>
+<script src="js/fret-anim.js?v=20261220b"></script>
+<script src="js/pick-anim.js?v=20261220b"></script>
+<script src="js/mic.js?v=20261220b"></script>
+<script src="js/songs/chords.js?v=20261220b"></script>
+<script src="js/songs/chart.js?v=20261220b"></script>
+<script src="js/songs/ocr.js?v=20261220b"></script>
+<script src="js/songs/diagram.js?v=20261220b"></script>
+<script src="js/songs/backing.js?v=20261220b"></script>
+<script src="js/songs/listen.js?v=20261220b"></script>
+<script src="js/songs/songs-ui.js?v=20261220b"></script>
+<script src="js/songs/jam-ui.js?v=20261220b"></script>
+<script src="js/songs/analysis.js?v=20261220b"></script>
+<script src="js/songs/recording.js?v=20261220b"></script>
+<script src="js/ai/ai.js?v=20261220b"></script>
+<script src="js/ai/riff.js?v=20261220b"></script>
+<script src="js/finder.js?v=20261220b"></script>
+<script src="js/songs/tunings.js?v=20261220b"></script>
+<script src="js/ai/ai-ui.js?v=20261220b"></script>
+<script src="js/coach/take.js?v=20261220b"></script>
+<script src="js/coach/rec.js?v=20261220b"></script>
+<script src="js/coach/coach-prompt.js?v=20261220b"></script>
+<script src="js/coach/coach-ui.js?v=20261220b"></script>
+<script src="js/play.js?v=20261220b"></script>
+<script src="js/finger-ex.js?v=20261220b"></script>
+<script src="js/profiles.js?v=20261220b"></script>
+<script src="js/warmup.js?v=20261220b"></script>
+<script src="js/tour.js?v=20261220b"></script>
+<script src="js/tester.js?v=20261220b"></script>
+<script src="js/feedback.js?v=20261220b"></script>
+<script src="js/backup.js?v=20261220b"></script>
+<script src="js/cast.js?v=20261220b"></script>
+<script src="js/landing.js?v=20261220b"></script>
+<script src="js/main.js?v=20261220b"></script>
 </body>
 </html>

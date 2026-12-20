@@ -47,7 +47,9 @@ with sync_playwright() as p:
     check('AI button in the header with beta tag',pg.evaluate("/AI/.test(document.getElementById('aiBtn').textContent)&&!!document.querySelector('#aiBtn .beta')&&!!document.querySelector('header.top #aiBtn')"))
     pos=pg.evaluate("(function(){var r=document.getElementById('storyBtn').getBoundingClientRect();return {r:innerWidth-r.right,b:innerHeight-r.bottom,w:r.width,fixed:getComputedStyle(document.getElementById('storyBtn')).position}})()")
     check('story button floats bottom right as a circle',pos['fixed']=='fixed' and pos['r']<40 and pos['b']<40 and abs(pos['w']-54)<2,pos)
-    pg.click('#aiBtn'); check('header AI button opens the dialog',pg.evaluate("!document.getElementById('aiOverlay').hidden")); pg.click('#aiClose')
+    pg.click('#aiBtn'); pg.wait_for_timeout(200); check('header AI button opens the coach',pg.evaluate("location.hash==='#coach'&&!document.getElementById('v-coach').hidden"))
+    pg.click('#coSet'); check('coach screen opens the AI settings',pg.evaluate("!document.getElementById('aiOverlay').hidden")); pg.click('#aiClose')
+    pg.goto(URL+'#jam-s1'); pg.wait_for_timeout(400)
     pg.click('#storyBtn'); check('story picker still opens',pg.evaluate("!document.getElementById('storyOverlay').hidden")); pg.click('#storyClose')
     # read a riff, then ask
     pg.evaluate("RF.t0=0.8; RF.t1=3.2"); pg.click('#rfRead'); pg.wait_for_function("RF.last||/could not/.test(document.getElementById('rfMsg').textContent)",timeout=30000)
@@ -63,6 +65,29 @@ with sync_playwright() as p:
     pg.evaluate("FretRoadAI.register({id:'mine',name:'Mine',fields:[],ask:function(r){return Promise.resolve('hello '+r.task)}})")
     pg.evaluate("aiSaveCfg({provider:'mine',vals:{}})"); r=pg.evaluate("aiAsk({task:'riff'})") ; check('custom provider plugs in',r=='hello riff',r)
     check('bad provider rejected',pg.evaluate("(function(){try{aiRegister({id:'Bad Id',name:'x',ask:1});return false}catch(e){return true}})()"))
+    # Anthropic: newer models answer with a thinking block before the text; friendly model names become API ids
+    abodies=[]
+    def ahandle(route):
+        abodies.append(json.loads(route.request.post_data))
+        route.fulfill(status=200,content_type='application/json',headers={'access-control-allow-origin':'*','access-control-allow-headers':'*'},
+            body=json.dumps({'content':[{'type':'thinking','thinking':''},{'type':'text','text':'ready'}],'stop_reason':'end_turn'}))
+    ctx.route('https://claude.example.test/**',ahandle)
+    pg.evaluate("aiSaveCfg({provider:'anthropic',vals:{anthropic:{base:'https://claude.example.test',model:'Opus 5.5',key:'k'}}})")
+    r=pg.evaluate("aiAsk({task:'test',system:'s',user:'u'})"); check('text found after a thinking block',r=='ready',r)
+    check('"Opus 5.5" sent as claude-opus-5-5 with room to think',abodies[-1]['model']=='claude-opus-5-5' and abodies[-1]['max_tokens']>=8000,abodies[-1])
+    pg.evaluate("aiSaveCfg({provider:'anthropic',vals:{anthropic:{base:'https://claude.example.test',model:'',key:'k'}}})")
+    pg.evaluate("aiAsk({task:'test',system:'s',user:'u'})"); check('no model given: Sonnet',abodies[-1]['model']=='claude-sonnet-5-5',abodies[-1]['model'])
+    check('model names normalised',pg.evaluate("[aiClaudeModel('opus'),aiClaudeModel('Claude Sonnet 4.6'),aiClaudeModel('claude-haiku-5-5'),aiClaudeModel('gpt-5')].join(',')")=='claude-opus-5-5,claude-sonnet-4-6,claude-haiku-5-5,gpt-5')
+    check('Claude 3.x names keep the version first',pg.evaluate("[aiClaudeModel('Claude 3.5 Sonnet'),aiClaudeModel('sonnet 3.7'),aiClaudeModel('claude-opus-4-1-20250805')].join(',')")=='claude-3-5-sonnet-latest,claude-3-7-sonnet-latest,claude-opus-4-1-20250805')
+    oseen=[]
+    def ohandle(route):
+        u=route.request.url; oseen.append(u)
+        body={'data':[{'id':'llama3.2'}]} if u.endswith('/models') else {'choices':[{'message':{'content':'hi'}}]}
+        if not u.endswith('/models'): oseen.append(json.loads(route.request.post_data)['model'])
+        route.fulfill(status=200,content_type='application/json',headers={'access-control-allow-origin':'*','access-control-allow-headers':'*'},body=json.dumps(body))
+    ctx.route('https://local.example.test/**',ohandle)
+    pg.evaluate("aiSaveCfg({provider:'openai',vals:{openai:{base:'https://local.example.test/v1',model:'',key:''}}})")
+    r=pg.evaluate("aiAsk({task:'test',system:'s',user:'u'})"); check('OpenAI-compatible with no model uses the first one the server lists',r=='hi' and 'llama3.2' in oseen,oseen)
     check('no errors',not errs,errs)
     b.close()
 print('ui_ai:',('ALL PASS' if all(res) else 'FAILURES'))

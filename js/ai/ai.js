@@ -1,7 +1,8 @@
 /* Bring your own model. FretRoad ships with no AI model and no AI account: this is only a plug. You choose a provider, give it
    your own endpoint and key, and requests go straight from your browser to it. Nothing passes through FretRoad.
    Add your own provider with FretRoadAI.register({id,name,fields:[{key,label,def,secret}],ask:function(req,cfg){return Promise<string>}}).
-   req = {task, system, user, data}. See docs/BRING_YOUR_OWN_MODEL.md. */
+   req = {task, system, user, messages, data}: messages is the conversation so far ([{role:'user'|'assistant',content}], ending with
+   the user's turn), user is that last user text. See docs/BRING_YOUR_OWN_MODEL.md. */
 var AI={providers:{},order:[],cfgKey:(typeof TESTER!=='undefined'&&TESTER)?'fretroad-tester-ai':'fretroad-ai',timeout:90000};
 function aiRegister(p){
   if(!p||typeof p.id!=='string'||!/^[a-z0-9-]{1,30}$/.test(p.id)||typeof p.name!=='string'||typeof p.ask!=='function') throw new Error('A provider needs an id (a-z, 0-9, -), a name and an ask() function.');
@@ -23,6 +24,7 @@ function aiFetch(url,opts){
   if(!aiUrlOk(url)) return Promise.reject(new Error('Use an https address (http is only allowed for a model on this computer or your own network).'));
   var ctl=typeof AbortController!=='undefined'?new AbortController():null, to=ctl&&setTimeout(function(){ctl.abort()},AI.timeout); if(ctl) opts.signal=ctl.signal;
   return fetch(url,opts).then(function(r){ if(to) clearTimeout(to); return r.text().then(function(t){
+      if(r.status===404&&/model/i.test(t)) throw new Error('That model name was not found (404). Check the spelling, for example claude-opus-5-5 or gpt-5. The server said: '+t.slice(0,160));
       if(!r.ok) throw new Error('The model answered with an error ('+r.status+'): '+t.slice(0,200));
       try{ return JSON.parse(t); }catch(e){ throw new Error('The model did not answer with JSON.'); } }); })
     .catch(function(e){ if(to) clearTimeout(to); if(e&&e.name==='AbortError') throw new Error('The model took too long to answer.');
@@ -31,20 +33,49 @@ function aiFetch(url,opts){
 function aiAsk(req){
   var c=aiCfg(),p=AI.providers[c.provider]; if(!p) return Promise.reject(new Error('No AI model is set up yet. Open "AI settings" and plug in your own.'));
   var v=aiValues(c.provider); req=req||{};
-  return Promise.resolve().then(function(){ return p.ask({task:req.task||'',system:String(req.system||''),user:String(req.user||''),data:req.data||null},v); })
+  /* a conversation (the coach) comes as messages; one-off questions (the riff helper) as a single user text */
+  var msgs=Array.isArray(req.messages)?req.messages.filter(function(m){ return m&&(m.role==='user'||m.role==='assistant')&&typeof m.content==='string'&&m.content.trim(); }).map(function(m){ return {role:m.role,content:m.content.slice(0,12000)}; }):null;
+  if(msgs&&!msgs.length) msgs=null; var user=String(req.user||(msgs?msgs[msgs.length-1].content:''));
+  if(!msgs) msgs=[{role:'user',content:user}];
+  return Promise.resolve().then(function(){ return p.ask({task:req.task||'',system:String(req.system||''),user:user,messages:msgs,data:req.data||null},v); })
     .then(function(t){ if(t&&typeof t==='object'&&typeof t.text==='string') t=t.text; if(typeof t!=='string'||!t.trim()) throw new Error('The model sent back no text.'); return t.slice(0,20000); });
 }
+/* no model name typed for an OpenAI-compatible server: use the first one its /models list offers (Ollama, LM Studio, OpenAI and
+   OpenRouter all answer it). Remembered for this page visit. */
+var AI_MODELS={};
+function aiOpenAIModel(base,model,h){
+  model=String(model||'').trim(); if(model) return Promise.resolve(model); if(AI_MODELS[base]) return Promise.resolve(AI_MODELS[base]);
+  return aiFetch(base+'/models',{method:'GET',headers:h}).then(function(j){ var d=j&&(j.data||j.models)||[],id=d[0]&&(d[0].id||d[0].name);
+    if(!id) throw new Error('No model name given, and the server did not list any models. Type a model name in AI settings.'); return AI_MODELS[base]=id; });
+}
 aiRegister({id:'openai',name:'OpenAI-compatible (OpenAI, Ollama, LM Studio, OpenRouter...)',fields:[
-  {key:'base',label:'Address',def:'http://localhost:11434/v1'},{key:'model',label:'Model name',def:''},{key:'key',label:'Key (leave empty for a local model)',secret:true,optional:true}],
-  ask:function(r,v){ var h={'Content-Type':'application/json'}; if(v.key) h.Authorization='Bearer '+v.key;
-    return aiFetch(String(v.base).replace(/\/+$/,'')+'/chat/completions',{method:'POST',headers:h,body:JSON.stringify({model:v.model,temperature:.2,messages:[{role:'system',content:r.system},{role:'user',content:r.user}]})})
+  {key:'base',label:'Address',def:'http://localhost:11434/v1'},{key:'model',label:'Model name (empty: the first model the server lists)',def:'',optional:true},{key:'key',label:'Key (leave empty for a local model)',secret:true,optional:true}],
+  ask:function(r,v){ var h={'Content-Type':'application/json'},base=String(v.base).replace(/\/+$/,''); if(v.key) h.Authorization='Bearer '+v.key;
+    return aiOpenAIModel(base,v.model,h).then(function(model){ return aiFetch(base+'/chat/completions',{method:'POST',headers:h,body:JSON.stringify({model:model,temperature:.2,messages:[{role:'system',content:r.system}].concat(r.messages||[{role:'user',content:r.user}])})}); })
       .then(function(j){ var m=j&&j.choices&&j.choices[0]&&j.choices[0].message; return m&&m.content; }); }});
+/* people type "Opus 5.5", "opus", "Claude Sonnet" or "claude-opus-5-5": turn the friendly forms into the API's model id.
+   A family with no version gets the newest one known here; anything already in id form, or unknown, passes through unchanged. */
+var AI_CLAUDE_LATEST={opus:'5-5',sonnet:'5-5',haiku:'5-5',fable:'5-2',mythos:'5-2'};
+function aiClaudeModel(name){
+  var raw=String(name||'').trim(); if(!raw) return 'claude-sonnet-'+AI_CLAUDE_LATEST.sonnet;  /* no model given: Sonnet */
+  var t=raw.toLowerCase().replace(/[._\s]+/g,'-').replace(/-+/g,'-').replace(/^-|-$/g,'');
+  var m=/^(?:anthropic-)?(?:claude-)?(opus|sonnet|haiku|fable|mythos)(?:-(\d+)(?:-(\d+))?)?(?:-(?:latest|new|newest))?$/.exec(t);
+  /* Claude 3.x ids put the version first (claude-3-5-sonnet-latest); 4 and later put the family first (claude-opus-4-1) */
+  function id(fam,maj,min){ var v=maj+(min&&min!=='0'?'-'+min:''); return +maj<=3?'claude-'+v+'-'+fam+'-latest':'claude-'+fam+'-'+v; }
+  if(m) return m[2]?id(m[1],m[2],m[3]):'claude-'+m[1]+'-'+AI_CLAUDE_LATEST[m[1]];
+  var o=/^(?:claude-)?(\d+)(?:-(\d+))?-(opus|sonnet|haiku)(?:-latest)?$/.exec(t); if(o) return id(o[3],o[1],o[2]);
+  return raw;
+}
 aiRegister({id:'anthropic',name:'Anthropic Messages API',fields:[
-  {key:'base',label:'Address',def:'https://api.anthropic.com'},{key:'model',label:'Model name',def:''},{key:'key',label:'API key',secret:true}],
+  {key:'base',label:'Address',def:'https://api.anthropic.com'},{key:'model',label:'Model (for example claude-sonnet-5-5; "Opus 5.5" or just "Sonnet" works too; empty means the newest Sonnet)',def:'',optional:true},{key:'key',label:'API key',secret:true}],
   ask:function(r,v){ return aiFetch(String(v.base).replace(/\/+$/,'')+'/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':v.key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
-      body:JSON.stringify({model:v.model,max_tokens:1500,system:r.system,messages:[{role:'user',content:r.user}]})})
-      .then(function(j){ return j&&j.content&&j.content[0]&&j.content[0].text; }); }});
+      body:JSON.stringify({model:aiClaudeModel(v.model),max_tokens:16000,system:r.system,messages:r.messages||[{role:'user',content:r.user}]})})
+      .then(function(j){
+        /* newer models can answer with several blocks (for example thinking first, then text): keep every text block */
+        var t=j&&Array.isArray(j.content)?j.content.filter(function(b){ return b&&b.type==='text'&&typeof b.text==='string'; }).map(function(b){ return b.text; }).join('\n\n').trim():'';
+        if(!t&&j&&j.stop_reason) throw new Error(j.stop_reason==='refusal'?'The model declined to answer that one.':'The model stopped without text (stop reason: '+j.stop_reason+').');
+        return t; }); }});
 aiRegister({id:'json',name:'My own server (simple JSON)',fields:[
   {key:'url',label:'Address that receives the request',def:''},{key:'auth',label:'Authorization header value (optional)',secret:true,optional:true}],
   ask:function(r,v){ var h={'Content-Type':'application/json'}; if(v.auth) h.Authorization=v.auth;
-    return aiFetch(v.url,{method:'POST',headers:h,body:JSON.stringify({task:r.task,system:r.system,user:r.user,data:r.data})}).then(function(j){ return typeof j==='string'?j:(j&&j.text); }); }});
+    return aiFetch(v.url,{method:'POST',headers:h,body:JSON.stringify({task:r.task,system:r.system,user:r.user,messages:r.messages,data:r.data})}).then(function(j){ return typeof j==='string'?j:(j&&j.text); }); }});
