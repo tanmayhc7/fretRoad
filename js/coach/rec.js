@@ -1,7 +1,7 @@
 /* Coach, part 2: record the microphone sample-exactly against the audio clock, play the coach's high click, and measure this
    device's audio delay (speaker to microphone) so "ahead of the click" means ahead of the click you heard. Recordings stay in
    memory on this device. */
-var CR={gen:0,on:false,node:null,sink:null,chunks:[],n:0,t0:null,modP:null,bus:null,latKey:(typeof TESTER!=='undefined'&&TESTER)?'fretroad-tester-coachlat':'fretroad-coachlat'};
+var CR={onChunk:null,gen:0,on:false,node:null,sink:null,chunks:[],n:0,t0:null,modP:null,bus:null,latKey:(typeof TESTER!=='undefined'&&TESTER)?'fretroad-tester-coachlat':'fretroad-coachlat'};
 var CR_WORKLET="class FrTake extends AudioWorkletProcessor{constructor(){super();this.on=true;this.t0=-1;this.buf=new Float32Array(8192);this.n=0;this.port.onmessage=e=>{if(e.data==='stop'){this.flush();this.on=false;}};}"+
   "flush(){if(this.n){this.port.postMessage(this.buf.slice(0,this.n));this.n=0;}}"+
   "process(inp){if(!this.on)return false;var c=inp[0]&&inp[0][0];if(this.t0<0){if(!c)return true;this.t0=currentTime;this.port.postMessage({t0:currentTime});}"+
@@ -28,14 +28,14 @@ function crStart(cb){
     function fallback(){
       /* older browsers: ScriptProcessor. Its start time is a little less exact, which calibration absorbs. */
       var sp=ac.createScriptProcessor(4096,1,1); CR.node=sp;
-      sp.onaudioprocess=function(e){ if(!CR.on) return; var d=e.inputBuffer.getChannelData(0); if(CR.t0===null) CR.t0=Math.max(0,ac.currentTime-d.length/ac.sampleRate); CR.chunks.push(new Float32Array(d)); CR.n+=d.length; };
+      sp.onaudioprocess=function(e){ if(!CR.on) return; var d=e.inputBuffer.getChannelData(0); if(CR.t0===null) CR.t0=Math.max(0,ac.currentTime-d.length/ac.sampleRate); var c=new Float32Array(d); CR.chunks.push(c); if(CR.onChunk) CR.onChunk(c,CR.n); CR.n+=d.length; };
       Mic.src.connect(sp); CR.sink=ac.createGain(); CR.sink.gain.value=0; sp.connect(CR.sink); CR.sink.connect(ac.destination); ready();
     }
     if(!ac.audioWorklet||typeof AudioWorkletNode==='undefined'||typeof Blob==='undefined') return fallback();
     if(!CR.modP){ var url=URL.createObjectURL(new Blob([CR_WORKLET],{type:'application/javascript'})); CR.modP=ac.audioWorklet.addModule(url); }
     CR.modP.then(function(){
       if(!CR.on) return; var node=new AudioWorkletNode(ac,'fr-take',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[1],channelCount:1,channelCountMode:'explicit'}); CR.node=node;
-      node.port.onmessage=function(e){ if(e.data&&e.data.t0!==undefined){ CR.t0=e.data.t0; return; } if(e.data instanceof Float32Array){ CR.chunks.push(e.data); CR.n+=e.data.length; } };
+      node.port.onmessage=function(e){ if(e.data&&e.data.t0!==undefined){ CR.t0=e.data.t0; return; } if(e.data instanceof Float32Array){ CR.chunks.push(e.data); if(CR.onChunk) CR.onChunk(e.data,CR.n); CR.n+=e.data.length; } };
       Mic.src.connect(node); CR.sink=ac.createGain(); CR.sink.gain.value=0; node.connect(CR.sink); CR.sink.connect(ac.destination); ready();
     }).catch(function(){ CR.modP=null; fallback(); });
   });

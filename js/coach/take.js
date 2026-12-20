@@ -138,7 +138,9 @@ function ctAssign(on,t0,spb,sub){ return on.map(function(o){ var b=(o.t-t0)/spb,
 function ctPickSub(on,t0,spb,pref){
   /* weighted by how clear each attack is, so faint swells of a ringing chord hardly count */
   var fr={},n=0; on.forEach(function(o){ n+=o.v||1; });
-  [1,2,3,4].forEach(function(s){ var sp=spb/s,tol=Math.min(.07,.35*sp),k=0; on.forEach(function(o){ var b=(o.t-t0)/spb; if(Math.abs(b*s-Math.round(b*s))*sp<=tol) k+=o.v||1; }); fr[s]=n?k/n:0; });
+  /* a steady early or late lean (uncalibrated audio delay) would otherwise make eighths look like triplets */
+  var near=on.map(function(o){ var b=(o.t-t0)/spb; return b-Math.round(b); }).filter(function(d){ return Math.abs(d)<.15; }).sort(function(a,b){ return a-b; }),off=near.length>=4?near[near.length>>1]:0;
+  [1,2,3,4].forEach(function(s){ var sp=spb/s,tol=Math.min(.07,.35*sp),k=0; on.forEach(function(o){ var b=(o.t-t0)/spb-off; if(Math.abs(b*s-Math.round(b*s))*sp<=tol) k+=o.v||1; }); fr[s]=n?k/n:0; });
   if(pref===3&&fr[3]>=.85) return 3;
   if(fr[1]>=.88) return 1;
   if(fr[2]>=.85&&fr[2]>=fr[3]-.04) return 2;
@@ -200,7 +202,10 @@ function ctAnalyze(rec,o,prog){
       });
       S.chords=ctChordStats(cr,plan);
     }
-    S.findings=ctFindings(S); S.clean=ctClean(S);
+    S.findings=ctFindings(S);
+    /* strum direction, strings that did not ring, fret buzz (tone.js): estimates, so they never decide the tempo ladder */
+    if(typeof ctTone==='function'&&S.n>=8){ try{ S.tone=ctTone(rec.x,rec.sr,S,plan); S.findings=S.findings.concat(S.tone.findings).sort(function(p,q){ return q.sev-p.sev; }); }catch(e){ S.tone=null; } }
+    S.clean=ctClean(S);
     return S;
   });
 }
@@ -233,8 +238,10 @@ function ctStats(a,o){
   var ts=S.tempo; S.tempoStart=ts.length>=4?ctMean(ts.slice(0,2).map(function(t){return t.bpm})):0; S.tempoEnd=ts.length>=4?ctMean(ts.slice(-2).map(function(t){return t.bpm})):0;
   /* beats with no strum: only meaningful when the player strums on most beats */
   var has={}; gAll.forEach(function(x){ if(Math.abs(x.pos-Math.round(x.pos))<1e-6) has[Math.round(x.pos)]=1; });
-  var hit=0,missed=[]; for(k=0;k<o.nBeats;k++){ if(has[k]) hit++; else missed.push(k); }
-  S.coverage=o.nBeats?hit/o.nBeats:0; S.missed=S.coverage>=.6?missed:[]; S.missedBars=ctUniq(S.missed.map(function(k){ return Math.floor(k/bpb); }));
+  /* a beat the strum pattern leaves silent (the "-" in D-DU-UDU) is not a missed beat */
+  var pat=String(o.plan&&o.plan.strum||'').toUpperCase().replace(/[^DUX\-]/g,''),rest=function(k){ return pat.length===bpb*2&&pat[((k%bpb)+bpb)%bpb*2]==='-'; };
+  var hit=0,missed=[],due=0; for(k=0;k<o.nBeats;k++){ if(has[k]){ hit++; due++; } else if(!rest(k)){ missed.push(k); due++; } }
+  S.coverage=due?hit/due:0; S.missed=S.coverage>=.6?missed:[]; S.missedBars=ctUniq(S.missed.map(function(k){ return Math.floor(k/bpb); }));
   /* bars */
   var nb=Math.ceil(o.nBeats/bpb); S.bars=[];
   for(var b=0;b<nb;b++){ var bs=g.filter(function(x){ return Math.floor(x.pos/bpb+1e-9)===b; }).map(function(x){return x.res}),c=o.plan&&o.plan.chords&&o.plan.chords.length?ctChordAt(o.plan,b*bpb):null;
@@ -322,6 +329,7 @@ function ctSummaryText(S,plan,take,prev,next){
   if(S.badBars.length) L.push('Shakiest bars (relative to their trend): '+S.badBars.slice(0,6).map(function(b){ return (b.bar+1)+(b.chord?' '+b.chord:'')+' '+f(b.mean)+' ±'+Math.round(b.sd*1000); }).join('; ')+'.');
   if(S.missed.length) L.push('Beats with no strum in bars: '+ctBarList(S.missedBars)+'.');
   if(S.chords) L.push('Chords sounded right on '+Math.round(S.chords.ok*100)+'% of strums'+(S.chords.wrongBars.length?'; wrong in '+S.chords.wrongBars.slice(0,6).map(function(w){ return 'bar '+(w.bar+1)+' ('+w.exp+', heard '+w.heard+')'; }).join(', '):'')+'.');
+  var tt=typeof ctToneText==='function'?ctToneText(S.tone):''; if(tt) L.push(tt);
   if(S.dyn) L.push('Volume: variation '+Math.round(S.dyn.cv*100)+'%, beat 1 vs other beats x'+S.dyn.accent.toFixed(2)+'.');
   if(prev) L.push('Previous take ('+prev.bpm+' bpm): spread ±'+Math.round(prev.sdLocal*1000)+' ms'+(prev.mode==='click'?', average '+f(prev.mean):'')+'.');
   L.push('Findings from the app: '+S.findings.map(function(x){ return '['+['good','subtle','audible','clear problem'][x.sev]+'] '+x.text; }).join(' '));

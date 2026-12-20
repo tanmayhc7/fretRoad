@@ -496,3 +496,18 @@ html.light .dr-tick{border-color:rgba(0,0,0,.35)!important}
 .sp-in input:focus-visible,.ch-in input:focus-visible{outline:2px solid var(--brass);outline-offset:1px}
 html.light .sp-in input,html.light .ch-in input{background:rgba(255,255,255,.8)}
 #v-sand .ch-box{margin-top:-4px}
+/* live beat-by-beat feedback while recording a take (js/coach/live.js) */
+.cl-live{margin-top:10px}
+.cl-strip{display:grid;grid-template-columns:repeat(16,1fr);gap:3px}
+.cl-cell{position:relative;display:block;height:26px;border-radius:6px;background:rgba(238,234,248,.07);border-left:2px solid transparent}
+.cl-cell.bar{border-left-color:rgba(238,234,248,.35)}
+.cl-cell.now{outline:2px solid var(--brass);outline-offset:-2px}
+.cl-cell.later{opacity:.45}
+.cl-cell.good{background:rgba(99,216,195,.35)}.cl-cell.ok{background:rgba(230,185,95,.38)}.cl-cell.bad{background:rgba(242,112,143,.4)}
+.cl-cell.rest{background:transparent;border:1px dashed rgba(238,234,248,.18)}
+.cl-cell.miss{background:repeating-linear-gradient(45deg,rgba(242,112,143,.12) 0 4px,transparent 4px 8px)}
+.cl-cell b{position:absolute;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:#fff}
+.cl-cell::after{content:'';position:absolute;left:50%;top:4px;bottom:4px;width:1px;background:rgba(255,255,255,.35)}
+.cl-read{display:flex;gap:14px;align-items:baseline;margin-top:8px}.cl-read b{font-size:20px;min-width:120px}
+.cl-cue{font-weight:600}.cl-cue.good{color:#63d8c3}.cl-cue.ok{color:var(--brass)}.cl-cue.bad{color:#f2708f}
+.cl-note{margin:6px 0 0;font-size:13px}
