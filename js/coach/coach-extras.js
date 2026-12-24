@@ -154,11 +154,17 @@ function cxWeekParse(t){
   var m=/```week[ \t]*\n?([\s\S]*?)```/i.exec(String(t||'')),o; if(!m) return null; try{ o=JSON.parse(m[1].trim()); }catch(e){ return null; }
   var days=o&&Array.isArray(o.days)?o.days:null; if(!days) return null;
   days=days.slice(0,7).map(function(d){ if(!d||typeof d!=='object') d={focus:String(d||'')}; var st=Array.isArray(d.steps)?d.steps:(d.steps?[d.steps]:[]);
-    return {focus:String(d.focus||d.title||'').replace(/\s+/g,' ').trim().slice(0,80)||'Practice',minutes:ctNum(d.minutes,0,240,0),steps:st.map(function(s){ return String(s).replace(/\s+/g,' ').trim().slice(0,200); }).filter(Boolean).slice(0,8)}; });
+    return {focus:String(d.focus||d.title||'').replace(/\s+/g,' ').trim().slice(0,80)||'Practice',minutes:ctNum(d.minutes,0,240,0),steps:st}; });
+  /* each step's words, and beside them its demo (see step-demo.js) */
+  days.forEach(function(d){ var a=d.steps.map(sdSplit).filter(function(s){ return s.text; }).slice(0,8); d.steps=a.map(function(s){ return s.text.slice(0,300); }); if(a.some(function(s){ return s.demo; })) d.demos=a.map(function(s){ return s.demo; }); });
   return days.length?{fresh:o.new===true,goal:String(o.goal||'').replace(/\s+/g,' ').trim().slice(0,200),days:days}:null;
 }
 function cxWeekApply(o){
-  var M=coachMem(),old=cxWeek(),i=old?cxWeekIdx(old):-1,keep=old&&!o.fresh&&i>=0&&i<7;
+  var M=coachMem(),old=cxWeek(),had={};
+  /* a demo the player asked for stays with its step when the plan is sent again */
+  if(old) old.days.forEach(function(d){ if(d&&Array.isArray(d.demos)&&Array.isArray(d.steps)) d.steps.forEach(function(s,k){ var c=d.demos[k]; if(c&&c.d&&(!had['s'+s]||c.how)) had['s'+s]=c; }); });
+  o.days.forEach(function(d){ (d.steps||[]).forEach(function(s,k){ var c=had['s'+s],now=d.demos&&d.demos[k]; if(!c||(now&&!c.how)) return; if(!d.demos) d.demos=d.steps.map(function(){ return null; }); d.demos[k]=c; }); });
+  var i=old?cxWeekIdx(old):-1,keep=old&&!o.fresh&&i>=0&&i<7;
   M.week={start:keep?old.start:cxDay(),goal:o.goal||(keep?old.goal:''),days:o.days,made:Date.now(),done:keep&&old.done&&typeof old.done==='object'?old.done:{}};
   /* the routine's ticks on the Daily screen stay with an update; a fresh plan starts clean */
   if(keep&&old.ticks&&typeof old.ticks==='object') M.week.ticks=old.ticks;

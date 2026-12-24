@@ -138,6 +138,8 @@ Plug in your own model (Anthropic, any OpenAI-compatible service, or one running
 - **It remembers you.** The coach keeps short notes on your level, goals and what keeps going wrong, on your device, so it never asks twice. You can read and delete them.
 - **Tap to answer.** Most questions come with answer buttons, so you rarely have to type.
 - **A plan that becomes your daily routine.** The coach shows you a plan first, and once you agree it sets up your Daily screen: today's parts with their minutes, a timer that walks you through them (and keeps running when a part opens another tool), and ticks that log the day. No picking what to practise each day. The coach adjusts the rest of the week after your takes, and the routine repeats until you ask for a new week.
+- **Play along with every step.** Each step of the routine opens the animated neck with its own notes, a timer, a tempo and a click: hear how a quarter-tone bend or a chord change should sound, see where it is played, and read how to tell yours is right. The warm-up is a random finger exercise from your level's list of 13. With a model connected, Daily shows only what your coach picked; without one it keeps the exercise of the day.
+- **Tempo progress.** Say how a tempo felt after an exercise and the next session starts from there. Your coach sees the history (60 bpm on Monday, 70 on Tuesday) and raises the plan with you.
 - **Name a song, get a chart.** The coach drafts the chords by section, capo, tempo and strum pattern for you to check, save to Songs for the play-along, or practise right there.
 - **A weekly recap** from your takes, in plain words: "your G to C change went from 180 ms late to 40 ms late."
 - **Ask the coach why** on any lesson step or quiz answer, and turn the questions you missed into a five-minute drill.
@@ -308,7 +310,9 @@ js/coach/             the AI coach: timing analysis (take.js), recording and
                       the screen, memory and answer buttons (coach-ui.js),
                       week plan, song charts, recap, tips, read-aloud and
                       explain buttons (coach-extras.js), the Daily routine
-                      from an agreed plan (daily-routine.js)
+                      from an agreed plan (daily-routine.js),
+                      play-along steps (step-demo.js), tempo progress
+                      (tempo-log.js)
 cast/                 the Chromecast TV receiver
 docs/  tools/  tests/
 ```

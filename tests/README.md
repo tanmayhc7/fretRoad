@@ -33,6 +33,9 @@ python3 ui_coach_memory.py  # AI coach: notes kept between sessions, answer butt
 python3 ui_coach_extras.py  # AI coach extras: explain, daily tip, mistake drill, week plan, song charts, recap, read aloud
 python3 ui_routine.py       # Daily routine from an agreed coach plan: ask first, parts with timers, ticks, repeat after day 7
 python3 ui_routine_qa.py    # Daily routine: regression checks for the PR 43 QA findings
+python3 ui_step_demo.py     # play-along for each routine step (notation, reading a step's words, measured pitch of bends), tempo progress, Daily with and without a model
+python3 ui_step_demo_qa.py  # play-along steps: regression checks for the QA findings
+python3 ui_step_demo_review.py # play-along, tempo and coach-led Daily: regression checks for the PR review findings
 python3 ui_adapt.py         # Adaptive story (detours, carry-over questions), song picks by genre, take comparison, voice input
 python3 ui_coach_extras_qa.py  # AI coach extras: regression checks for the PR 39 QA findings
 python3 ui_coach_here.py    # coach anywhere: ask box on Sandbox/Songs/Daily, sandbox prompts and positions, routine check-in, coach quiz, streak nudge
