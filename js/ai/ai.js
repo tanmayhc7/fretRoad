@@ -13,6 +13,10 @@ function aiCfg(){ try{ var o=JSON.parse(localStorage.getItem(AI.cfgKey)||'{}'); 
 function aiSaveCfg(c){ try{ localStorage.setItem(AI.cfgKey,JSON.stringify(c)); }catch(e){} }
 function aiValues(id){ var c=aiCfg(),p=AI.providers[id]; if(!p) return {}; var v=(c.vals&&c.vals[id])||{},o={}; p.fields.forEach(function(f){ o[f.key]=v[f.key]!==undefined?v[f.key]:(f.def||''); }); return o; }
 function aiConfigured(){ var c=aiCfg(),p=AI.providers[c.provider]; if(!p) return false; var v=aiValues(c.provider); return p.fields.every(function(f){ return f.optional||!!String(v[f.key]||'').trim(); }); }
+/* has the model that is set up now ever answered? Saved settings alone do not say so: the address may be wrong. Never holds a key */
+function aiSig(){ var c=aiCfg(),p=AI.providers[c.provider]; if(!p) return ''; var v=aiValues(c.provider); return JSON.stringify([c.provider].concat(p.fields.filter(function(f){ return !f.secret; }).map(function(f){ return String(v[f.key]).trim(); }))); }
+function aiAnswered(sig){ try{ localStorage.setItem(AI.cfgKey+'-ok',sig||aiSig()); }catch(e){} }
+function aiConnected(){ if(!aiConfigured()) return false; try{ return localStorage.getItem(AI.cfgKey+'-ok')===aiSig(); }catch(e){ return false; } }
 /* plain http is only for a model on your own machine or network, so a key is never sent in the clear across the internet */
 function aiUrlOk(u){
   var m=/^(https?):\/\/([^\/:?#@]+|\[[^\]]+\])(?::\d+)?(?:[\/?#]|$)/i.exec(String(u||'').trim()); if(!m) return false;
@@ -20,9 +24,11 @@ function aiUrlOk(u){
   var ip=/^(127\.\d{1,3}\.\d{1,3}\.\d{1,3}|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3})$/;
   return h==='localhost'||h==='[::1]'||ip.test(h)||/^[a-z0-9-]+\.local$/.test(h);
 }
-function aiFetch(url,opts){
+/* a week of practice with every step written out is a long answer, and a model on your own computer writes slowly */
+function aiTimeout(r){ return r&&r.task==='coach'?300000:AI.timeout; }
+function aiFetch(url,opts,ms){
   if(!aiUrlOk(url)) return Promise.reject(new Error('Use an https address (http is only allowed for a model on this computer or your own network).'));
-  var ctl=typeof AbortController!=='undefined'?new AbortController():null, to=ctl&&setTimeout(function(){ctl.abort()},AI.timeout); if(ctl) opts.signal=ctl.signal;
+  var ctl=typeof AbortController!=='undefined'?new AbortController():null, to=ctl&&setTimeout(function(){ctl.abort()},ms||AI.timeout); if(ctl) opts.signal=ctl.signal;
   return fetch(url,opts).then(function(r){ if(to) clearTimeout(to); return r.text().then(function(t){
       if(r.status===404&&/model/i.test(t)) throw new Error('That model name was not found (404). Check the spelling, for example claude-opus-5-5 or gpt-5. The server said: '+t.slice(0,160));
       if(!r.ok) throw new Error('The model answered with an error ('+r.status+'): '+t.slice(0,200));
@@ -32,16 +38,16 @@ function aiFetch(url,opts){
 }
 function aiAsk(req){
   var c=aiCfg(),p=AI.providers[c.provider]; if(!p) return Promise.reject(new Error('No AI model is set up yet. Open "AI settings" and plug in your own.'));
-  var v=aiValues(c.provider); req=req||{};
+  var v=aiValues(c.provider),sig=aiSig(); req=req||{};
   /* a conversation (the coach) comes as messages; one-off questions (the riff helper) as a single user text */
-  var msgs=Array.isArray(req.messages)?req.messages.filter(function(m){ return m&&(m.role==='user'||m.role==='assistant')&&typeof m.content==='string'&&m.content.trim(); }).map(function(m){ return {role:m.role,content:m.content.slice(0,12000)}; }):null;
+  var msgs=Array.isArray(req.messages)?req.messages.filter(function(m){ return m&&(m.role==='user'||m.role==='assistant')&&typeof m.content==='string'&&m.content.trim(); }).map(function(m){ return {role:m.role,content:m.content.slice(0,30000)}; }):null;
   if(msgs&&!msgs.length) msgs=null; var user=String(req.user||(msgs?msgs[msgs.length-1].content:''));
   if(!msgs) msgs=[{role:'user',content:user}];
   /* cacheSystem: how many leading characters of the system prompt stay the same from one message to the next (the coach's standing
      instructions), so a provider that caches prompts can reuse them */
   var sys=String(req.system||''),cacheAt=Math.max(0,Math.min(sys.length,+req.cacheSystem||0));
   return Promise.resolve().then(function(){ return p.ask({task:req.task||'',system:sys,cacheAt:cacheAt,user:user,messages:msgs,data:req.data||null},v); })
-    .then(function(t){ if(t&&typeof t==='object'&&typeof t.text==='string') t=t.text; if(typeof t!=='string'||!t.trim()) throw new Error('The model sent back no text.'); return t.slice(0,20000); });
+    .then(function(t){ if(t&&typeof t==='object'&&typeof t.text==='string') t=t.text; if(typeof t!=='string'||!t.trim()) throw new Error('The model sent back no text.'); aiAnswered(sig); return t.slice(0,40000); });
 }
 /* no model name typed for an OpenAI-compatible server: use the first one its /models list offers (Ollama, LM Studio, OpenAI and
    OpenRouter all answer it). Remembered for this page visit. */
@@ -54,7 +60,7 @@ function aiOpenAIModel(base,model,h){
 aiRegister({id:'openai',name:'OpenAI-compatible (OpenAI, Ollama, LM Studio, OpenRouter...)',fields:[
   {key:'base',label:'Address',def:'http://localhost:11434/v1'},{key:'model',label:'Model name (empty: the first model the server lists)',def:'',optional:true},{key:'key',label:'Key (leave empty for a local model)',secret:true,optional:true}],
   ask:function(r,v){ var h={'Content-Type':'application/json'},base=String(v.base).replace(/\/+$/,''); if(v.key) h.Authorization='Bearer '+v.key;
-    return aiOpenAIModel(base,v.model,h).then(function(model){ return aiFetch(base+'/chat/completions',{method:'POST',headers:h,body:JSON.stringify({model:model,temperature:.2,messages:[{role:'system',content:r.system}].concat(r.messages||[{role:'user',content:r.user}])})}); })
+    return aiOpenAIModel(base,v.model,h).then(function(model){ return aiFetch(base+'/chat/completions',{method:'POST',headers:h,body:JSON.stringify({model:model,temperature:.2,messages:[{role:'system',content:r.system}].concat(r.messages||[{role:'user',content:r.user}])})},aiTimeout(r)); })
       .then(function(j){ var m=j&&j.choices&&j.choices[0]&&j.choices[0].message; return m&&m.content; }); }});
 /* people type "Opus 5.5", "opus", "Claude Sonnet" or "claude-opus-5-5": turn the friendly forms into the API's model id.
    A family with no version gets the newest one known here; anything already in id form, or unknown, passes through unchanged. */
@@ -81,7 +87,7 @@ function aiClaudeBody(r,v){
 aiRegister({id:'anthropic',name:'Anthropic Messages API',fields:[
   {key:'base',label:'Address',def:'https://api.anthropic.com'},{key:'model',label:'Model (for example claude-sonnet-5-5; "Opus 5.5" or just "Sonnet" works too; empty means the newest Sonnet)',def:'',optional:true},{key:'key',label:'API key',secret:true}],
   ask:function(r,v){ return aiFetch(String(v.base).replace(/\/+$/,'')+'/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':v.key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
-      body:JSON.stringify(aiClaudeBody(r,v))})
+      body:JSON.stringify(aiClaudeBody(r,v))},aiTimeout(r))
       .then(function(j){
         /* newer models can answer with several blocks (for example thinking first, then text): keep every text block */
         var t=j&&Array.isArray(j.content)?j.content.filter(function(b){ return b&&b.type==='text'&&typeof b.text==='string'; }).map(function(b){ return b.text; }).join('\n\n').trim():'';
@@ -90,4 +96,4 @@ aiRegister({id:'anthropic',name:'Anthropic Messages API',fields:[
 aiRegister({id:'json',name:'My own server (simple JSON)',fields:[
   {key:'url',label:'Address that receives the request',def:''},{key:'auth',label:'Authorization header value (optional)',secret:true,optional:true}],
   ask:function(r,v){ var h={'Content-Type':'application/json'}; if(v.auth) h.Authorization=v.auth;
-    return aiFetch(v.url,{method:'POST',headers:h,body:JSON.stringify({task:r.task,system:r.system,user:r.user,messages:r.messages,data:r.data})}).then(function(j){ return typeof j==='string'?j:(j&&j.text); }); }});
+    return aiFetch(v.url,{method:'POST',headers:h,body:JSON.stringify({task:r.task,system:r.system,user:r.user,messages:r.messages,data:r.data})},aiTimeout(r)).then(function(j){ return typeof j==='string'?j:(j&&j.text); }); }});

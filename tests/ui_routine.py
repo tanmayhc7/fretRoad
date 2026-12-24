@@ -39,7 +39,7 @@ with sync_playwright() as p:
     pg=ctx.new_page(); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)))
     pg.goto(URL); pg.wait_for_selector('#v-map:not([hidden])')
     pg.evaluate("aiSaveCfg({provider:'openai',vals:{openai:{base:'https://models.example.test/v1',model:'m',key:'k'}}})")
-    pg.evaluate("location.hash='warmup'"); pg.wait_for_selector('#v-warm:not([hidden]) .dr-none')
+    pg.evaluate("location.hash='warmup'"); pg.wait_for_selector('#v-warm:not([hidden]) .jam-head')
     check('no routine card before a plan',pg.locator('#drCard').count()==0)
     pg.evaluate("location.hash='coach'"); pg.wait_for_selector('#v-coach:not([hidden])')
     idle="!CO.busy&&!document.querySelector('#coMsgs .wait')"

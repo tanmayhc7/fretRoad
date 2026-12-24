@@ -165,7 +165,7 @@ function coachMemDraw(){
   if(typeof cxCardDraw==='function') cxCardDraw();
 }
 /* the current chat and setup survive a reload; "New session" clears them (but not the notes) */
-function coachSaveSession(){ if(!CO.plan) return; var M=coachMem(); M.chat=CO.msgs.slice(-40).map(function(m){ var o={role:m.role,content:String(m.content).slice(0,12000)}; if(m.report) o.report=m.report; return o; }); M.plan=CO.plan; persist(); }
+function coachSaveSession(){ if(!CO.plan) return; var M=coachMem(); M.chat=CO.msgs.slice(-40).map(function(m){ var o={role:m.role,content:String(m.content).slice(0,40000)}; if(m.report) o.report=m.report; return o; }); M.plan=CO.plan; persist(); }
 function coachLoadSession(){
   if(CO.rec) coachStopTake(true); CO.loaded=true; CO.saveRef=save; CO.sid++; CO.busy=false; CO.other=null; CO.takes=[]; CO.msgs=[]; CO.plan=null; var M=coachMem(); CO.prevSeen=M.seen||0;
   if(Array.isArray(M.chat)) CO.msgs=M.chat.filter(function(m){ return m&&(m.role==='user'||m.role==='assistant')&&typeof m.content==='string'; });
@@ -237,7 +237,10 @@ function coachPlanCard(host,o){
   var b=mkBtn(c,'Use this setup','primary',function(){ CO.plan=ctPlan(o,CO.plan); coachFormFromPlan(); b.textContent='Set up'; b.disabled=true; toast('Practice setup updated.'); });
   host.appendChild(c);
 }
-function coachHistory(){ var m=CO.msgs.slice(-16); while(m.length&&m[0].role!=='user') m.shift(); return m; }
+/* only the newest plan goes back in full: an older one is several thousand tokens that no longer matter */
+function coachHistory(){ var m=CO.msgs.slice(-16),kept=false; while(m.length&&m[0].role!=='user') m.shift();
+  for(var i=m.length-1;i>=0;i--) if(m[i].role==='assistant'&&/```week/i.test(m[i].content)){ if(kept) m[i]={role:'assistant',content:m[i].content.replace(/```week[\s\S]*?(?:```|$)/gi,'(an earlier plan, since replaced)')}; kept=true; }
+  return m; }
 function coachSend(text){
   var inp=$('#coIn'),typed=text===undefined; text=String(typed?inp.value:text).trim(); if(!text||CO.busy) return;
   var o=CO.other; if(typed&&o&&o.host.isConnected&&!o.host.classList.contains('used')){ var a=o.picked(); a[o.gi]=a[o.gi]?a[o.gi]+', '+text:text; text=o.join(a); }

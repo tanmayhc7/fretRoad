@@ -160,7 +160,11 @@ function cxWeekParse(t){
   return days.length?{fresh:o.new===true,goal:String(o.goal||'').replace(/\s+/g,' ').trim().slice(0,200),days:days}:null;
 }
 function cxWeekApply(o){
-  var M=coachMem(),old=cxWeek(),i=old?cxWeekIdx(old):-1,keep=old&&!o.fresh&&i>=0&&i<7;
+  var M=coachMem(),old=cxWeek(),had={};
+  /* a demo the player asked for stays with its step when the plan is sent again */
+  if(old) old.days.forEach(function(d){ if(d&&Array.isArray(d.demos)&&Array.isArray(d.steps)) d.steps.forEach(function(s,k){ var c=d.demos[k]; if(c&&c.d&&(!had['s'+s]||c.how)) had['s'+s]=c; }); });
+  o.days.forEach(function(d){ (d.steps||[]).forEach(function(s,k){ var c=had['s'+s],now=d.demos&&d.demos[k]; if(!c||(now&&!c.how)) return; if(!d.demos) d.demos=d.steps.map(function(){ return null; }); d.demos[k]=c; }); });
+  var i=old?cxWeekIdx(old):-1,keep=old&&!o.fresh&&i>=0&&i<7;
   M.week={start:keep?old.start:cxDay(),goal:o.goal||(keep?old.goal:''),days:o.days,made:Date.now(),done:keep&&old.done&&typeof old.done==='object'?old.done:{}};
   /* the routine's ticks on the Daily screen stay with an update; a fresh plan starts clean */
   if(keep&&old.ticks&&typeof old.ticks==='object') M.week.ticks=old.ticks;

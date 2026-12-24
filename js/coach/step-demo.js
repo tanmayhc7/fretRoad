@@ -55,6 +55,8 @@ function sdPc(l,a){ return pcFromName(l+(!a?'':(/#|♯|sharp/.test(a)?'#':'b')))
 function sdInfer(text){
   var raw=drPlain(text).replace(/[’`]/g,"'"),bm=/(\d{2,3})(?:\s*(?:-|–|to)\s*\d{2,3})?\s*bpm/i.exec(raw),bpm=bm?Math.max(40,Math.min(160,+bm[1])):0;
   raw=raw.replace(/\b(?:no|without)\s+(?:any\s+)?(?:bend(?:s|ing)?|vibrato|slid(?:es|ing))\b/gi,' ');
+  /* palm muting is not a dead strum, and neither is one string kept quiet */
+  var palm=/palm[- ]?mut/i.test(raw); raw=raw.replace(/palm[- ]?mut(?:ed|ing|e|es)?/gi,' ');
   var t=raw.toLowerCase(),out=null,note='';
   /* strings: "G string", "low E and A strings", "3rd string", "string 3" */
   var str=[],m,re=/\b(low |high |thin |thick )?([A-Ga-g])(?=[ -]strings?\b|(?:\s*(?:,|and|&)\s*(?:the\s+)?(?:low |high )?[A-Ga-g]\b)+[ -]strings?\b)/g;
@@ -64,6 +66,7 @@ function sdInfer(text){
   var fr=[]; function addF(x){ x=+x; if(x>=0&&x<=SD_MAXF&&fr.indexOf(x)<0) fr.push(x); }
   if((m=/\bfrets?\s+(\d{1,2})((?:\s*(?:-|–|to|and|,|&)\s*\d{1,2})*)/.exec(t))){ addF(m[1]); (m[2].match(/\d+/g)||[]).forEach(addF); }
   if(!fr.length&&(m=/\b(\d{1,2})(?:st|nd|rd|th)?(?:\s*(?:-|–|to|and|&)\s*(\d{1,2})(?:st|nd|rd|th)?)?[ -]frets?\b/.exec(t))){ addF(m[1]); if(m[2]) addF(m[2]); }
+  var legato=/hammer|pull[- ]?off|\btrill/.test(t); if(legato&&/\bopen\b/.test(t)) addF(0);
   /* scales: "A minor pentatonic box 1", "C major scale" */
   var sc=new RegExp('\\b'+SD_KEY+'[ -]+(major pentatonic|minor pentatonic|pentatonic minor|pentatonic major|pentatonic|minor blues|major blues|blues|natural minor|harmonic minor|melodic minor|dorian|mixolydian|phrygian|lydian|locrian|major|minor|maj|min)\\b(?: (scale|box|mode))?').exec(raw);
   if(!sc&&(m=new RegExp('\\b'+SD_KEY+'m pentatonic\\b').exec(raw))) sc=[m[0],m[1],m[2],'minor pentatonic'];
@@ -79,7 +82,9 @@ function sdInfer(text){
     var f=given.length?given[0]:(quarter?base:(bend||vib?base+2:base)); if(f>12&&!given.length) f-=12;
     var N=function(x){ return SD_LET[s]+x; };
     if(!str.length||!given.length) note=sdSpotNote(str.length,given.length,s,f);
-    var up=given.length>1&&given[1]!==f?given[1]:Math.min(SD_MAXF,f+2),lo=Math.min(f,up),hi=Math.max(f,up),P=[];
+    var up=given.length>1&&given[1]!==f?given[1]:Math.min(SD_MAXF,f+2);
+    if(legato&&fr.indexOf(0)>=0){ up=given.length?given[0]:2; if(!slide&&!bend&&!vib) f=0; if(!given.length) note=str.length?'':'Your step does not name a string, so this uses the '+SNAME[s]+' string.'; }
+    var lo=Math.min(f,up),hi=Math.max(f,up),P=[];
     if(bend){
       var tgt=f+Math.round(amt*2),wide=/wide/.test(t);
       P.push('Plain note, no bend: '+N(f)+'*2');
@@ -105,13 +110,13 @@ function sdInfer(text){
     var o2=fr.length&&fr[0]>0&&fr[0]<=12?fr[0]:1,rows=str.length?str:[5,4,3]; out=(bpm||60)+' bpm; '+rows.map(function(x){ return [0,1,2,3].map(function(i){ return SD_LET[x]+(o2+i)+'*.5'; }).join(' '); }).join(' | ');
   }
   else {
-    var ch=sdChords(raw),pat=sdPattern(raw),muted=/muted|chuck/.test(t);
+    var ch=sdChords(raw),pat=sdPattern(raw),muted=/\bmuted (?:strum|string|chord|stroke|hit|scratch|down|up|eighth|sixteenth|quarter)|\bchuck|\bchk\b|\bscratch(?:es|ing)? strum/.test(t); if(palm) note='The demo rings without palm muting. Rest the side of your picking hand on the strings by the bridge to make each stroke short and thick.';
     if(ch.length){
       if(/travis|finger ?-?pick|fingerstyle/.test(t)||/arpeggi/.test(t)){ var tr=/travis/.test(t); out=(bpm||60)+' bpm; ring; '+ch.map(function(c){ return c+': '+sdPicked(c,tr); }).join(' | '); }
       else out=(bpm||70)+' bpm; '+ch.map(function(c){ return c+': '+(pat||['D','D','D','D'].map(function(x){ return [x,1]; })).map(function(p){ return p[0]==='-'?'-*'+p[1]:'('+c+')'+(muted||p[0]==='X'?'x':(p[0]==='U'?'u':''))+'*'+p[1]; }).join(' '); }).join(' | ');
     }
     else if(pat||muted||/\bstrum/.test(t)){
-      note='Your step does not name a chord, so this uses Em.'; out=(bpm||70)+' bpm; Strum: '+(pat||[['D',1],['D',1],['D',1],['D',1]]).map(function(p){ return p[0]==='-'?'-*'+p[1]:'(Em)'+(muted||p[0]==='X'?'x':(p[0]==='U'?'u':''))+'*'+p[1]; }).join(' ');
+      note=(note?note+' ':'')+'Your step does not name a chord, so this uses Em.'; out=(bpm||70)+' bpm; Strum: '+(pat||[['D',1],['D',1],['D',1],['D',1]]).map(function(p){ return p[0]==='-'?'-*'+p[1]:'(Em)'+(muted||p[0]==='X'?'x':(p[0]==='U'?'u':''))+'*'+p[1]; }).join(' ');
     }
     else if(/alternate pick|down[- ]?up pick|\bdown-up-down/.test(t)){ var a=SD_LET[str.length?str[0]:2]+(fr[0]||0); out=(bpm||60)+' bpm; Down, up, down, up: '+[1,2,3,4,5,6,7,8].map(function(){ return a+'*.5'; }).join(' '); }
     else if(str.length&&fr.length) out=(bpm||60)+' bpm; '+str.map(function(x){ return fr.map(function(y){ return SD_LET[x]+y; }).join(' '); }).join(' ');
@@ -161,7 +166,7 @@ function sdPicked(c,travis){
 
 /* ---------- today's Daily exercise, spelled out ---------- */
 function sdWarmEx(){
-  if(typeof exerciseFor!=='function'||!warmLevel()||!warmTrack()) return null; var w=warmData(),k=dayKey(),d=w.days.hasOwnProperty(k)?warmFind(w.days[k]):null;
+  if(typeof exerciseFor!=='function'||!warmLevel()||!warmTrack()) return null; var w=warmData(),k=dayKey(),d=w.days.hasOwnProperty(k)&&!(w.pick&&w.pick.d===k)?warmFind(w.days[k]):null;
   return d||warmToday();
 }
 function sdWarmDemo(x){
@@ -178,11 +183,13 @@ function sdWarmDemo(x){
   return D.phrases.length?D:null;
 }
 
+/* when the coach wrote this day */
+function sdMade(day){ var w=cxWeek(); return +day.made||(w&&+w.made)||0; }
 /* ---------- which demo a step gets: {D, note, src, how, check, warm} ---------- */
 function sdFor(day,k,step){
-  var c=Array.isArray(day.demos)?day.demos[k]:null,D=c&&typeof c==='object'&&c.d?sdParse(c.d):null;
+  var made=sdMade(day),c=Array.isArray(day.demos)?day.demos[k]:null,D=c&&typeof c==='object'&&c.d?sdParse(c.d):null;
   /* play it at the tempo the player has reached */
-  function pace(D){ D.at=D.bpm; var tp=sdTp(step,null,D); if(tp) D.bpm=tpStart(tp.key,tp.bpm); return D; }
+  function pace(D){ D.at=D.bpm; var tp=sdTp(step,null,D); if(tp) D.bpm=tpStart(tp.key,tp.bpm,made); return D; }
   if(D) return {D:pace(D),note:'',src:'coach',how:c.how||'',check:c.check||''};
   if(sdIsPlainWarm(step)){ var x=sdWarmEx(); D=x&&sdWarmDemo(x); return D?{D:D,note:'',src:'warm',how:'',check:'',warm:x}:null; }
   var i=sdInfer(step.text); return i?{D:pace(sdParse(i.demo)),note:i.note,src:'words',how:'',check:''}:null;
@@ -259,27 +266,32 @@ function sdTickAt(t){ var o=ac.createOscillator(),g=ac.createGain(); o.type='tri
    round and round until the timer ends */
 function sdPlay(only,practice){
   var g=sdNow(); if(!g) return; sdStop(); initAudio(); if(!ac){ toast('This browser cannot play sound.'); return; } if(ac.state==='suspended') ac.resume(); if(!soundOn) toast('Sound is off. Turn it on in the top bar to hear the demo.');
-  if(typeof MT!=='undefined'&&MT.on) metroStop();
+  /* one exercise sounds at a time */
+  if(MT.on) metroStop(); if(W.timer||FA.playing||(window.PK&&PK.playing)) warmStop();
   SD.only=only===undefined||only===null?-1:only; SD.at=-1; var spb=60/sdBpm(g),T=sdLay(g.D,spb,SD.only),lead=practice?4:0;
   /* the click keeps time; when just listening it stays out of the way of bends and vibrato, where the pitch is what to listen for */
   var click=SD.click!==null?SD.click:(!!practice||!g.D.phrases.some(function(p){ return p.ev.some(function(e){ return e.bend||e.vib; }); }));
   var t0=ac.currentTime+.15+lead*spb;
-  SD.play={T:T,spb:spb,t0:t0,from:t0,round:(Math.ceil(T.secs/spb-.01)+1)*spb,next:0,beat:-lead,lead:lead,click:click,ring:g.D.ring,key:SD.open,practice:!!practice};
-  sdFeed(); SD.timer=setInterval(sdFeed,100); SD.raf=requestAnimationFrame(sdFrame); sdButtons();
+  SD.play={T:T,spb:spb,t0:t0,from:t0,round:(Math.ceil(T.secs/spb-.01)+(practice?0:1))*spb,next:0,beat:-lead,lead:lead,click:click,ring:g.D.ring,key:SD.open,practice:!!practice};
+  sdLive(false); sdFeed(); SD.timer=setInterval(sdFeed,100); SD.raf=requestAnimationFrame(sdFrame); sdButtons();
 }
+/* a screen reader follows the caption note by note, but not while the notes are sounding */
+function sdLive(on){ var c=$('#sdPanel .dr-cap'); if(c) c.setAttribute('aria-live',on?'polite':'off'); }
+/* back on Daily, or on this tab, with a step's timer still running: play along again */
+function sdResume(){ var t=drToday(),s=t&&DR.idx>=0&&!DR.paused&&DR.day===t.key&&drSteps(t.day)[DR.idx]; if(s&&!SD.play&&!SD.shut&&drOnDaily()&&sdFor(t.day,DR.idx,s)) sdTimer(DR.idx,true); }
 function sdBpm(g){ return SD.bpm&&SD.bpmKey===SD.open?SD.bpm:tpClamp(g.D.bpm); }
 function sdFeed(){
   var P=SD.play; if(!P) return; var now=ac.currentTime,to=now+1.2,loop=P.practice||SD.loop;
   for(;;){
     while(P.next<P.T.ev.length&&P.t0+P.T.ev[P.next].x<to){ var late=now-(P.t0+P.T.ev[P.next].x); if(late<.05&&soundOn) sdSound(P.T,P.next,P.t0,P.ring); P.next++; }
     while((P.click||P.beat<0)&&P.beat*P.spb<P.T.secs-.01&&P.t0+P.beat*P.spb<to){ if(P.t0+P.beat*P.spb>=now&&soundOn) sdTickAt(P.t0+P.beat*P.spb); P.beat++; }
-    if(P.next<P.T.ev.length||P.t0+P.T.secs+P.spb>=to||!loop) break;
+    if(P.next<P.T.ev.length||P.t0+P.round>=to||!loop) break;
     /* whole beats between rounds, so the click never skips */
-    P.looped=true; P.t0+=P.round; P.next=0; P.beat=P.click?-1:0;
+    P.looped=true; P.t0+=P.round; P.next=0; P.beat=P.click&&!P.practice?-1:0;
   }
   if(P.next>=P.T.ev.length&&now>P.t0+P.T.secs+.1&&!loop) sdStop();
 }
-function sdStop(){ clearInterval(SD.timer); SD.timer=0; cancelAnimationFrame(SD.raf); SD.nodes.splice(0).forEach(function(n){ n.onended=null; try{ n.stop(); }catch(e){} try{ n.disconnect(); }catch(e){} }); var was=SD.play; SD.play=null; if(was){ sdShow(null,0); sdButtons(); } }
+function sdStop(){ clearInterval(SD.timer); SD.timer=0; cancelAnimationFrame(SD.raf); SD.nodes.splice(0).forEach(function(n){ n.onended=null; try{ n.stop(); }catch(e){} try{ n.disconnect(); }catch(e){} }); var was=SD.play; SD.play=null; if(was){ sdLive(true); sdShow(null,0); sdButtons(); } }
 /* the note before or after the one last shown, one at a time */
 function sdStep(d){
   var g=sdNow(); if(!g) return; var was=SD.at; if(SD.play){ was=SD.cur; } sdStop(); var spb=60/sdBpm(g),T=sdLay(g.D,spb,SD.only),i=(was===undefined?-1:was)+d;
@@ -289,8 +301,8 @@ function sdStep(d){
 }
 /* sound off mid-demo stops what is already queued; leaving Daily stops the demo */
 addEventListener('hashchange',function(){ if(SD.play) sdStop(); });
-document.addEventListener('visibilitychange',function(){ if(document.hidden&&SD.play) sdStop(); });
-$('#snd').addEventListener('click',function(){ if(!soundOn&&SD.play) sdStop(); });
+document.addEventListener('visibilitychange',function(){ if(document.hidden){ if(SD.play) sdStop(); } else sdResume(); });
+$('#snd').addEventListener('click',function(){ setTimeout(function(){ if(!soundOn&&SD.play) sdStop(); },0); }); /* after the button's own handler */
 
 /* ---------- picture: the same neck as the Daily exercises, with the note to play lit up, bent and wobbling as it sounds ---------- */
 function sdNow(){ return SD.g&&SD.gKey===SD.open&&$('#sdPanel')?SD.g:sdFind(); }
@@ -349,6 +361,7 @@ function sdChip(e){ if(!e.notes.length) return '·'; if(e.chord) return e.mute?'
 /* ---------- in the routine card ---------- */
 function sdButtons(){ var p=$('#sdPanel'); if(!p) return; var b=p.querySelector('.sd-play'),P=SD.play; if(b) b.textContent=P&&!P.practice?'Stop':'Hear it once'; }
 function sdKey(t,k){ return t.key+'|'+k; }
+function sdSig(t,k,s){ var x=sdIsPlainWarm(s)?sdWarmEx():null,c=Array.isArray(t.day.demos)&&t.day.demos[k]; return [t.key,k,x?x.id:s.text,(c&&c.d)||''].join('|'); }
 /* which step's play-along is open: the one tapped, the one the timer is on, or the first one still to do (coach's Daily only) */
 function sdOpenKey(t){
   if(SD.day!==t.key){ SD.day=t.key; SD.open=''; SD.shut=false; } var st=drSteps(t.day),a=drTicks(t),cur=SD.open?+SD.open.split('|')[1]:-1;
@@ -371,8 +384,8 @@ function sdMount(li,body,ctl,t,s,k){
   var c=Array.isArray(t.day.demos)&&t.day.demos[k]; if(c&&c.how) body.appendChild(sdLine('How: ',c.how));
   /* the tempo: where to start today, and once the step is done, how it felt */
   var tp=sdTp(s,x,g&&g.D);
-  if(tp){ var hint=tpHint(tp.key); if(hint&&!tpToday(tp.key)){ var hp=sdLine('',hint); hp.classList.add('tp-hint'); body.appendChild(hp); }
-    if(ticked) li.appendChild(tpAsk(tp.key,tp.name,SD.used&&SD.used.key===key?SD.used.bpm:tpStart(tp.key,tp.bpm),drRefresh)); }
+  if(tp){ var hint=tpHint(tp.key,x?0:sdMade(t.day),tp.bpm); if(hint&&!tpToday(tp.key)){ var hp=sdLine('',hint); hp.classList.add('tp-hint'); body.appendChild(hp); }
+    if(ticked) li.appendChild(tpAsk(tp.key,tp.name,SD.used&&SD.used.sig===sdSig(t,k,s)?SD.used.bpm:(x&&W.played&&W.played.id===x.id?W.played.bpm:tpStart(tp.key,tp.bpm,x?0:sdMade(t.day))),drRefresh)); }
   if(g&&!ticked){ var how=x||(c&&c.how)?'':sdHow(g.D); if(how) body.appendChild(sdLine('How: ',how)); if(!open) body.appendChild(sdLine('Sounds right when: ',g.check||sdChecks(g.D)[0])); }
   if(g){ var tb=mkBtn(ctl,open?'Close':'Play along','quiet sd-open',function(){ if(SD.open===key){ sdStop(); SD.open=''; SD.shut=true; drRefresh(); return; } sdStop(); SD.open=key; SD.shut=false; SD.only=-1; SD.at=-1; SD.fail=''; drRefresh(); var q=$('#sdPanel'); if(q&&q.scrollIntoView) q.scrollIntoView({behavior:RM?'auto':'smooth',block:'nearest'}); });
     tb.setAttribute('aria-expanded',open?'true':'false'); tb.setAttribute('aria-label',(open?'Close the play-along: ':'Play along and hear how it should sound: ')+(x?x.name:drPlain(s.text))); }
@@ -398,6 +411,8 @@ function sdHow(D){
 function sdNote(txt,cls){ var p=document.createElement('p'); p.className='jsub '+(cls||''); p.textContent=txt; return p; }
 /* the play-along: neck, the note to play in words, the notes of this part, tempo, and the step's timer */
 function sdPanel(t,k,s,g){
+  /* another exercise in this place (a swap, a new plan, a new demo) starts whole and at its own tempo */
+  var sig=sdSig(t,k,s); if(SD.sig!==sig){ SD.sig=sig; SD.only=-1; SD.at=-1; SD.bpm=0; }
   var key=sdKey(t,k),run=DR.idx===k&&DR.day===t.key,P=document.createElement('div'); P.id='sdPanel'; P.className='sd-panel'; P.setAttribute('role','group'); P.setAttribute('aria-label','Play along'); SD.run=run; SD.drawn=''; SD.g=g; SD.gKey=key;
   function mk(tag,cls,par){ var e=document.createElement(tag); e.className=cls; (par||P).appendChild(e); return e; }
   if(g.note) P.appendChild(sdNote(g.note,'sd-assume'));
@@ -410,7 +425,7 @@ function sdPanel(t,k,s,g){
   function opt(txt,on,fn){ var l=mk('label','dr-opt',row),c=document.createElement('input'); c.type='checkbox'; c.checked=on; l.appendChild(c); l.appendChild(document.createTextNode(' '+txt)); c.addEventListener('change',function(){ fn(c.checked); }); }
   opt('Loop',SD.loop,function(v){ SD.loop=v; }); opt('Click',SD.click!==false,function(v){ SD.click=v; if(SD.play) sdPlay(SD.only,SD.play.practice); });
   var tr=mk('div','row sd-tempo'),val=document.createElement('b'),sl=document.createElement('input'); sl.type='range'; sl.min=30; sl.max=200; sl.setAttribute('aria-label','Tempo in beats per minute');
-  function tempo(v,quiet){ v=Math.max(30,Math.min(200,v)); SD.bpm=v; SD.bpmKey=key; SD.used={key:key,bpm:v}; val.textContent=v+' bpm'; sl.value=v; if(!quiet&&SD.play) sdPlay(SD.only,SD.play.practice); }
+  function tempo(v,quiet){ v=Math.max(30,Math.min(200,v)); SD.bpm=v; SD.bpmKey=key; SD.used={sig:sig,bpm:v}; val.textContent=v+' bpm'; sl.value=v; if(!quiet&&SD.play) sdPlay(SD.only,SD.play.practice); }
   tr.appendChild(document.createTextNode('Tempo')); mkBtn(tr,'−','sd-n',function(){ tempo(sdBpm(g)-2); }).setAttribute('aria-label','Slower'); tr.appendChild(val); mkBtn(tr,'+','sd-n',function(){ tempo(sdBpm(g)+2); }).setAttribute('aria-label','Faster'); tr.appendChild(sl);
   sl.addEventListener('input',function(){ tempo(+sl.value,true); }); sl.addEventListener('change',function(){ tempo(+sl.value); }); var b0=sdBpm(g); val.textContent=b0+' bpm'; sl.value=b0;
   if(s.mins&&drTicks(t).indexOf(k)<0){ var clk=mk('div','wtimer sd-clock'); clk.textContent=drFmt(run?Math.max(0,DR.left):s.mins*60); var r3=mk('div','row');

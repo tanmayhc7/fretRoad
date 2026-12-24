@@ -30,7 +30,7 @@ with sync_playwright() as p:
             route.fulfill(status=200,content_type='application/json',headers={'access-control-allow-origin':'*','access-control-allow-headers':'*'},body=json.dumps({'choices':[{'message':{'content':reply or 'ok'}}]}))
         ctx.route('https://models.example.test/**',handle); pg=ctx.new_page(); pg.on('pageerror',lambda e:errs.append(str(e)))
         pg.goto(URL); pg.wait_for_selector('#v-map:not([hidden])')
-        if ai: pg.evaluate("aiSaveCfg({provider:'openai',vals:{openai:{base:'https://models.example.test/v1',model:'m',key:'k'}}})")
+        if ai: pg.evaluate("aiSaveCfg({provider:'openai',vals:{openai:{base:'https://models.example.test/v1',model:'m',key:'k'}}}); aiAnswered()")
         return pg,seen
     def daily(pg): pg.evaluate("location.hash='warmup'"); pg.wait_for_selector('#v-warm:not([hidden]) .jam-head')
     pg,seen=page(save(),reply='```demo\n'+json.dumps({"how":"Improvise on the high strings.","demo":"80 bpm; Lick: B5 B8 e5~*2","check":"It should sing."})+'\n```')
@@ -109,7 +109,7 @@ with sync_playwright() as p:
     # no model
     p3,_=page(save(False),ai=False); daily(p3); check('no model: the app\'s own exercise, with the list to pick from',p3.locator('.wcard').count()==1 and p3.locator('.wcard .wpick').count()==13 and p3.locator('.lvlrow').count()==2)
     p3.locator('.wcard .btn',has_text='Mark as practised').click(); check('no model: the tempo question follows',p3.evaluate("!W.ex.bpm")or p3.locator('.wcard .tp-box').count()==1)
-    p3.evaluate("aiSaveCfg({provider:'openai',vals:{openai:{base:'https://models.example.test/v1',model:'m',key:'k'}}}); aiDailyRefresh()"); check('connecting a model hands Daily to the coach at once',p3.locator('.dr-none').count()==1 and p3.locator('.wcard').count()==0)
+    p3.evaluate("aiSaveCfg({provider:'openai',vals:{openai:{base:'https://models.example.test/v1',model:'m',key:'k'}}}); aiAnswered(); aiDailyRefresh()"); check('connecting a model hands Daily to the coach at once',p3.locator('.dr-none').count()==1 and p3.locator('.wcard').count()==0)
     check('no page errors',not errs,errs)
     b.close()
 print('ui_step_demo: '+('all passed' if all(res) else str(res.count(False))+' FAILED'))

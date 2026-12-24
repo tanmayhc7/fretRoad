@@ -42,7 +42,7 @@ function drTick(k,on){
   persist(); return all;
 }
 /* the player ticks a part, or takes the tick back */
-function drStepDone(k){ var all=drTick(k); if(all) toast('Routine done for today. Nice work.'); drRefresh(); if(all&&typeof warmRender==='function') setTimeout(warmRender,0); }
+function drStepDone(k){ var all=drTick(k); if(all) toast('Routine done for today. Nice work.'); if(warmCoached()&&$('#drCard')){ warmCoachTicked(k); return; } drRefresh(); if(all&&typeof warmRender==='function') setTimeout(warmRender,0); }
 /* the Daily warm-up was logged: tick the routine's warm-up part */
 function drWarmLogged(){ var t=drToday(); if(!t) return; drSteps(t.day).forEach(function(s,k){ if(drIsWarm(s)&&drTicks(t).indexOf(k)<0) drTick(k,true); }); }
 
@@ -63,7 +63,7 @@ function drTickSecond(){
   var all=drTick(k,true),st=t?drSteps(t.day):[],next=-1,a=t?drTicks(t):[];
   for(var j=k+1;j<st.length;j++) if(a.indexOf(j)<0){ next=j; break; }
   toast(all?'Routine done for today. Nice work.':(next>=0?'Time. Next: '+drPlain(st[next].text).slice(0,60):'Time. Part done.'));
-  drPill(); if(all&&drOnDaily()&&typeof warmRender==='function') warmRender(); else drRefresh();
+  drPill(); if(warmCoached()&&drOnDaily()&&$('#drCard')) warmCoachTicked(k); else if(all&&drOnDaily()&&typeof warmRender==='function') warmRender(); else drRefresh();
 }
 /* a small bar at the bottom while a part runs, so a link to another screen keeps the routine going */
 function drPill(){
@@ -143,8 +143,8 @@ function drAskCoach(msg){
 /* a player who never set up Daily: pick a track and level from the plan and the coach's notes instead of asking first, so
    "Open my daily routine" lands on the routine (both can be changed on the Daily screen; the level tip points that out) */
 function drSetupDaily(){
-  var t=drToday(); if(!t) return false; var w=warmData(),txt=JSON.stringify(t.w.days)+' '+coachMem().facts.map(function(f){ return f.t; }).join(' '),first=false;
-  if(!warmTrack()){ w.track=/finger|travis|arpeggio|classical/i.test(txt)?'finger':'strum'; first=true; }
+  var t=drToday(); if(!t) return false; var w=warmData(),txt=t.w.days.map(function(d){ return d.focus+' '+(d.steps||[]).join(' '); }).join(' ')+' '+coachMem().facts.map(function(f){ return f.t; }).join(' '),first=false;
+  if(!warmTrack()){ w.track=/finger ?-?(?:pick|style)|travis|arpeggio|classical/i.test(txt)?'finger':'strum'; first=true; }
   if(!warmLevel()){ w.level=/advanced/i.test(txt)?'advanced':(/intermediate/i.test(txt)?'intermediate':'beginner'); first=true; }
   if(first) persist(); return first;
 }
@@ -186,7 +186,7 @@ function rcAdjust(t,v){
   var u='Today (day '+(t.i+1)+' of my plan) was "'+t.day.focus+'": '+today+'.\nIt felt '+RC_FEEL[v]+'.\nTomorrow is day '+(j+1)+', "'+old.focus+'"'+(old.minutes?' ('+old.minutes+' min)':'')+': '+sdFull(old).join('; ')+'.\nAdjust tomorrow.';
   cxAsk('checkin',u,CX_CHECK).then(function(txt){
     if(ref!==save) return; var d=rcDayParse(txt),W2=cxWeek(); if(!d||W2!==w) throw new Error('no plan');
-    w.days[j]=d; w.adj={day:key,j:j,line:cxClean(String(txt).replace(/```day[\s\S]*?```/gi,'')).replace(/\s+/g,' ').slice(0,200)}; persist();
+    d.made=Date.now(); w.days[j]=d; w.adj={day:key,j:j,line:cxClean(String(txt).replace(/```day[\s\S]*?```/gi,'')).replace(/\s+/g,' ').slice(0,200)}; persist();
   }).catch(function(){ if(ref===save) RC.fail=key; })
   .then(function(){ RC.busy=''; if(ref===save) drRefresh(); });
 }

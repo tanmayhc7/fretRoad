@@ -57,15 +57,19 @@ function warmDeal(id){ var n=warmPool(warmLevel()||'beginner').length; for(var i
 function warmToday(){ var p=warmData().pick; return (p&&p.d===dayKey()&&warmDeal(p.id))||exerciseFor(new Date(),W.bump); }
 function warmPickId(id){ warmData().pick={d:dayKey(),id:id}; persist(); }
 /* once a model is connected, Daily belongs to the coach: only the steps of its plan, no exercise of the app's own beside them */
-function warmCoached(){ return typeof aiConfigured==='function'&&aiConfigured()&&typeof drCard==='function'; }
+function warmCoached(){ if(typeof aiConfigured!=='function'||!aiConfigured()||typeof drCard!=='function') return false;
+  /* settings alone are not a coach: a model that has never answered must not leave Daily empty */
+  return !!cxWeek()||aiConnected()||(coachMem().chat||[]).some(function(m){ return m&&m.role==='assistant'; }); }
+/* the exercise after this one in today's order */
+function warmNext(id){ var n=warmPool(warmLevel()||'beginner').length; for(var i=0;i<n;i++) if(exerciseFor(new Date(),i).id===id) return exerciseFor(new Date(),i+1); return exerciseFor(new Date(),1); }
 function warmStreak(w){ var d=new Date(), n=0; if(!w.days[ymd(d)]&&w.days[ymd(d)]!=='') d.setDate(d.getDate()-1); while(w.days.hasOwnProperty(ymd(d))){n++; d.setDate(d.getDate()-1);} return n; }
 function showWarm(){
   showView('warm'); W.bump=0; W.month=new Date(); W.month.setDate(1); W.lvlTip=false;
   /* once per visit to the app: point out where the level is changed */
   try{ if(!sessionStorage.getItem('fr-lvl-tip')){ sessionStorage.setItem('fr-lvl-tip','1'); W.lvlTip=true; } }catch(e){}
   if(typeof drSetupDaily==='function'&&drSetupDaily()) W.lvlTip=true;
-  if(warmCoached()){ warmRender(); return; }
-  if(!warmTrack()) warmTrackAsk(); else if(!warmLevel()) warmAsk(); else warmRender();
+  if(warmCoached()){ warmRender(); sdResume(); return; }
+  if(!warmTrack()) warmTrackAsk(); else if(!warmLevel()) warmAsk(); else { warmRender(); sdResume(); }
 }
 /* first screen of Daily: strumming with a pick, or fingerpicking */
 function warmTrackAsk(){
@@ -112,14 +116,21 @@ function warmAsk(){
   });
   var cur=warmLevel(); if(cur){ var n=document.createElement('p'); n.className='jsub'; n.textContent='You can change this any time. Your streak and calendar stay.'; host.appendChild(n); }
 }
-function warmStop(){ clearInterval(W.timer); W.timer=0; if(typeof BK!=='undefined'&&BK.on) bkStop(); if(typeof faPause==='function') faPause(); if(typeof pkPause==='function'&&window.PK&&PK.built) pkPause(); }
+function warmStop(){ if(W.timer&&W.go) W.go.textContent='Resume'; clearInterval(W.timer); W.timer=0; if(typeof BK!=='undefined'&&BK.on) bkStop(); if(typeof faPause==='function') faPause(); if(typeof pkPause==='function'&&window.PK&&PK.built) pkPause(); }
 /* Daily with a model connected: the coach's routine for today and the calendar */
+function warmCoachLine(rt,st){ return (rt?'Picked for today by your coach. ':'Your coach picks what you practise each day. ')+(st?st+(st===1?' day':' days')+' in a row.':'Start a streak today.'); }
+/* a step was ticked: the card, the streak and the calendar, leaving a half-written question to the coach and the focus alone */
+function warmCoachTicked(k){
+  var had=document.activeElement&&document.activeElement.classList.contains('dr-tick'),w=warmData(),sub=$('#warmRoot .jam-head .jsub'),grid=$('#warmRoot .dr-cal'); drRefresh();
+  if(had){ var b=$('#drCard').querySelectorAll('.dr-step')[k]; b=b&&b.querySelector('.dr-tick'); if(b) b.focus({preventScroll:true}); }
+  if(sub) sub.textContent=warmCoachLine(drToday(),warmStreak(w)); if(grid){ grid.innerHTML=''; grid.appendChild(warmCalendar(w)); }
+}
 function warmCoachRender(){
   warmStop(); faPark(); var host=$('#warmRoot'),w=warmData(),st=warmStreak(w),rt=drToday(),plan=cxWeek(); host.innerHTML='';
   W.ex=warmLevel()&&warmTrack()?warmToday():null;
   var head=document.createElement('div'); head.className='jam-head'; head.innerHTML='<button class="btn" id="wBack">Back to the map</button><div><h1>Daily practice</h1><p class="jsub"></p></div>'; host.appendChild(head);
   head.querySelector('#wBack').addEventListener('click',function(){ location.hash='map'; });
-  head.querySelector('.jsub').textContent=(rt?'Picked for today by your coach. ':'Your coach picks what you practise each day. ')+(st?st+(st===1?' day':' days')+' in a row.':'Start a streak today.');
+  head.querySelector('.jsub').textContent=warmCoachLine(rt,st);
   if(typeof chMount==='function') chMount('warm',host);
   if(rt) host.appendChild(drCard());
   else { var c=document.createElement('div'); c.className='gcard dr-card dr-none'; host.appendChild(c); var h=document.createElement('h2'),p=document.createElement('p'),r=document.createElement('div'); r.className='row'; c.appendChild(h); c.appendChild(p); c.appendChild(r);
@@ -170,13 +181,15 @@ function warmRender(){
   else if(phrases.length) faMount(card.querySelector('#wAnim'),mslot,{id:ex.id,phrases:phrases,per:ex.per||1,loop:true,noPlay:true,tip:ex.cue||''});
   var go=mkBtn(row,'Start the timer','primary',function(){
     if(W.timer){ warmStop(); go.textContent='Resume'; return; }
-    go.textContent='Pause'; initAudio();
+    /* one exercise sounds at a time */
+    if(DR.idx>=0&&!DR.paused) drTimerPause(); sdStop(); go.textContent='Pause'; initAudio();
     if(pk) pkPlay(); else if(phrases.length) faPlay(); else if(bpm) bkStart({bpm:bpm,bpc:4,bpb:4,style:'click',seq:ex.pair||['C'],loop:true,countIn:0,vol:.6});
     W.timer=setInterval(function(){ W.left--; tm.textContent=fmt(Math.max(0,W.left)); if(W.left<=0){ warmStop(); tm.textContent='Time'; warmMark(ex); } },1000);
   });
+  W.go=go;
   var mk2=mkBtn(row,done?'Practised today':'Mark as practised','',function(){ warmStop(); warmMark(ex); });
   if(done) mk2.disabled=true;
-  if(!done) mkBtn(row,'Try a different one','quiet',function(){W.bump++; warmPickId(exerciseFor(new Date(),W.bump).id); warmRender()});
+  if(!done) mkBtn(row,'Try a different one','quiet',function(){warmPickId(warmNext(ex.id).id); W.bump=0; warmRender()});
   var hint=bpm&&!done?tpHint('w:'+ex.id):''; if(hint){ var hp=document.createElement('p'); hp.className='tp-hint'; hp.textContent=hint; card.insertBefore(hp,card.querySelector('.wanim')); }
   /* without a routine the tempo question sits here; with one it is on the routine's warm-up step */
   var pl0=doneEx||ex; if(done&&bpm&&!rt) card.insertBefore(tpAsk('w:'+pl0.id,pl0.name,W.played&&W.played.id===pl0.id?W.played.bpm:tpStart('w:'+pl0.id,pl0.bpm||bpm),warmRender),card.querySelector('.wtab'));
