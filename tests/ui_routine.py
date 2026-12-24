@@ -39,7 +39,7 @@ with sync_playwright() as p:
     pg=ctx.new_page(); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)))
     pg.goto(URL); pg.wait_for_selector('#v-map:not([hidden])')
     pg.evaluate("aiSaveCfg({provider:'openai',vals:{openai:{base:'https://models.example.test/v1',model:'m',key:'k'}}})")
-    pg.evaluate("location.hash='warmup'"); pg.wait_for_selector('#v-warm:not([hidden]) .wcard')
+    pg.evaluate("location.hash='warmup'"); pg.wait_for_selector('#v-warm:not([hidden]) .dr-none')
     check('no routine card before a plan',pg.locator('#drCard').count()==0)
     pg.evaluate("location.hash='coach'"); pg.wait_for_selector('#v-coach:not([hidden])')
     idle="!CO.busy&&!document.querySelector('#coMsgs .wait')"
@@ -54,10 +54,10 @@ with sync_playwright() as p:
     card=pg.locator('#drCard')
     check('routine card shows today\'s focus, minutes and day',"Fingerpicking and soloing" in card.inner_text() and '20 minutes' in card.inner_text() and 'Day 1 of 7' in card.inner_text(),card.inner_text()[:200])
     check('three parts with minutes, no raw link or bold syntax',card.locator('.dr-step').count()==3 and card.locator('.dr-min').all_inner_texts()==['5 min','10 min','5 min'] and '[[' not in card.inner_text() and '**' not in card.inner_text())
-    check('links become buttons',card.locator('.co-link').count()==2)
-    check('routine sits above the warm-up exercise',pg.evaluate("document.getElementById('drCard').compareDocumentPosition(document.querySelector('#warmRoot .wcard'))&Node.DOCUMENT_POSITION_FOLLOWING"))
+    check('links become buttons (the warm-up is spelled out in its step instead)',card.locator('.dr-text .co-link').count()==1)
+    check('only the coach\'s routine, no exercise of the app\'s own beside it',pg.locator('#warmRoot .wcard').count()==0)
     # warm-up logged ticks its part
-    pg.locator('#warmRoot .wcard .btn',has_text='Mark as practised').click()
+    pg.locator('#sdPanel .btn',has_text='Mark as practised').click()
     check('warm-up ticks the routine\'s warm-up part',pg.evaluate("coachMem().week.ticks[ymd(new Date())].indexOf(0)>=0") and pg.locator('#drCard .dr-step').nth(0).get_attribute('class').find('done')>=0)
     # timer: start part 2, leave to Songs, the pill keeps counting
     pg.locator('#drCard .dr-step').nth(1).locator('.btn',has_text='Start 10 min').click()
@@ -74,7 +74,9 @@ with sync_playwright() as p:
     # repeats after day 7
     pg.evaluate("coachMem().week.start=(function(){var d=new Date(); d.setDate(d.getDate()-9); return ymd(d);})(); persist(); warmRender();")
     check('after day 7 the routine repeats the week','repeating' in pg.locator('#drCard').inner_text() and 'Day 3' in pg.locator('#drCard').inner_text() and pg.locator('#drCard .btn',has_text='Plan my next week').count()==1)
-    # set aside and bring back
+    # set aside and bring back (without a model; with one, Daily is the coach's)
+    check('with a model there is no plain Daily to go back to',pg.locator('#drCard .btn',has_text='Set the routine aside').count()==0)
+    pg.evaluate("localStorage.removeItem(AI.cfgKey); aiDailyRefresh()")
     pg.locator('#drCard .btn',has_text='Set the routine aside').click()
     check('set aside: plain Daily screen with a way back',pg.locator('#drCard').count()==0 and pg.locator('.dr-back .btn').count()==1)
     pg.locator('.dr-back .btn').click()

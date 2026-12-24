@@ -191,7 +191,7 @@ function coachInline(p,str){
 function coachRender(host,text,choices){
   var ok={},groups=[]; coachLinks().forEach(function(l){ ok[l.id]=l.name; });
   /* ```fenced``` blocks (tab, chord boxes) keep their spacing in a monospace box; the rest gets the light markdown */
-  String(text).split(/```[a-z]*[ \t]*\n?([\s\S]*?)```/i).forEach(function(part,pi){
+  String(text).replace(/\s*\[\[demo:[^\]]*\]\]/gi,'').split(/```[a-z]*[ \t]*\n?([\s\S]*?)```/i).forEach(function(part,pi){
     if(pi%2){ var pre=document.createElement('pre'); pre.className='co-code'; pre.textContent=part.replace(/\n+$/,''); host.appendChild(pre); return; }
     /* [[choices: A | B | C]] (one answer) and [[choices+: ...]] (several) become buttons, with "Other" to type your own */
     var bits=part.split(/\[\[choices(\+?):([^\]]*)\]\]/i);

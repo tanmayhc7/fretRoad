@@ -51,12 +51,14 @@ function aiSettingsInto(box){
   var row=document.createElement('div'); row.className='row'; box.appendChild(row);
   function collect(){ var c=aiCfg(); c.provider=sel.value; c.vals=c.vals||{}; var o={}; fields.querySelectorAll('input').forEach(function(i){ o[i.dataset.k]=i.value.trim(); }); c.vals[sel.value]=o; return c; }
   var note=document.createElement('p'); note.className='jsub'; note.id='aiNote'; note.textContent=aiConfigured()?'A model is set up on this device.':'No model set up yet.';
-  mkBtn(row,'Save','primary',function(){ aiSaveCfg(collect()); note.textContent='Saved on this device.'; riffRefreshAsk(); if(typeof coachRefreshAI==='function') coachRefreshAI(); });
-  mkBtn(row,'Test','',function(){ aiSaveCfg(collect()); note.textContent='Asking...'; aiAsk({task:'test',system:'Reply with the single word: ready',user:'Are you there?'}).then(function(t){ note.textContent='It answered: '+t.slice(0,80); riffRefreshAsk(); }).catch(function(e){ note.textContent=(e&&e.message)||'Failed'; }); });
-  mkBtn(row,'Forget my settings','quiet',function(){ try{ localStorage.removeItem(AI.cfgKey); }catch(e){} aiSettingsInto(box); riffRefreshAsk(); if(typeof coachRefreshAI==='function') coachRefreshAI(); });
+  mkBtn(row,'Save','primary',function(){ aiSaveCfg(collect()); note.textContent='Saved on this device.'; riffRefreshAsk(); if(typeof coachRefreshAI==='function') coachRefreshAI(); aiDailyRefresh(); });
+  mkBtn(row,'Test','',function(){ aiSaveCfg(collect()); note.textContent='Asking...'; aiAsk({task:'test',system:'Reply with the single word: ready',user:'Are you there?'}).then(function(t){ note.textContent='It answered: '+t.slice(0,80); riffRefreshAsk(); aiDailyRefresh(); }).catch(function(e){ note.textContent=(e&&e.message)||'Failed'; }); });
+  mkBtn(row,'Forget my settings','quiet',function(){ try{ localStorage.removeItem(AI.cfgKey); }catch(e){} aiSettingsInto(box); riffRefreshAsk(); if(typeof coachRefreshAI==='function') coachRefreshAI(); aiDailyRefresh(); });
   box.appendChild(note);
   aiCostInto(box);
 }
+/* Daily belongs to the coach once a model is connected (js/warmup.js), so it redraws when that changes while it is open */
+function aiDailyRefresh(){ var v=$('#v-warm'); if(v&&!v.hidden&&typeof showWarm==='function') showWarm(); }
 /* What the coach costs on your own key, worked out from the real size of what it sends (instructions and screen about 4,100 tokens,
    recent chat about 1,500, a take report about 400) with prompt caching on, and replies of about 800 tokens (1,200 for a take
    review) including the model's thinking. Update the numbers here when prices change. */

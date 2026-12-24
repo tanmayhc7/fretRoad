@@ -459,7 +459,7 @@ html.light .kc-btn.on{background:var(--brass);color:#2a1a06}
 .dr-body{flex:1 1 auto;min-width:0;line-height:1.45}
 .dr-min{display:inline-block;min-width:52px;margin-right:6px;color:var(--brass)}
 .dr-text .co-link{margin:2px 4px;padding:2px 10px;min-height:0;font-size:14px}
-.dr-ctl{flex:0 0 auto;display:flex;align-items:center;gap:6px}
+.dr-ctl{flex:0 0 auto;display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:6px}
 .dr-clock{font-variant-numeric:tabular-nums;font-size:20px;min-width:52px;text-align:right}
 .dr-back{margin:8px 0}
 .dr-pill{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:10px;padding:8px 10px 8px 16px;border-radius:999px;background:#0e1230;border:1px solid rgba(230,185,95,.55);box-shadow:0 8px 30px rgba(0,0,0,.4);max-width:calc(100vw - 24px)}
@@ -553,3 +553,26 @@ html.light .ad-card{background:rgba(255,255,255,.92)}
 @keyframes vcPulse{50%{box-shadow:0 0 0 6px rgba(242,112,143,.18)}}
 @media (prefers-reduced-motion:reduce){.vc-mic.on{animation:none}}
 .tc-card .co-tile b{white-space:nowrap;font-size:1.15rem}
+
+/* A demo for each routine step (js/coach/step-demo.js) */
+.dr-what{margin:6px 0 0;color:var(--haze);font-size:.95rem}.dr-what b{color:var(--moon)}
+.dr-step.done .dr-what{display:none}
+.sd-panel,.sd-fail{grid-column:1/-1}
+.sd-panel{margin-top:4px;padding:12px;border-radius:12px;background:rgba(8,12,38,.55);border:1px solid var(--line)}
+.sd-panel p{margin:0 0 8px}
+.sd-bent{fill:none;stroke:#f3dd9c;stroke-width:2.6;stroke-linejoin:round;pointer-events:none}
+.sd-panel .board-wrap{margin:0 0 12px}.sd-panel .dr-cap{margin:6px 0 10px}.sd-panel .dr-cap .sd-sub{min-height:3em;margin:6px 0 8px}.sd-panel .dr-prog{max-width:none}
+.sd-seq{display:flex;flex-wrap:wrap;gap:6px}.sd-tempo{align-items:center;gap:8px 10px;margin:0 0 6px}.sd-tempo b{min-width:70px;text-align:center;font-variant-numeric:tabular-nums}.sd-tempo input{flex:1 1 160px;max-width:300px;accent-color:var(--brass)}
+.sd-panel .sd-n{min-width:44px;padding:4px 10px}.sd-legend{font-size:.9rem}
+.sd-parts,.sd-row{gap:8px;margin:0 0 10px}.sd-parts .btn{min-height:36px;padding:4px 12px;font-size:14px}.sd-part.on{border-color:var(--brass)!important;background:rgba(230,185,95,.2)}
+.sd-h{display:block;margin:4px 0 2px}.sd-checks{margin:0 0 10px;padding-left:20px;line-height:1.5}
+html.light .sd-panel{background:rgba(0,0,0,.04)}
+/* tempo progress (js/coach/tempo-log.js) and the list of warm-ups */
+.tp-box{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:6px 0;padding:8px 10px;border-radius:12px;background:rgba(230,185,95,.07);border:1px solid rgba(230,185,95,.3)}
+.tp-q{font-weight:600}.tp-t,.tp-f{display:inline-flex;align-items:center;flex-wrap:wrap;gap:6px}.tp-t b{min-width:64px;text-align:center;font-variant-numeric:tabular-nums}
+.tp-box .btn{min-height:36px;padding:4px 12px;font-size:14px}.tp-up{color:var(--glass);font-weight:700}
+.tp-hint{color:var(--brass)!important}
+.dr-step.done:has(.tp-box),.dr-step.done:has(.sd-panel){opacity:1}
+.wlist{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}.wlist summary{cursor:pointer;font-weight:600;min-height:32px}
+.wlist ol{list-style:none;margin:6px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:4px}
+.wlist .wpick{min-height:38px;padding:4px 10px;font-size:15px;text-align:left}.wlist .wpick.on{border-color:var(--brass);color:var(--brass)}.wlist li span{display:block;padding-left:10px;font-size:13px}

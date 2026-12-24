@@ -31,24 +31,29 @@ function drFmt(s){ return Math.floor(s/60)+':'+('0'+(s%60)).slice(-2); }
 
 /* tick or untick part k of today; the whole day counts as practised when every part is ticked */
 function drTick(k,on){
-  var t=drToday(); if(!t) return; var a=drTicks(t),has=a.indexOf(k)>=0;
+  var t=drToday(); if(!t) return; var a=drTicks(t),has=a.indexOf(k)>=0; if(on!==false&&!has) sdTicked(k);
   if(on===undefined) on=!has; if(on&&!has) a.push(k); if(!on&&has) a.splice(a.indexOf(k),1);
+  /* on the coach's Daily screen the warm-up step is the only place to log the warm-up, so its tick does it */
+  var st=drSteps(t.day)[k],wx=st&&sdIsPlainWarm(st)&&warmCoached()?sdWarmEx():null,dd=warmData().days;
+  if(wx){ if(on){ if(!dd.hasOwnProperty(t.key)) dd[t.key]=wx.id; } else if(dd[t.key]===wx.id) delete dd[t.key]; }
   var n=drSteps(t.day).length,all=a.filter(function(x){ return x<n; }).length>=n;
   if(all){ t.w.done=t.w.done&&typeof t.w.done==='object'?t.w.done:{}; t.w.done[t.key]=true;
     var wd=warmData(); if(!wd.days.hasOwnProperty(t.key)){ wd.days[t.key]=(W.ex&&W.ex.id)||''; } }
   persist(); return all;
 }
+/* the player ticks a part, or takes the tick back */
+function drStepDone(k){ var all=drTick(k); if(all) toast('Routine done for today. Nice work.'); drRefresh(); if(all&&typeof warmRender==='function') setTimeout(warmRender,0); }
 /* the Daily warm-up was logged: tick the routine's warm-up part */
 function drWarmLogged(){ var t=drToday(); if(!t) return; drSteps(t.day).forEach(function(s,k){ if(drIsWarm(s)&&drTicks(t).indexOf(k)<0) drTick(k,true); }); }
 
 /* ---------- the part-by-part timer ---------- */
-function drTimerStop(){ clearInterval(DR.timer); DR.timer=0; DR.idx=-1; DR.paused=false; drPill(); }
+function drTimerStop(){ sdStop(); clearInterval(DR.timer); DR.timer=0; DR.idx=-1; DR.paused=false; drPill(); }
 function drTimerStart(k){
   var t=drToday(); if(!t) return; var s=drSteps(t.day)[k]; if(!s||!s.mins) return;
   clearInterval(DR.timer); DR.day=t.key; DR.idx=k; DR.secs=s.mins*60; DR.left=DR.secs; DR.paused=false; initAudio();
-  DR.timer=setInterval(drTickSecond,1000); drPill(); drRefresh();
+  DR.timer=setInterval(drTickSecond,1000); drPill(); drRefresh(); sdTimer(k,true);
 }
-function drTimerPause(){ if(DR.idx<0) return; if(DR.paused){ DR.paused=false; DR.timer=setInterval(drTickSecond,1000); } else { DR.paused=true; clearInterval(DR.timer); DR.timer=0; } drPill(); drRefresh(); }
+function drTimerPause(){ if(DR.idx<0) return; if(DR.paused){ DR.paused=false; DR.timer=setInterval(drTickSecond,1000); } else { DR.paused=true; clearInterval(DR.timer); DR.timer=0; } drPill(); drRefresh(); sdTimer(DR.idx,!DR.paused); }
 function drTickSecond(){
   /* a new day, or the plan was forgotten or set aside: stop instead of counting on unseen */
   if(DR.day!==cxDay()||!drToday()){ drTimerStop(); drRefresh(); return; }
@@ -78,7 +83,7 @@ function drPill(){
 function drOnDaily(){ var v=$('#v-warm'); return !!(v&&!v.hidden); }
 /* the bar shows on every screen but Daily, also while paused, so recheck on each change of screen */
 addEventListener('hashchange',function(){ setTimeout(drPill,0); });
-function drLive(){ var c=document.querySelector('#drCard .dr-step.run .dr-clock'); if(c) c.textContent=drFmt(Math.max(0,DR.left)); }
+function drLive(){ var c=document.querySelector('#drCard .dr-step.run .dr-clock'); if(c) c.textContent=drFmt(Math.max(0,DR.left)); var b=$('#sdPanel .sd-clock'); if(b&&SD.run) b.textContent=drFmt(Math.max(0,DR.left)); }
 function drRefresh(){ var c=$('#drCard'); if(c&&c.parentNode){ c.parentNode.replaceChild(drCard(),c); } }
 
 /* ---------- the card on the Daily screen ---------- */
@@ -86,14 +91,15 @@ function drLinkify(host,text){
   var ok={}; if(typeof coachLinks==='function') coachLinks().forEach(function(l){ ok[l.id]=l.name; });
   var re=/\[\[open:([^\]|]+)(?:\|([^\]]*))?\]\]/g,last=0,m,s=String(text).replace(/\*\*/g,'');
   while((m=re.exec(s))){ host.appendChild(document.createTextNode(s.slice(last,m.index))); var id=m[1].trim(),lab=(m[2]||ok[id]||id).trim();
-    if(ok[id]){ var b=document.createElement('button'); b.type='button'; b.className='btn co-link'; b.textContent=lab;
+    if(id==='warmup'&&warmCoached()) host.appendChild(document.createTextNode(lab)); /* the exercise is spelled out in the step itself */
+    else if(ok[id]){ var b=document.createElement('button'); b.type='button'; b.className='btn co-link'; b.textContent=lab;
       b.addEventListener('click',function(h){ return function(){ if(h==='warmup'){ var c=document.querySelector('#warmRoot .wcard'); if(c) c.scrollIntoView({behavior:'smooth',block:'start'}); } else location.hash=h; }; }(id));
       host.appendChild(b); }
     else host.appendChild(document.createTextNode(lab)); last=m.index+m[0].length; }
   host.appendChild(document.createTextNode(s.slice(last)));
 }
 function drCard(){
-  var t=drToday(),c=document.createElement('div'); c.className='gcard dr-card'; c.id='drCard'; setTimeout(drPill,0); if(!t) return c;
+  var t=drToday(),c=document.createElement('div'); c.className='gcard dr-card'; c.id='drCard'; setTimeout(drPill,0); if(!t) return c; sdOpenKey(t);
   var st=drSteps(t.day),a=drTicks(t),total=st.reduce(function(n,s){ return n+s.mins; },0)||t.day.minutes||0,nDone=st.filter(function(_,k){ return a.indexOf(k)>=0; }).length;
   var lab=document.createElement('span'); lab.className='lab'; lab.textContent='Today\'s routine · from your coach plan'; c.appendChild(lab);
   var h=document.createElement('h2'); h.textContent=t.day.focus; c.appendChild(h);
@@ -105,27 +111,28 @@ function drCard(){
   st.forEach(function(s,k){
     var done=a.indexOf(k)>=0,run=DR.idx===k&&DR.day===t.key,li=document.createElement('li'); li.className='dr-step'+(done?' done':'')+(run?' run':'');
     var tick=document.createElement('button'); tick.type='button'; tick.className='btn quiet dr-tick'; tick.textContent=done?'✓':''; tick.setAttribute('aria-pressed',done?'true':'false'); tick.setAttribute('aria-label',(done?'Done: ':'Mark done: ')+drPlain(s.text));
-    tick.addEventListener('click',function(){ if(DR.idx===k) drTimerStop(); var all=drTick(k); if(all) toast('Routine done for today. Nice work.'); drRefresh(); if(all&&typeof warmRender==='function') setTimeout(warmRender,0); });
+    tick.addEventListener('click',function(){ if(DR.idx===k) drTimerStop(); drStepDone(k); });
     li.appendChild(tick);
     var body=document.createElement('div'); body.className='dr-body';
     if(s.mins){ var mn=document.createElement('b'); mn.className='dr-min'; mn.textContent=s.mins+' min'; body.appendChild(mn); }
     var tx=document.createElement('span'); tx.className='dr-text'; drLinkify(tx,s.text); body.appendChild(tx); li.appendChild(body);
-    if(s.mins&&!done){ var ctl=document.createElement('div'); ctl.className='dr-ctl';
+    var ctl=document.createElement('div'); ctl.className='dr-ctl'; li.appendChild(ctl);
+    if(s.mins&&!done){
       if(run){ var clk=document.createElement('b'); clk.className='dr-clock'; clk.textContent=drFmt(Math.max(0,DR.left)); ctl.appendChild(clk);
         mkBtn(ctl,DR.paused?'Resume':'Pause','',drTimerPause); mkBtn(ctl,'Stop','quiet',function(){ drTimerStop(); drRefresh(); }); }
-      else mkBtn(ctl,'Start '+s.mins+' min',(DR.idx<0&&k===firstOpen())?'primary':'',function(){ drTimerStart(k); });
-      li.appendChild(ctl); }
+      else mkBtn(ctl,'Start '+s.mins+' min',(DR.idx<0&&k===firstOpen())?'primary':'',function(){ drTimerStart(k); }); }
+    sdMount(li,body,ctl,t,s,k);
     ol.appendChild(li);
   });
   function firstOpen(){ for(var j=0;j<st.length;j++) if(a.indexOf(j)<0&&st[j].mins) return j; return -1; }
   var note=document.createElement('p'); note.className='jsub';
-  note.textContent=nDone>=st.length?'All done for today. Your coach sees this and plans the next days around it.':'Press Start and the timer walks you through each part; tick a part off when you finish it, timer or not. A link opens that tool and the timer keeps running.';
+  note.textContent=nDone>=st.length?'All done for today. Your coach sees this and plans the next days around it.':'Open a part to hear it and play along on the neck. Start runs its timer with the notes and a click; tick a part off when you finish it, timer or not. A link opens that tool and the timer keeps running.';
   c.appendChild(note);
   if(nDone>=st.length) c.appendChild(rcBlock(t));
   if(t.cycle){ var rp=document.createElement('p'); rp.className='jsub'; rp.textContent='Your '+t.len+'-day plan has ended, so today repeats day '+(t.i+1)+'. Ask your coach for the next week whenever you like.'; c.appendChild(rp); }
   var row=document.createElement('div'); row.className='row'; c.appendChild(row);
   mkBtn(row,t.cycle?'Plan my next week':'Change my plan','',function(){ drAskCoach(t.cycle?CX_WEEK_NEW:'I want to change my daily routine. Ask me what to change.'); });
-  mkBtn(row,'Set the routine aside','quiet',function(){ var w=cxWeek(); if(!w) return; drTimerStop(); w.routineOff=true; persist(); toast('Back to the plain Daily screen. Your coach can set the routine up again.'); if(typeof warmRender==='function') warmRender(); });
+  if(!warmCoached()) mkBtn(row,'Set the routine aside','quiet',function(){ var w=cxWeek(); if(!w) return; drTimerStop(); w.routineOff=true; persist(); toast('Back to the plain Daily screen. Your coach can set the routine up again.'); if(typeof warmRender==='function') warmRender(); });
   return c;
 }
 /* open the coach screen and send it a message once it is up */
@@ -147,7 +154,7 @@ function drSetupDaily(){
    with a model plugged in, the coach rewrites tomorrow's day of the plan to fit (and only that day), and the card says what changed. */
 var RC={busy:'',fail:''};
 var RC_FEEL={easy:'too easy',right:'just right',hard:'too hard'};
-var CX_CHECK='The player just finished today\'s routine and told you how it felt (below). Rewrite only tomorrow\'s day of their plan to fit: if it felt too easy, step it up (a few bpm faster, a longer take, the next skill); if too hard, ease off (slower, shorter parts, more time on the basics, the easier chord versions); if just right, keep it close with one small step forward. Keep about the same total minutes, start with the Daily warm-up step linked as [[open:warmup|Daily warm-up]], and start every step with its minutes ("10 min: ..."). Reply with one short sentence saying what you changed for tomorrow, then one block fenced with ```day and ``` holding JSON like {"focus": "G to C changes", "minutes": 15, "steps": ["5 min: [[open:warmup|Daily warm-up]]", "10 min: ..."]}. No questions, no answer buttons, no notes block.';
+var CX_CHECK='The player just finished today\'s routine and told you how it felt (below). Rewrite only tomorrow\'s day of their plan to fit: if it felt too easy, step it up (a few bpm faster, a longer take, the next skill); if too hard, ease off (slower, shorter parts, more time on the basics, the easier chord versions); if just right, keep it close with one small step forward. Keep about the same total minutes, start with the Daily warm-up step linked as [[open:warmup|Daily warm-up]], start every step with its minutes ("10 min: ..."), say exactly what to play in it, and give every step but the warm-up its [[demo: ...]] as under STEP DEMOS. Reply with one short sentence saying what you changed for tomorrow, then one block fenced with ```day and ``` holding JSON like {"focus": "G to C changes", "minutes": 15, "steps": ["5 min: [[open:warmup|Daily warm-up]]", "10 min: ..."]}. No questions, no answer buttons, no notes block.';
 function rcChecks(w){ if(!w.checks||typeof w.checks!=='object') w.checks={}; Object.keys(w.checks).forEach(function(k){ if(k<cxDayAdd(cxDay(),-14)) delete w.checks[k]; }); return w.checks; }
 function rcBlock(t){
   var w=t.w,v=rcChecks(w)[t.key],box=document.createElement('div'); box.className='rc-box';
@@ -176,7 +183,7 @@ function rcDayParse(txt){ var m=/```day[ \t]*\n?([\s\S]*?)```/i.exec(String(txt|
 function rcAdjust(t,v){
   var w=t.w,j=(t.i+1)%t.len,old=w.days[j],key=t.key,ref=save; RC.busy=key; RC.fail=''; drRefresh();
   var today=drSteps(t.day).map(function(s){ return (s.mins?s.mins+' min: ':'')+drPlain(s.text); }).join('; ');
-  var u='Today (day '+(t.i+1)+' of my plan) was "'+t.day.focus+'": '+today+'.\nIt felt '+RC_FEEL[v]+'.\nTomorrow is day '+(j+1)+', "'+old.focus+'"'+(old.minutes?' ('+old.minutes+' min)':'')+': '+(old.steps||[]).join('; ')+'.\nAdjust tomorrow.';
+  var u='Today (day '+(t.i+1)+' of my plan) was "'+t.day.focus+'": '+today+'.\nIt felt '+RC_FEEL[v]+'.\nTomorrow is day '+(j+1)+', "'+old.focus+'"'+(old.minutes?' ('+old.minutes+' min)':'')+': '+sdFull(old).join('; ')+'.\nAdjust tomorrow.';
   cxAsk('checkin',u,CX_CHECK).then(function(txt){
     if(ref!==save) return; var d=rcDayParse(txt),W2=cxWeek(); if(!d||W2!==w) throw new Error('no plan');
     w.days[j]=d; w.adj={day:key,j:j,line:cxClean(String(txt).replace(/```day[\s\S]*?```/gi,'')).replace(/\s+/g,' ').slice(0,200)}; persist();

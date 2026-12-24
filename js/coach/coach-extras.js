@@ -154,7 +154,9 @@ function cxWeekParse(t){
   var m=/```week[ \t]*\n?([\s\S]*?)```/i.exec(String(t||'')),o; if(!m) return null; try{ o=JSON.parse(m[1].trim()); }catch(e){ return null; }
   var days=o&&Array.isArray(o.days)?o.days:null; if(!days) return null;
   days=days.slice(0,7).map(function(d){ if(!d||typeof d!=='object') d={focus:String(d||'')}; var st=Array.isArray(d.steps)?d.steps:(d.steps?[d.steps]:[]);
-    return {focus:String(d.focus||d.title||'').replace(/\s+/g,' ').trim().slice(0,80)||'Practice',minutes:ctNum(d.minutes,0,240,0),steps:st.map(function(s){ return String(s).replace(/\s+/g,' ').trim().slice(0,200); }).filter(Boolean).slice(0,8)}; });
+    return {focus:String(d.focus||d.title||'').replace(/\s+/g,' ').trim().slice(0,80)||'Practice',minutes:ctNum(d.minutes,0,240,0),steps:st}; });
+  /* each step's words, and beside them its demo (see step-demo.js) */
+  days.forEach(function(d){ var a=d.steps.map(sdSplit).filter(function(s){ return s.text; }).slice(0,8); d.steps=a.map(function(s){ return s.text.slice(0,300); }); if(a.some(function(s){ return s.demo; })) d.demos=a.map(function(s){ return s.demo; }); });
   return days.length?{fresh:o.new===true,goal:String(o.goal||'').replace(/\s+/g,' ').trim().slice(0,200),days:days}:null;
 }
 function cxWeekApply(o){
