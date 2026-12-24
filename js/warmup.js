@@ -126,6 +126,7 @@ function warmCoachTicked(k){
   if(sub) sub.textContent=warmCoachLine(drToday(),warmStreak(w)); if(grid){ grid.innerHTML=''; grid.appendChild(warmCalendar(w)); }
 }
 function warmCoachRender(){
+  W.day=dayKey();
   warmStop(); faPark(); var host=$('#warmRoot'),w=warmData(),st=warmStreak(w),rt=drToday(),plan=cxWeek(); host.innerHTML='';
   W.ex=warmLevel()&&warmTrack()?warmToday():null;
   var head=document.createElement('div'); head.className='jam-head'; head.innerHTML='<button class="btn" id="wBack">Back to the map</button><div><h1>Daily practice</h1><p class="jsub"></p></div>'; host.appendChild(head);
@@ -135,13 +136,14 @@ function warmCoachRender(){
   if(rt) host.appendChild(drCard());
   else { var c=document.createElement('div'); c.className='gcard dr-card dr-none'; host.appendChild(c); var h=document.createElement('h2'),p=document.createElement('p'),r=document.createElement('div'); r.className='row'; c.appendChild(h); c.appendChild(p); c.appendChild(r);
     if(plan&&plan.routineOff){ h.textContent='Your coach plan is set aside'; p.textContent='Bring it back to see today\'s steps, or ask your coach for a new one.'; mkBtn(r,'Use my coach plan','primary',function(){ var cw=cxWeek(); if(cw){ delete cw.routineOff; persist(); } showWarm(); }); mkBtn(r,'Make a new plan','',function(){ drAskCoach(CX_WEEK_NEW); }); }
+    else if(plan&&cxWeekIdx(plan)<0){ h.textContent='Your plan has not started yet'; p.textContent='Its first day is '+plan.start+'. Until then, ask your coach if you want something for today.'; mkBtn(r,'Ask my coach','primary',function(){ location.hash='coach'; }); }
     else { h.textContent='No plan yet'; p.textContent='Ask your coach for one. It asks how long you have each day and what you want to play, then this screen shows each day\'s steps, how to play them and how they should sound.'; mkBtn(r,'Make my practice plan','primary',function(){ drAskCoach(CX_WEEK_NEW); }); } }
   var grid=document.createElement('div'); grid.className='warmgrid dr-cal'; host.appendChild(grid); grid.appendChild(warmCalendar(w));
 }
 function warmRender(){
   if(warmCoached()){ warmCoachRender(); return; }
   if(!warmTrack()){ warmTrackAsk(); return; } if(!warmLevel()){ warmAsk(); return; }
-  warmStop(); faPark(); var host=$('#warmRoot'), w=warmData(), today=new Date(), tk=ymd(today), done=w.days.hasOwnProperty(tk); host.innerHTML='';
+  W.day=dayKey(); warmStop(); faPark(); var host=$('#warmRoot'), w=warmData(), today=new Date(), tk=ymd(today), done=w.days.hasOwnProperty(tk); host.innerHTML='';
   var ex=W.ex=warmToday(), st=warmStreak(w), lvl=warmLevel(), lvName=FINGER_LEVELS[lvl].name;
   var top=document.createElement('div'); top.className='dr-top'; host.appendChild(top);
   var left=document.createElement('div'); top.appendChild(left); var mslot=document.createElement('div'); mslot.id='wMetroSlot'; top.appendChild(mslot);
@@ -163,8 +165,8 @@ function warmRender(){
   var grid=document.createElement('div'); grid.className='warmgrid wide'; host.appendChild(grid);
   var card=document.createElement('div'); card.className='gcard wcard'; grid.appendChild(card);
   var doneEx=done?warmFind(w.days[tk]):null;
-  card.innerHTML='<span class="lab">'+(done?'Done for today':"Today's exercise")+' · '+lvName+'</span><h2></h2><p class="wtext"></p><div class="wanim" id="wAnim"></div><div class="wchords"></div><div class="wtimer" id="wTimer"></div><div class="row"></div><pre class="wtab" hidden></pre><ol class="wplan" hidden></ol>';
-  card.querySelector('h2').textContent=(doneEx&&doneEx.name!==ex.name&&!W.bump?doneEx.name:ex.name);
+  card.innerHTML='<span class="lab">'+(done?'Done for today'+(doneEx&&doneEx.id!==ex.id?': '+doneEx.name:''):"Today's exercise")+' · '+lvName+'</span><h2></h2><p class="wtext"></p><div class="wanim" id="wAnim"></div><div class="wchords"></div><div class="wtimer" id="wTimer"></div><div class="row"></div><pre class="wtab" hidden></pre><ol class="wplan" hidden></ol>';
+  card.querySelector('h2').textContent=ex.name;   /* always the exercise whose text, tab and neck are below */
   card.querySelector('.wtext').textContent=ex.text;
   if(ex.tab){ var tb=card.querySelector('.wtab'); tb.hidden=false; tb.textContent=ex.tab.join('\n'); tb.setAttribute('aria-label','Tab: '+ex.tab.join(', ')); }
   if(ex.plan){ var pl=card.querySelector('.wplan'); pl.hidden=false; ex.plan.forEach(function(t){ var li=document.createElement('li'); li.textContent=t; pl.appendChild(li); }); }
@@ -184,7 +186,7 @@ function warmRender(){
     /* one exercise sounds at a time */
     if(DR.idx>=0&&!DR.paused) drTimerPause(); sdStop(); go.textContent='Pause'; initAudio();
     if(pk) pkPlay(); else if(phrases.length) faPlay(); else if(bpm) bkStart({bpm:bpm,bpc:4,bpb:4,style:'click',seq:ex.pair||['C'],loop:true,countIn:0,vol:.6});
-    W.timer=setInterval(function(){ W.left--; tm.textContent=fmt(Math.max(0,W.left)); if(W.left<=0){ warmStop(); tm.textContent='Time'; warmMark(ex); } },1000);
+    W.last=Date.now(); W.timer=setInterval(function(){ W.left-=drElapsed(W); tm.textContent=fmt(Math.max(0,W.left)); if(W.left<=0){ warmStop(); tm.textContent='Time'; warmMark(ex); } },1000);
   });
   W.go=go;
   var mk2=mkBtn(row,done?'Practised today':'Mark as practised','',function(){ warmStop(); warmMark(ex); });

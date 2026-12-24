@@ -12,7 +12,6 @@ QB.formExt=function(){return QX.chordFormula(T_EXT)};
 QB.nameExt=function(){return QX.chordFromNotes(T_EXT)};
 QB.openBasic=function(){return QX.open(SH_BASIC)};
 QB.openColor=function(){return QX.open(SH_COLOR)};
-QB.barre=function(){return QX.barre()};
 QB.earChord1=function(){return QX.chordEar(['major','minor'])};
 QB.earChord2=function(){return QX.chordEar(['major','minor','dom7','maj7','min7'])};
 QB.famMaj=function(){return QX.family(MAJ_FAM)};

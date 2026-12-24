@@ -27,6 +27,13 @@ function cxSystem(extra){
 function cxAsk(task,user,extra){ return aiAsk({task:task,system:cxSystem(extra),cacheSystem:COACH_PROMPT.length+1,messages:[{role:'user',content:user}]}); }
 /* a one-off answer is shown without the chat's machinery: hidden blocks, setup blocks and answer buttons all go */
 function cxClean(t){ return ctStripPlan(coachStripMem(t)).replace(/\[\[choices\+?:[^\]]*\]\]/gi,'').replace(/\n{3,}/g,'\n\n').trim(); }
+/* the JSON inside a ```name block. Models sometimes forget the closing fence or leave a comma too many: read those too. null when there is
+   no block, or when it was cut off (cxBlockBad tells the two apart, so the player hears about it instead of finding nothing saved) */
+function cxBlock(t,name){
+  var m=new RegExp('```'+name+'[ \\t]*\\n?([\\s\\S]*?)(?:```|$)','i').exec(String(t||'')); if(!m) return null; var s=m[1].trim(),a=s.search(/[{\[]/),z=Math.max(s.lastIndexOf('}'),s.lastIndexOf(']'))+1;
+  s=a>=0&&z>a?s.slice(a,z):s; try{ return JSON.parse(s); }catch(e){} try{ return JSON.parse(s.replace(/,(\s*[}\]])/g,'$1')); }catch(e){ return null; }
+}
+function cxBlockBad(t,name,parsed){ return !parsed&&new RegExp('```'+name+'\\b','i').test(String(t||'')); }
 function cxPlain(t){ return String(t||'').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim(); }
 function cxNeedAI(){ if(aiConfigured()) return false; aiOpenDialog(); return true; }
 function cxRun(host,label,task,user,extra,live,remember){
@@ -144,14 +151,15 @@ function cxNudgeFetch(st){
 
 /* ---------- 4. weekly practice plan ---------- */
 function cxWeek(){ var w=coachMem().week; return w&&typeof w==='object'&&Array.isArray(w.days)&&w.days.length&&/^\d{4}-\d\d-\d\d$/.test(w.start||'')?w:null; }
-function cxWeekIdx(w){ var a=w.start.split('-'),t=new Date(); return Math.round((Date.UTC(t.getFullYear(),t.getMonth(),t.getDate())-Date.UTC(+a[0],+a[1]-1,+a[2]))/864e5); }
+/* a plan made today, before the player flew west, starts "tomorrow": its first day is still today */
+function cxWeekIdx(w){ var a=w.start.split('-'),t=new Date(),n=Math.round((Date.UTC(t.getFullYear(),t.getMonth(),t.getDate())-Date.UTC(+a[0],+a[1]-1,+a[2]))/864e5); return n===-1?0:n; }
 function cxDayDone(w,key){
   if(w.done&&w.done[key]) return true;
   var wd=save.warm&&save.warm.days; if(wd&&Object.prototype.hasOwnProperty.call(wd,key)) return true;
   return coachMem().log.some(function(x){ return x&&+x.d>0&&cxDay(new Date(x.d))===key; });
 }
 function cxWeekParse(t){
-  var m=/```week[ \t]*\n?([\s\S]*?)```/i.exec(String(t||'')),o; if(!m) return null; try{ o=JSON.parse(m[1].trim()); }catch(e){ return null; }
+  var o=cxBlock(t,'week');
   var days=o&&Array.isArray(o.days)?o.days:null; if(!days) return null;
   days=days.slice(0,7).map(function(d){ if(!d||typeof d!=='object') d={focus:String(d||'')}; var st=Array.isArray(d.steps)?d.steps:(d.steps?[d.steps]:[]);
     return {focus:String(d.focus||d.title||'').replace(/\s+/g,' ').trim().slice(0,80)||'Practice',minutes:ctNum(d.minutes,0,240,0),steps:st}; });
@@ -207,7 +215,7 @@ function cxWeekDraw(){
 
 /* ---------- 5. song-to-chart setup ---------- */
 function cxChartParse(t){
-  var m=/```chart[ \t]*\n?([\s\S]*?)```/i.exec(String(t||'')),o; if(!m) return null; try{ o=JSON.parse(m[1].trim()); }catch(e){ return null; }
+  var o=cxBlock(t,'chart');
   if(!o||typeof o!=='object') return null; var ok=function(c){ return typeof parseChord!=='function'||!!parseChord(c); };
   var secs=Array.isArray(o.sections)?o.sections:(Array.isArray(o.chords)?[{name:'Verse',chords:o.chords}]:[]);
   secs=secs.slice(0,24).map(function(s){ s=s&&typeof s==='object'?s:{}; var ch=(Array.isArray(s.chords)?s.chords:String(s.chords||'').split(/[\s|,]+/)).map(function(c){ return String(c||'').trim(); }).filter(function(c){ return c&&c.length<=12&&ok(c); }).slice(0,32);
@@ -312,7 +320,12 @@ function cxBuild(){
 }
 function cxCardDraw(){ if(!CO.built||!$('#cxCard')) return; cxWeekDraw(); cxRecapDraw(); if(typeof cqDraw==='function') cqDraw(); $('#cxTipOn').checked=!coachMem().tipOff; cxSpeakBtn(); }
 /* a chart card under any reply that drafted one (also when the chat is replayed) */
-function cxBubbleExtras(d,text){ var c=cxChartParse(text); if(c) cxChartCard(d,c); }
+function cxBubbleExtras(d,text){
+  var c=cxChartParse(text); if(c) cxChartCard(d,c);
+  [['week',cxBlockBad(text,'week',cxWeekParse(text)),'The plan in this message did not come through whole, so it could not be saved.','Please send the whole plan again.'],
+   ['chart',cxBlockBad(text,'chart',c),'The song chart in this message did not come through whole, so it could not be shown.','Please send the whole chart again.']].forEach(function(x){ if(!x[1]) return;
+    var n=document.createElement('p'); n.className='co-noted'; n.textContent=x[2]; d.appendChild(n); var r=document.createElement('div'); r.className='row'; d.appendChild(r); mkBtn(r,'Ask for it again','',function(){ coachSend(x[3]); }); });
+}
 /* side effects of a fresh reply: a new or adjusted week plan, and reading it aloud */
 function cxAfterReply(t,d){
   var w=cxWeekParse(t);

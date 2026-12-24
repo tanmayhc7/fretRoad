@@ -99,9 +99,9 @@ function easyNote(v,full){
   [v.why,v.sound].forEach(function(s){ var p=document.createElement('p'); p.textContent=s; n.appendChild(p); });
 }
 /* draw an easy version: fretted notes as usual, the capo as a bar across the neck */
-function easyDraw(board,v,c){
+function easyDraw(board,v,c,label){
   board.clearOrbs(); board.clearLinks();
   if(v.capo){ board.link([0,v.capo],[5,v.capo],'',true); var bar=document.querySelector('#boardS .links .link:last-child'); if(bar) bar.classList.add('capo'); }
   v.frets.forEach(function(f,i){ var s=5-i; if(f<0){ board.mute(s); return; } var pc=pcOf(s,f);
-    board.orb('s'+s+','+f,{s:s,f:f,label:NAMES[pc],kind:pc===c.root?'root':'tone'}); });
+    board.orb('s'+s+','+f,{s:s,f:f,label:label?label(pc):NAMES[pc],kind:pc===c.root?'root':'tone'}); });
 }

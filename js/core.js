@@ -17,9 +17,16 @@ var TESTER=!!window.__FRETROAD_TESTER||/[?&]tester(=|&|$)/.test(location.search)
 /* Players: each profile has its own saved progress. The first profile keeps the original key, so existing progress is untouched. */
 var PROFILES=(function(){ var d={active:'p1',list:[{id:'p1',name:'Player 1',color:0}]};
   try{ var r=JSON.parse(localStorage.getItem('fretroad-profiles')); if(r&&Array.isArray(r.list)&&r.list.length&&r.list.some(function(p){return p.id===r.active})) return r; }catch(e){} return d; })();
+/* a damaged or hand-made save (storage, or an imported file) must not stop the page, and its scores go on the page as numbers only */
+function saveClean(o){
+  ['done','passed','chSeen'].forEach(function(k){ if(o[k]!==undefined) o[k]=Array.isArray(o[k])?o[k].filter(function(x){ return typeof x==='number'&&isFinite(x); }):[]; });
+  ['best','bestTime','pathRuns'].forEach(function(k){ var v=o[k]; if(v===undefined) return; if(!v||typeof v!=='object'||Array.isArray(v)){ o[k]={}; return; } Object.keys(v).forEach(function(i){ if(typeof v[i]!=='number'||!isFinite(v[i])) delete v[i]; }); });
+  if(o.evenBest!==undefined&&(typeof o.evenBest!=='number'||!isFinite(o.evenBest))) delete o.evenBest;
+  return o;
+}
 function profileKey(id){ return id==='p1'?'fretroad-v1':'fretroad-v1-'+id; }
 var KEY=TESTER?'fretroad-tester':profileKey(PROFILES.active), save={done:[],intro:false};
-try{var raw=localStorage.getItem(KEY); if(raw){var o=JSON.parse(raw); if(o&&o.done) save=o;}}catch(e){}
+try{var raw=localStorage.getItem(KEY); if(raw){var o=JSON.parse(raw); if(o&&typeof o==='object'&&!Array.isArray(o)&&o.done) save=saveClean(o);}}catch(e){}
 if(TESTER&&!save.done.length){ var allIds=[]; for(var ti=1;ti<=19;ti++) allIds.push(ti); for(var tj=20;tj<=25;tj++) allIds.push(tj); save={done:allIds.slice(),passed:allIds.slice(),best:{},intro:true,story:'road',chSeen:[1,2,3,4],tour:1,warm:null}; }
 if(!save.passed) save.passed=[];
 if(!save.best) save.best={};

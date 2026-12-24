@@ -3,25 +3,37 @@
    (its notes about the player, the take log, the current chat and setup, the week plan, the daily tip, and anything later
    kept in save.coach), so a new device does not have to spend tokens teaching a fresh coach again. It also keeps which model
    is set up (provider, address, model name) but never keys or passwords. Recordings of songs stay on the device. */
+var BK_DROPPED=false;   /* the last import took a key out because its address changed */
 var BK_SECRET=/^(key|auth|token|secret|password)$/i;
+/* an address can carry a key too (https://name:key@host, ?code=...): those parts never go into the file */
+function bkUrlClean(v){
+  if(typeof v!=='string'||!/^\s*https?:\/\//i.test(v)) return v;
+  return v.replace(/^(\s*https?:\/\/)[^\/?#@]*@/i,'$1').replace(/#.*$/,'').replace(/\?(.*)$/,function(_,q){ q=q.split('&').filter(function(x){ return x&&!/key|code|token|sig|secret|auth|pass|pwd|credential/i.test(x.split('=')[0]); }).join('&'); return q?'?'+q:''; });
+}
 function bkSlug(s){ return String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,24); }
 function bkAiOut(){
   if(typeof aiCfg!=='function') return null; var c=aiCfg(); if(!c||!c.provider) return null;
   var o={provider:c.provider,vals:{}}; Object.keys(c.vals||{}).forEach(function(p){ var v=c.vals[p]||{},w={};
     Object.keys(v).forEach(function(k){ var f=typeof AI!=='undefined'&&AI.providers[p]?AI.providers[p].fields.filter(function(x){return x.key===k})[0]:null;
-      if(!BK_SECRET.test(k)&&!(f&&f.secret)) w[k]=v[k]; }); o.vals[p]=w; });
+      if(!BK_SECRET.test(k)&&!(f&&f.secret)) w[k]=bkUrlClean(v[k]); }); o.vals[p]=w; });
   return o;
 }
-/* add the saved model setup on this device, keeping any key already typed in here */
+/* add the saved model setup on this device. A key typed in here is kept only while its address stays the same: it must never go to an
+   address that came out of a file */
 function bkAiIn(o){
   if(!o||typeof o!=='object'||typeof o.provider!=='string'||typeof aiCfg!=='function') return false;
   /* only providers and fields this page knows, so a hand-made file cannot slip in odd keys such as __proto__ */
   var known=typeof AI!=='undefined'?AI.providers:{},has=Object.prototype.hasOwnProperty; if(!has.call(known,o.provider)) return false;
-  var c=aiCfg(); c.vals=c.vals&&typeof c.vals==='object'?c.vals:{};
+  BK_DROPPED=false; var c=aiCfg(); c.vals=c.vals&&typeof c.vals==='object'?c.vals:{};
   Object.keys(o.vals&&typeof o.vals==='object'?o.vals:{}).forEach(function(p){ var v=o.vals[p]; if(!has.call(known,p)||!v||typeof v!=='object') return;
     var cur=has.call(c.vals,p)&&c.vals[p]&&typeof c.vals[p]==='object'?c.vals[p]:(c.vals[p]={});
-    known[p].fields.forEach(function(f){ var k=f.key; if(!f.secret&&!BK_SECRET.test(k)&&has.call(v,k)&&typeof v[k]==='string') cur[k]=v[k]; }); });
-  if(!c.provider||!aiConfigured()) c.provider=o.provider;
+    var norm=function(u){ return bkUrlClean(String(u||'').trim()).replace(/\/+$/,''); },moved=false;
+    known[p].fields.forEach(function(f){ var k=f.key; if(f.secret||BK_SECRET.test(k)||!has.call(v,k)||typeof v[k]!=='string') return;
+      if(/^(base|url)$/i.test(k)||/^\s*https?:/i.test(v[k])){ if(norm(v[k])===norm(cur[k]!==undefined?cur[k]:f.def)) return; moved=true; }
+      cur[k]=v[k]; });
+    if(moved) known[p].fields.forEach(function(f){ if((f.secret||BK_SECRET.test(f.key))&&cur[f.key]){ delete cur[f.key]; if(p===(c.provider||o.provider)) BK_DROPPED=true; } }); });
+  var had=has.call(known,c.provider||'')&&known[c.provider].fields.every(function(f){ return f.optional||!!String(((c.vals[c.provider]||{})[f.key]!==undefined?c.vals[c.provider][f.key]:f.def)||'').trim(); });
+  if(!had) c.provider=o.provider;
   aiSaveCfg(c); return true;
 }
 function bkCoachCount(c){ c=c&&typeof c==='object'?c:{}; return {facts:Array.isArray(c.facts)?c.facts.length:0,chat:Array.isArray(c.chat)?c.chat.length:0,takes:Array.isArray(c.log)?c.log.length:0,plan:!!c.plan,week:!!c.week}; }
@@ -30,7 +42,7 @@ function exportProgress(){
   var who=typeof profileActive==='function'&&!TESTER?(profileActive()||{}).name:'', ai=bkAiOut();
   var out={app:'fretroad',version:2,saved:new Date().toISOString(),player:who||'',progress:save};
   if(ai) out.ai=ai;
-  var data=JSON.stringify(out,null,2), name='fretroad-progress'+(bkSlug(who)?'-'+bkSlug(who):'')+'-'+new Date().toISOString().slice(0,10)+'.json';
+  var data=JSON.stringify(out,null,2), name='fretroad-progress'+(bkSlug(who)?'-'+bkSlug(who):'')+'-'+ymd(new Date())+'.json';
   var a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));
   a.download=name; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(function(){URL.revokeObjectURL(a.href)},2000);
@@ -45,7 +57,7 @@ function importProgress(file){
     p.passed=Array.isArray(p.passed)?p.passed:[]; p.best=p.best&&typeof p.best==='object'?p.best:{}; p.chSeen=Array.isArray(p.chSeen)?p.chSeen:[];
     if(p.coach!==undefined&&(!p.coach||typeof p.coach!=='object'||Array.isArray(p.coach))) delete p.coach;
     if(typeof CO!=='undefined'&&CO.rec&&typeof coachStopTake==='function') coachStopTake(true);
-    save=p; save.intro=true; persist(); viewCh=-1; var ai=bkAiIn(o.ai);
+    save=saveClean(p); save.intro=true; persist(); viewCh=-1; var ai=bkAiIn(o.ai);
     if(typeof applyPrefs==='function') applyPrefs();
     if(window.applyStory) applyStory(); drawMap(); updateStat();
     /* drop the old coach session now, so a reply still on its way cannot write into the new save; if the coach is open, reopen it */
@@ -56,7 +68,7 @@ function importProgress(file){
     var n=bkCoachCount(save.coach),bits=[save.done.length+' stops cleared'];
     if(n.facts) bits.push(n.facts+' coach note'+(n.facts===1?'':'s'));
     if(n.chat||n.plan) bits.push('your coach chat and plan');
-    toast('Progress loaded: '+bits.join(', ')+'.'+(ai&&typeof aiConfigured==='function'&&!aiConfigured()?' Add your model key in AI settings to keep talking to your coach.':''));
+    toast('Progress loaded: '+bits.join(', ')+'.'+(ai&&typeof aiConfigured==='function'&&!aiConfigured()?' Add your model key in AI settings to keep talking to your coach.':(ai&&BK_DROPPED?' The file uses another model address, so your key was not kept with it: check AI settings.':'')));
   };
   r.readAsText(file);
 }

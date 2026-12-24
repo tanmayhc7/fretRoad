@@ -1,6 +1,6 @@
 /* Play-along view: scrolling chart, now/next chord diagrams with finger tips, backing band, live chord check and change drills. */
-var J={built:false,title:'',chart:null,sym:[],seq:[],snd:[],bpm:80,bpc:4,bpb:4,style:'band',tr:0,capo:0,idx:0,running:false,listening:false,cur:null,log:[],drill:null,raf:0,lastSample:0,count:true,solo:'',orig:null};
-function leaveJam(){ if(!J.built) return; if(typeof recLeave==='function') recLeave(); if(J.running) jamStop(); if(J.listening) jamListen(false); cancelAnimationFrame(J.raf); }
+var J={built:false,title:'',chart:null,sym:[],seq:[],snd:[],bpm:80,bpc:4,bpb:4,style:'band',tr:0,capo:0,idx:0,running:false,listening:false,cur:null,log:[],drill:null,raf:0,lastSample:0,count:true,solo:'',orig:null,drillT:0,back:null,micWait:false};
+function leaveJam(){ if(!J.built) return; clearTimeout(J.drillT); if(typeof recLeave==='function') recLeave(); if(J.running) jamStop(); if(J.listening||J.micWait) jamListen(false); cancelAnimationFrame(J.raf); }
 function jamBuild(){
   if(J.built) return; J.built=true;
   $('#jamRoot').innerHTML=
@@ -27,7 +27,7 @@ function jamBuild(){
   var cs=$('#jCapo'); for(var i=0;i<=9;i++){var o=document.createElement('option'); o.value=i; o.textContent=i?('Capo '+i):'No capo'; cs.appendChild(o);}
   $('#jBack').addEventListener('click',function(){location.hash='songs'});
   $('#jGo').addEventListener('click',function(){J.running?jamStop():jamStart()});
-  $('#jBpm').addEventListener('input',function(){J.bpm=+this.value; $('#jBpmV').textContent=J.bpm; bkSetBpm(J.bpm);});
+  $('#jBpm').addEventListener('input',function(){J.bpm=+this.value; $('#jBpmV').textContent=J.bpm; bkSetBpm(J.bpm); if(typeof castTempo==='function') castTempo();});
   $('#jBpc').addEventListener('change',function(){J.bpc=+this.value; jamRestartIfRunning()});
   $('#jBpb').addEventListener('change',function(){J.bpb=+this.value; jamRestartIfRunning()});
   $('#jStyle').addEventListener('change',function(){J.style=this.value; BK.style=J.style;});
@@ -40,18 +40,25 @@ function jamBuild(){
   $('#jCoach').addEventListener('click',function(){ var id=/^#jam-(.+)$/.exec(location.hash); if(id) location.hash='coach-'+id[1]; });
 }
 function jamSetSong(title,seqArr,chart,opts){
-  opts=opts||{}; J.title=title; J.chart=chart; J.orig=seqArr.slice(); J.tr=0; J.capo=opts.capo||0; J.bpm=opts.bpm||80; J.bpc=opts.bpc||4; J.bpb=opts.bpb||4; J.solo=opts.solo||''; J.drill=null; J.idx=0; J.log=[];
+  opts=opts||{}; J.title=title; J.chart=chart; J.orig=seqArr.slice(); J.tr=0; J.capo=opts.capo||0; J.bpm=opts.bpm||80; J.bpc=opts.bpc||4; J.bpb=opts.bpb||4; J.solo=opts.solo||''; J.drill=null; J.back=null; J.idx=0; J.log=[]; J.head=opts.head||null; J.sub=opts.sub||''; J.keyName=opts.keyName||'';
+  clearTimeout(J.drillT); var db=$('#jDrillBar'); if(db) db.remove();
   $('#jTitle').textContent=title; $('#jBpm').value=J.bpm; $('#jBpmV').textContent=J.bpm; $('#jBpc').value=String(J.bpc); $('#jBpb').value=String(J.bpb); $('#jCapo').value=String(J.capo); $('#jTrV').textContent='0';
   jamRebuildSeq(); renderChartDom(); jamShow(0); jamStats();
-  $('#jSub').textContent=(opts.sub||'')+(J.solo?(opts.sub?' · ':'')+'Solo with: '+J.solo:'');
+  jamSub();
   $('#jLog').innerHTML=''; $('#jHeard').textContent=J.listening?'Listening. Strum when you are ready.':'Mic is off. Tap "Listen to me" and strum along.';
+}
+/* the line under the title: the key follows the Key buttons, so it always names what is on screen */
+function jamSub(){
+  if(J.head){ var h=J.head(J.tr); J.title=h.title; J.solo=h.solo; $('#jTitle').textContent=h.title; }
+  var sub=J.keyName?'Key of '+(J.tr?transposeChord(J.keyName,J.tr,J.useFlats):J.keyName):J.sub;
+  $('#jSub').textContent=sub+(J.solo?(sub?' · ':'')+'Solo with: '+J.solo:'');
 }
 function jamRebuildSeq(){
   J.sym=J.orig.map(function(s){return J.tr?transposeChord(s,J.tr,J.useFlats):s});
   J.seq=J.drill?J.drill.pair.slice():J.sym.slice();
   J.snd=J.seq.map(function(s){return J.capo?transposeChord(s,J.capo,false):s});
 }
-function jamTranspose(d){ J.tr=(J.tr+d+12)%12; J.useFlats=J.orig.some(function(s){return /^[A-G]b/.test(s)}); if(J.tr>6) $('#jTrV').textContent=(J.tr-12); else $('#jTrV').textContent='+'+J.tr; if(J.tr===0) $('#jTrV').textContent='0'; jamRebuildSeq(); renderChartDom(); jamShow(J.idx); jamRestartIfRunning(); }
+function jamTranspose(d){ J.tr=(J.tr+d+12)%12; J.useFlats=J.orig.some(function(s){return /^[A-G]b/.test(s)}); if(J.tr>6) $('#jTrV').textContent=(J.tr-12); else $('#jTrV').textContent='+'+J.tr; if(J.tr===0) $('#jTrV').textContent='0'; if(!J.drill) jamSub(); jamRebuildSeq(); renderChartDom(); jamShow(J.idx); jamRestartIfRunning(); }
 function renderChartDom(){
   var host=$('#jChart'); host.innerHTML=''; var n=0;
   if(!J.chart){ var seqDiv=document.createElement('div'); seqDiv.className='cl bars'; J.sym.forEach(function(s,i){var b=document.createElement('span'); b.className='seg'; b.dataset.i=i; b.innerHTML='<b class="ch">'+s+'</b><span class="ly">&nbsp;</span>'; seqDiv.appendChild(b)}); host.appendChild(seqDiv); return; }
@@ -93,9 +100,11 @@ function jamStop(){ bkStop(); J.running=false; $('#jGo').textContent='Start'; $(
 function jamRestartIfRunning(){ if(J.running){jamStop(); jamStart();} else jamShow(J.idx); }
 function jamListen(on){
   var btn=$('#jMic');
-  if(!on){ clStop(); micStop(); J.listening=false; btn.textContent='Listen to me'; $('#jHeard').textContent='Mic is off. Tap "Listen to me" and strum along.'; return; }
-  btn.textContent='Starting...';
+  if(!on){ J.micWait=false; clStop(); micStop(); J.listening=false; btn.textContent='Listen to me'; $('#jHeard').textContent='Mic is off. Tap "Listen to me" and strum along.'; return; }
+  if(J.micWait) return;   /* already on its way */
+  btn.textContent='Starting...'; J.micWait=true;
   micStart(function(ok,msg){
+    if(!J.micWait){ btn.textContent='Listen to me'; return; } J.micWait=false;   /* left the song while the mic was starting */
     if(!ok){btn.textContent='Listen to me'; $('#jHeard').textContent=msg||'Could not start the mic.'; return;}
     clStart(); J.listening=true; btn.textContent='Stop listening'; $('#jHeard').textContent='Listening. Strum when you are ready.';
   });
@@ -126,7 +135,7 @@ function jamRecord(c,hit){
   var beat=60/J.bpm, late=hit&&c.delay>beat*.6, chip=document.createElement('span'); chip.className='chip '+(hit?(late?'late':'good'):'miss');
   chip.textContent=c.prev+' → '+c.shown+' '+(hit?(c.delay<.12?'on the beat':c.delay.toFixed(1)+'s late'):'missed'); $('#jLog').insertBefore(chip,$('#jLog').firstChild); while($('#jLog').children.length>6) $('#jLog').removeChild($('#jLog').lastChild);
   jamStats();
-  if(J.drill){ var good=hit&&!late; J.drill.streak=good?J.drill.streak+1:0; if(J.drill.streak>=4&&J.bpm<J.drill.target){ J.drill.streak=0; J.bpm=Math.min(J.drill.target,J.bpm+4); BK.bpm=J.bpm; $('#jBpm').value=J.bpm; $('#jBpmV').textContent=J.bpm; $('#jSub').textContent='Drill '+J.drill.pair.join(' ↔ ')+' · speeding up: '+J.bpm+' of '+J.drill.target+' bpm'; } }
+  if(J.drill){ var good=hit&&!late; J.drill.streak=good?J.drill.streak+1:0; if(J.drill.streak>=4&&J.bpm<J.drill.target){ J.drill.streak=0; J.bpm=Math.min(J.drill.target,J.bpm+4); BK.bpm=J.bpm; if(typeof castTempo==='function') castTempo(); $('#jBpm').value=J.bpm; $('#jBpmV').textContent=J.bpm; $('#jSub').textContent='Drill '+J.drill.pair.join(' ↔ ')+' · speeding up: '+J.bpm+' of '+J.drill.target+' bpm'; } }
 }
 function jamStats(){
   var el=$('#jStats'); if(!el) return; var rows=[]; var chg=save.chg||{};
@@ -142,18 +151,18 @@ function jamStats(){
   });
 }
 function jamDrill(a,b){
-  if(J.running) jamStop(); J.drill={pair:[a,b],streak:0,target:Math.max(70,J.bpm)}; J.bpm=56; J.bpc=4; $('#jBpm').value=J.bpm; $('#jBpmV').textContent=J.bpm; $('#jBpc').value='4';
+  if(J.running) jamStop(); clearTimeout(J.drillT); if(!J.back) J.back={bpm:J.bpm,bpc:J.bpc}; J.drill={pair:[a,b],streak:0,target:Math.max(70,J.back.bpm)}; J.bpm=56; J.bpc=4; $('#jBpm').value=J.bpm; $('#jBpmV').textContent=J.bpm; $('#jBpc').value='4';
   jamRebuildSeq(); jamShow(0); $('#jSub').textContent='Drill '+a+' ↔ '+b+' · starts slow and speeds up after four clean changes.';
   var bar=$('#jChart'); if(!$('#jDrillBar')){var d=document.createElement('div'); d.id='jDrillBar'; d.className='drillbar'; bar.parentNode.insertBefore(d,bar);}
   $('#jDrillBar').innerHTML=''; var t=document.createElement('span'); t.textContent='Drilling '+a+' ↔ '+b; $('#jDrillBar').appendChild(t); mkBtn($('#jDrillBar'),'Back to the song','',function(){jamEndDrill()});
-  if(!J.listening) jamListen(true); setTimeout(function(){jamStart()},400);
+  if(!J.listening) jamListen(true); J.drillT=setTimeout(function(){jamStart()},400);
 }
-function jamEndDrill(){ if(J.running) jamStop(); J.drill=null; var d=$('#jDrillBar'); if(d) d.remove(); J.bpm=+($('#jBpm').value=J.bpm>120?100:80); $('#jBpmV').textContent=J.bpm; jamRebuildSeq(); renderChartDom(); jamShow(0); $('#jSub').textContent=''; }
+function jamEndDrill(){ clearTimeout(J.drillT); if(J.running) jamStop(); J.drill=null; var d=$('#jDrillBar'); if(d) d.remove(); if(J.back){ J.bpm=J.back.bpm; J.bpc=J.back.bpc; J.back=null; } $('#jBpm').value=J.bpm; $('#jBpmV').textContent=J.bpm; $('#jBpc').value=String(J.bpc); jamRebuildSeq(); renderChartDom(); jamShow(0); jamSub(); }
 function showJam(id){
   showView('jam'); jamBuild(); if(typeof chMountJam==='function') chMountJam();
   var m=/^j:([a-z0-9-]+):(\d+)$/.exec(id);
   if(m){ var j=JAMS.filter(function(x){return x.id===m[1]})[0]; if(!j){location.hash='songs';return;} var key=+m[2];
-    jamSetSong(j.name+' in '+KEYN(key),jamSeq(j,key),null,{bpm:j.bpm,bpc:j.bpc,solo:j.solo(key),sub:j.desc}); recOnSong(null); return; }
+    jamSetSong(j.name+' in '+KEYN(key),jamSeq(j,key),null,{bpm:j.bpm,bpc:j.bpc,solo:j.solo(key),sub:j.desc,head:function(tr){ var k=(key+tr)%12; return {title:j.name+' in '+KEYN(k),solo:j.solo(k)}; }}); recOnSong(null); return; }
   var s=songsList().filter(function(x){return x.id===id})[0]; if(!s){location.hash='songs';return;}
-  var ch=parseChart(s.text,s.title); var an=s.an||{}; REC.chartCapo=ch.capo; jamSetSong(s.title,ch.seq,ch,{capo:an.capo!==undefined?an.capo:ch.capo,bpm:an.bpm,bpc:an.bpc,bpb:an.bpb,sub:ch.keyGuess?'Key of '+ch.keyGuess:''}); recOnSong(s.id);
+  var ch=parseChart(s.text,s.title); if(typeof recMigrate==='function') recMigrate(s,ch); var an=s.an||{}; REC.chartCapo=ch.capo; jamSetSong(s.title,ch.seq,ch,{capo:an.capo!==undefined?an.capo:ch.capo,bpm:an.bpm,bpc:an.bpc,bpb:an.bpb,keyName:ch.keyGuess}); recOnSong(s.id);
 }

@@ -119,8 +119,8 @@ function coachContext(o){
   L.push('');
   L.push('WHAT YOU KNOW ABOUT THIS PLAYER (your saved notes)');
   if(o.facts&&o.facts.length) o.facts.forEach(function(f){ L.push('- '+f); }); else L.push('- Nothing yet: this is a new player, or they cleared your notes.');
-  if(o.since){ var days=Math.floor((Date.now()-o.since)/864e5); L.push('Last time you talked: '+(days<1?'earlier today':days===1?'yesterday':days+' days ago')+'.'); }
-  if(o.log&&o.log.length) L.push('Recent takes, oldest first (date, what, tempo, spread, average offset, main issue): '+o.log.map(function(t){ return new Date(t.d).toISOString().slice(0,10)+' '+t.title+' '+t.bpm+' bpm ±'+t.sd+' ms'+(t.mean===null||t.mean===undefined?'':' '+(t.mean<0?'':'+')+t.mean+' ms')+(t.clean?' clean':'')+(t.issue?' ('+t.issue+')':''); }).join('; ')+'.');
+  if(o.since){ var a=new Date(),b=new Date(o.since),days=Math.max(0,Math.round((Date.UTC(a.getFullYear(),a.getMonth(),a.getDate())-Date.UTC(b.getFullYear(),b.getMonth(),b.getDate()))/864e5)); L.push('Last time you talked: '+(days<1?'earlier today':days===1?'yesterday':days+' days ago')+'.'); }
+  if(o.log&&o.log.length) L.push('Recent takes, oldest first (date, what, tempo, spread, average offset, main issue): '+o.log.map(function(t){ return ymd(new Date(t.d))+' '+t.title+' '+t.bpm+' bpm ±'+t.sd+' ms'+(t.mean===null||t.mean===undefined?'':' '+(t.mean<0?'':'+')+t.mean+' ms')+(t.clean?' clean':'')+(t.issue?' ('+t.issue+')':''); }).join('; ')+'.');
   L.push('');
   if(o.week) L.push(o.week);
   if(o.adapt) L.push(o.adapt);

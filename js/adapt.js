@@ -15,7 +15,12 @@ function adKnown(key){ return typeof QB!=='undefined'&&typeof QB[key]==='functio
 function adNote(key,lv,ok){
   if(!key||!adKnown(key)) return; var A=adData(),e=A.k[key];
   if(!e||typeof e!=='object'||!Array.isArray(e.r)) e=A.k[key]={a:0,m:0,r:[]};
-  e.a++; if(!ok) e.m++; e.r.push(ok?1:0); while(e.r.length>8) e.r.shift(); if(lv) e.lv=lv; e.t=Date.now(); persist();
+  e.a++; if(!ok) e.m++; e.r.push(ok?1:0); while(e.r.length>8) e.r.shift(); if(lv) e.lv=adHome(key,lv)||e.lv||lv; e.t=Date.now(); persist();
+}
+/* the stop a topic belongs to: practice drills build every question for level 1, which must not move a topic off its own stop */
+function adHome(key,lv){
+  var home=LEVELS.filter(function(l){ return l.quiz.indexOf(key)>=0; }).map(function(l){ return l.id; }); if(!home.length||home.indexOf(lv)>=0) return lv;
+  var e=adData().k[key]; if(e&&home.indexOf(e.lv)>=0) return e.lv; return home.filter(function(id){ return isDone(id)||isPassed(id); })[0]||home[0];
 }
 function adStopScore(id,first,total){ var A=adData(); A.stop[id]={f:first,n:total,t:Date.now()}; persist(); }
 /* miss rate over recent answers, newer ones weighted more */
@@ -28,7 +33,12 @@ function adWeak(){
 /* a detour or carry-over question is only built for a stop the player has opened, so the builder never asks ahead of the lessons */
 function adLvOk(lv){ return typeof lv==='number'&&LEVELS.some(function(l){ return l.id===lv; })&&(isDone(lv)||isPassed(lv)); }
 /* plain words for a quiz topic, for the story lines and the coach */
-var AD_TOPICS=[[/ear|Ear/,'hearing the sound'],[/fifth/i,'fifths'],[/third/i,'thirds'],[/octave/i,'octaves'],[/semis/i,'counting semitones'],
+var AD_TOPICS=[[/^rhythmEar$|^timeSig$/,'time signatures'],[/^bEarDir$/,'higher and lower notes'],[/ear|Ear/,'hearing the sound'],[/^melodyNeck$|^transcribe$/,'finding a melody on the neck'],
+  [/^bFretPlace$/,'frets and fingers'],[/^bBox(Mark|Dot|Tab)$|^ngTab/,'reading chord boxes and tab'],[/^b(Nat|Open)Click$/,'note names on the neck'],[/^bNoSharp$/,'the musical alphabet'],
+  [/^capo$/,'the capo'],[/^keysig$/,'key signatures'],[/^tempoQ$|^polyrhythm$/,'rhythm and note values'],[/^strum$/,'strumming patterns'],[/^caged$/,'the CAGED system'],[/^inversion$|^triadSet$/,'triads and inversions'],
+  [/^fam/,'the chords of a key'],[/^(form|name)(Qual|Ext)$/,'chord formulas'],[/^(sc|ex)(Form|Miss)/,'scale formulas'],[/^chordScale$/,'matching scales to chords'],[/^mode/,'the modes'],
+  [/^open(Basic|Color)$/,'naming chord shapes'],[/^strings$|^ng(Part|Word|Order)$/,'the strings'],[/^pBlue$/,'the blues scale'],[/^bEmNotes$|^bAmSkip$|^bChangeTip$/,'your first chords'],
+  [/fifth/i,'fifths'],[/third/i,'thirds'],[/octave/i,'octaves'],[/semis/i,'counting semitones'],
   [/^barre|bFret|bRootString|bSame/,'barre shapes'],[/bQual|Quality|Minor(Name)?$/,'major or minor'],[/^m(Name|Parent|Diff|Spell|Deg)/,'the modes'],
   [/Spell|spell|Tones/,'spelling chords and scales'],[/Deg|deg|Formula/,'scale degrees'],[/Box|box|Click|click/,'finding notes in the box'],
   [/shape/i,'naming chord shapes'],[/noteAt|findNote|NoteLow|Nat/,'note names on the neck'],[/Str|Thick/,'the strings'],[/Tune|tune/,'tuning'],
@@ -45,16 +55,21 @@ function adCarry(stopId){
 }
 
 /* ---------- detour quiz (#detour) ---------- */
-function adDetourList(){
-  var weak=adWeak().slice(0,3); if(!weak.length) return [];
-  var out=[],i=0,guard=0; while(out.length<AD_DET_N&&guard++<40){ var w=weak[i++%weak.length],q=adBuild(w.key,w.e.lv); if(q) out.push(q); }
+function adDetourList(weak){
+  if(!weak.length) return [];
+  var out=[],seen={},i=0,guard=0,add=function(key,lv){ var q=adBuild(key,lv); if(!q) return; var id=JSON.stringify([q.prompt,q.audio,q.board,q.click,q.seq]); if(!seen[id]){ seen[id]=1; out.push(q); } };
+  while(out.length<AD_DET_N&&guard++<40){ var w=weak[i++%weak.length]; add(w.key,w.e.lv); }
+  /* some topics only have one question to ask: fill up with others from the same stop instead of asking it six times */
+  if(out.length<AD_DET_N){ var L=LEVELS.filter(function(l){ return l.id===weak[0].e.lv; })[0],qs=L?shuffle(L.quiz):[]; for(i=0,guard=0;qs.length&&out.length<AD_DET_N&&guard++<40;i++) add(qs[i%qs.length],L.id); }
   return out;
 }
-function adShowDetour(){
-  var list=adDetourList(); if(list.length<2){ location.hash='map'; toast('No detour needed right now. The road is straight.'); return; }
-  prepQuizView(); var w=adWeak()[0];
+function adShowDetour(again){
+  /* another pass after a missed one covers the same topics, even when the last answers lifted them just over the line */
+  var weak=adWeak(); if(!weak.length&&again) weak=again.map(function(k){ var e=adData().k[k]; return e?{key:k,e:e,rate:adRate(e)}:null; }).filter(Boolean); weak=weak.slice(0,3);
+  var list=adDetourList(weak); if(list.length<2){ location.replace('#map'); toast('No detour needed right now. The road is straight.'); return; }
+  prepQuizView(); var w=weak[0];
   Q.mode='detour'; Q.level=null; Q.mod=null; Q.lv=w.e.lv; Q.resume=false; Q.active=true; Q.streak=0;
-  Q.queue=list; Q.i=0; Q.first=0; Q.total=list.length; Q.marks=[]; Q.adWeak=adWeak().slice(0,3).map(function(x){ return x.key; });
+  Q.queue=list; Q.i=0; Q.first=0; Q.total=list.length; Q.marks=[]; Q.adWeak=weak.map(function(x){ return x.key; });
   $('#qWhere').textContent='Detour · back through '+adWhere(w); $('#qTitle').textContent='The side road: '+adLabel(w);
   typeInto($('#qBubble'),adLine('start',w));
   renderQ();
@@ -66,7 +81,7 @@ function adDetourResult(rv){
   rv.innerHTML='<h3></h3><p></p><div class="acts" id="qra"></div>';
   rv.querySelector('h3').textContent=ok?'The road straightens':Q.first+' of '+Q.total+' on the side road';
   rv.querySelector('p').textContent=ok?adLine('clear'):adLine('again');
-  var ra=$('#qra'); if(!ok) mkBtn(ra,'Take the side road again','primary',function(){ adShowDetour(); });
+  var ra=$('#qra'); if(!ok) mkBtn(ra,'Take the side road again','primary',function(){ adShowDetour(Q.adWeak); });
   mkBtn(ra,'Back to the map',ok?'primary':'',function(){ location.hash='map'; });
   if(ok) strum([57,64,69,73],.09);
 }

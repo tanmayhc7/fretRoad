@@ -29,7 +29,7 @@ function aiTimeout(r){ return r&&r.task==='coach'?300000:AI.timeout; }
 function aiFetch(url,opts,ms){
   if(!aiUrlOk(url)) return Promise.reject(new Error('Use an https address (http is only allowed for a model on this computer or your own network).'));
   var ctl=typeof AbortController!=='undefined'?new AbortController():null, to=ctl&&setTimeout(function(){ctl.abort()},ms||AI.timeout); if(ctl) opts.signal=ctl.signal;
-  return fetch(url,opts).then(function(r){ if(to) clearTimeout(to); return r.text().then(function(t){
+  return fetch(url,opts).then(function(r){ return r.text().then(function(t){ if(to) clearTimeout(to);   /* the clock runs until the whole answer is in, not just its first bytes */
       if(r.status===404&&/model/i.test(t)) throw new Error('That model name was not found (404). Check the spelling, for example claude-opus-5-5 or gpt-5. The server said: '+t.slice(0,160));
       if(!r.ok) throw new Error('The model answered with an error ('+r.status+'): '+t.slice(0,200));
       try{ return JSON.parse(t); }catch(e){ throw new Error('The model did not answer with JSON.'); } }); })
@@ -57,10 +57,18 @@ function aiOpenAIModel(base,model,h){
   return aiFetch(base+'/models',{method:'GET',headers:h}).then(function(j){ var d=j&&(j.data||j.models)||[],id=d[0]&&(d[0].id||d[0].name);
     if(!id) throw new Error('No model name given, and the server did not list any models. Type a model name in AI settings.'); return AI_MODELS[base]=id; });
 }
+/* a low temperature keeps the coach's setup blocks tidy, but OpenAI's reasoning models only accept their default: leave it out for
+   those, and for any other model that turns out to refuse it */
+var AI_NOTEMP={};
+function aiTempOk(model){ return !AI_NOTEMP[model]&&!/^(?:.*\/)?(?:gpt-(?:[5-9]|\d\d)|o\d)/i.test(model); }
+function aiOpenAIChat(base,h,model,msgs,ms){
+  var b={model:model,messages:msgs},temp=aiTempOk(model); if(temp) b.temperature=.2;
+  return aiFetch(base+'/chat/completions',{method:'POST',headers:h,body:JSON.stringify(b)},ms).catch(function(e){ if(!temp||!/\(400\)[\s\S]*temperature/i.test((e&&e.message)||'')) throw e; AI_NOTEMP[model]=1; return aiOpenAIChat(base,h,model,msgs,ms); });
+}
 aiRegister({id:'openai',name:'OpenAI-compatible (OpenAI, Ollama, LM Studio, OpenRouter...)',fields:[
   {key:'base',label:'Address',def:'http://localhost:11434/v1'},{key:'model',label:'Model name (empty: the first model the server lists)',def:'',optional:true},{key:'key',label:'Key (leave empty for a local model)',secret:true,optional:true}],
   ask:function(r,v){ var h={'Content-Type':'application/json'},base=String(v.base).replace(/\/+$/,''); if(v.key) h.Authorization='Bearer '+v.key;
-    return aiOpenAIModel(base,v.model,h).then(function(model){ return aiFetch(base+'/chat/completions',{method:'POST',headers:h,body:JSON.stringify({model:model,temperature:.2,messages:[{role:'system',content:r.system}].concat(r.messages||[{role:'user',content:r.user}])})},aiTimeout(r)); })
+    return aiOpenAIModel(base,v.model,h).then(function(model){ return aiOpenAIChat(base,h,model,[{role:'system',content:r.system}].concat(r.messages||[{role:'user',content:r.user}]),aiTimeout(r)); })
       .then(function(j){ var m=j&&j.choices&&j.choices[0]&&j.choices[0].message; return m&&m.content; }); }});
 /* people type "Opus 5.5", "opus", "Claude Sonnet" or "claude-opus-5-5": turn the friendly forms into the API's model id.
    A family with no version gets the newest one known here; anything already in id form, or unknown, passes through unchanged. */

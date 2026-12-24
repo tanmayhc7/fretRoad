@@ -6,7 +6,7 @@ var CTA={tick:4400,tickHi:5200,lp:2400};
 var CT_METERS={'4/4':{bpb:4,sub:0},'3/4':{bpb:3,sub:0},'2/4':{bpb:2,sub:0},'6/8':{bpb:2,sub:3},'12/8':{bpb:4,sub:3}};
 
 /* ---------- the session plan: song, meter, chords, tempo ladder ---------- */
-function ctNum(v,lo,hi,def){ v=+v; return isFinite(v)?Math.max(lo,Math.min(hi,Math.round(v))):def; }
+function ctNum(v,lo,hi,def){ if(v===null||v===''||typeof v==='boolean') return def; v=+v; return isFinite(v)?Math.max(lo,Math.min(hi,Math.round(v))):def; }
 /* chords come as "G D Em C", "G:8 D:4" (beats), an array of those, or [{chord:'G',beats:8}] */
 function ctParseChords(v,bpc){
   var arr=Array.isArray(v)?v:String(v||'').replace(/[|,]+/g,' ').trim().split(/\s+/), out=[];
@@ -25,14 +25,14 @@ function ctLadderStep(start,target){ return Math.max(4,Math.min(10,Math.round((t
 /* merge a partial plan (from the form or from the model) into a full one */
 function ctPlan(o,base){
   base=base||{}; o=o||{}; var p={};
-  p.title=String(o.title!==undefined?o.title:(base.title||'')).slice(0,80);
+  p.title=String(o.title!==undefined&&o.title!==null?o.title:(base.title||'')).slice(0,80);
   p.timeSig=CT_METERS[o.timeSig]?o.timeSig:(CT_METERS[base.timeSig]?base.timeSig:'4/4');
   p.bpb=CT_METERS[p.timeSig].bpb;
   p.bpc=ctNum(o.beatsPerChord!==undefined?o.beatsPerChord:base.bpc,1,32,p.bpb);
   p.capo=ctNum(o.capo!==undefined?o.capo:base.capo,0,11,0);
   var ch=o.chords!==undefined?ctParseChords(o.chords,p.bpc):null;
   p.chords=(ch&&ch.length)?ch:(base.chords||[]).map(function(c){ return {sym:c.sym,beats:(o.beatsPerChord!==undefined&&c.beats===base.bpc)?p.bpc:c.beats}; });
-  p.target=ctNum(o.bpm!==undefined?o.bpm:(o.target!==undefined?o.target:base.target),30,260,90);
+  p.target=ctNum(o.bpm!==undefined&&o.bpm!==null?o.bpm:(o.target!==undefined?o.target:base.target),30,260,ctNum(base.target,30,260,90));
   var targetChanged=base.target!==undefined&&p.target!==base.target;
   p.start=ctNum(o.start!==undefined?o.start:(targetChanged||base.start===undefined?ctLadderStart(p.target):base.start),30,p.target,ctLadderStart(p.target));
   p.step=ctNum(o.step!==undefined?o.step:(targetChanged||base.step===undefined?ctLadderStep(p.start,p.target):base.step),1,30,4);
@@ -209,6 +209,8 @@ function ctAnalyze(rec,o,prog){
     return S;
   });
 }
+/* slots per beat of a one-bar strum pattern: two in simple time, three in 6/8 and 12/8; 0 when the pattern is not one bar long */
+function ctPatPer(pat,bpb,compound){ return compound&&pat.length===bpb*3?3:(pat.length===bpb*2?2:0); }
 function ctStats(a,o){
   var spb=o.spb,sub=o.sub,bpb=o.bpb,sp=spb/sub,strayTol=Math.min(.4*sp,.12),endPos=o.nBeats-1/sub+.01,S={mode:o.mode,spb:spb,bpm:60/spb,sub:sub,bpb:bpb,nBeats:o.nBeats,setBpm:o.setBpm,calibrated:o.calibrated,lat:o.lat,t0:o.t0,prefSub:o.prefSub};
   a.forEach(function(x){ x.in=x.pos>-.01&&x.pos<=endPos; x.stray=x.in&&Math.abs(x.dev)>strayTol; });
@@ -239,8 +241,12 @@ function ctStats(a,o){
   /* beats with no strum: only meaningful when the player strums on most beats */
   var has={}; gAll.forEach(function(x){ if(Math.abs(x.pos-Math.round(x.pos))<1e-6) has[Math.round(x.pos)]=1; });
   /* a beat the strum pattern leaves silent (the "-" in D-DU-UDU) is not a missed beat */
-  var pat=String(o.plan&&o.plan.strum||'').toUpperCase().replace(/[^DUX\-]/g,''),rest=function(k){ return pat.length===bpb*2&&pat[((k%bpb)+bpb)%bpb*2]==='-'; };
+  var pat=String(o.plan&&o.plan.strum||'').toUpperCase().replace(/[^DUX\-]/g,''),per=ctPatPer(pat,bpb,o.prefSub===3),rest=function(k){ return !!per&&pat[((k%bpb)+bpb)%bpb*per]==='-'; };
   var hit=0,missed=[],due=0; for(k=0;k<o.nBeats;k++){ if(has[k]){ hit++; due++; } else if(!rest(k)){ missed.push(k); due++; } }
+  /* stretches (a bar, or as long as the longest chord) with no strum at all: someone who strums once per chord on purpose has none,
+     someone who stopped early has many */
+  var span=bpb,bh={}; (o.plan&&o.plan.chords||[]).forEach(function(c){ if(c.beats>span) span=c.beats; }); gAll.forEach(function(x){ bh[Math.floor(x.pos/span+1e-6)]=1; });
+  S.gaps=0; for(k=0;k*span<o.nBeats;k++) if(!bh[k]) S.gaps++; S.gapMax=Math.max(1,o.nBeats/span*.1); S.patSet=!!per;
   S.coverage=due?hit/due:0; S.missed=S.coverage>=.6?missed:[]; S.missedBars=ctUniq(S.missed.map(function(k){ return Math.floor(k/bpb); }));
   /* bars */
   var nb=Math.ceil(o.nBeats/bpb); S.bars=[];
@@ -303,7 +309,8 @@ function ctFindings(S){
 }
 /* good enough to move up the tempo ladder */
 function ctClean(S){
-  if(S.n<8) return false; var ok=S.sdLocal<=.028&&S.missed.length<=Math.max(1,S.nBeats*.05)&&S.strays.length<=Math.max(1,(S.n+S.strays.length)*.08);
+  if(S.n<8) return false; if(S.coverage<.6&&(S.patSet||S.gaps>S.gapMax)) return false;   /* most of the take was not played */
+  var ok=S.sdLocal<=.028&&S.missed.length<=Math.max(1,S.nBeats*.05)&&S.strays.length<=Math.max(1,(S.n+S.strays.length)*.08);
   if(S.mode==='click'){ ok=ok&&Math.abs(S.drift)<=.04&&(!S.calibrated||Math.abs(S.mean)<=.03); }
   else ok=ok&&(!S.tempoStart||Math.abs(S.tempoEnd/S.tempoStart-1)<=.04);
   if(S.chords) ok=ok&&S.chords.ok>=.75; return ok;

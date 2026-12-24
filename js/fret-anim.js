@@ -28,7 +28,9 @@ function faParse(dsl,opts){
 }
 if(window.__FRETROAD_TEST){ window.__FRETROAD_TEST.faParse=faParse; }
 function faClock(){ return window.ac?ac.currentTime:performance.now()/1000; }
-function faGap(){ return 60/MT.bpm/FA.per; }
+/* the tempo at the engine's own place in time, so notes stay on the clicks through a tempo change */
+function faSpb(E){ return E.click?metroSpbAt(E.tNext):60/MT.bpm; }
+function faGap(){ return faSpb(FA)/FA.per; }
 var FA_BLOCK='<div class="seq" id="dStage" aria-label="Stages of this drill" hidden></div>'+
  '<div class="board-wrap" id="boardD"></div>'+
  '<div class="dr-cap" id="dCap" aria-live="polite"><div class="dr-now" id="dNow"></div><p class="jsub" id="dNowSub"></p><div class="seq" id="dSeq" aria-label="The notes in this phrase"></div><div class="dr-prog" aria-hidden="true"><i id="dProg"></i></div><p class="jsub" id="dTip"></p></div>'+
@@ -140,7 +142,7 @@ function faTick(){
   var now=faClock();
   while(FA.playing&&FA.tNext<=now+.03){
     if(FA.count>0){   /* one bar of count-in, shown as numbers */
-      var nCl=meterSpec(MT.num,MT.den).levels.length, nb=nCl-FA.count+1; $('#dNow').textContent='Get ready: '+nb; $('#dNowSub').textContent='The first note comes in after '+meterSpec(MT.num,MT.den).levels.length+' clicks.'; FA.count--; FA.tNext+=60/MT.bpm; continue;
+      var nCl=meterSpec(MT.num,MT.den).levels.length, nb=nCl-FA.count+1; $('#dNow').textContent='Get ready: '+nb; $('#dNowSub').textContent='The first note comes in after '+meterSpec(MT.num,MT.den).levels.length+' clicks.'; FA.count--; FA.tNext+=faSpb(FA); continue;
     }
     if(FA.i>=FA.flat.length-1){
       if(FA.spec&&FA.spec.onRound) FA.spec.onRound();
@@ -158,8 +160,9 @@ function faPause(){
   if(FA.built){ $('#dCap').setAttribute('aria-live','polite'); faPlayLabel(); }
 }
 function faIsPlaying(){ return FA.playing; }
-/* tempo or time signature changed while playing: restart the count so the notes stay on the clicks (called from metronome.js) */
-function faTempo(){ var E=FA_ENG; if(!E.playing) return; E.count=0; E.tNext=(E.click&&MT.on)?MT.next:faClock()+.06; }
+/* time signature or subdivision changed while playing: the click starts again from beat one, so carry on from the start of a beat with
+   it (called from metronome.js; a tempo change needs nothing, see faSpb) */
+function faTempo(){ var E=FA_ENG; if(!E.playing) return; E.count=0; E.i-=(E.i+1)%(E.per||1); E.tNext=(E.click&&MT.on)?MT.next:faClock()+.06; }
 /* keep the metronome box in step with MT (called from metronome.js) */
 function faMetroSync(){
   if(!$('#dmGo')) return;
