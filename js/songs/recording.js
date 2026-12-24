@@ -1,16 +1,27 @@
 /* Play along with a real recording: add the song's mp3, tap once at each chord change to mark it, then the chart follows the
    recording and shows exactly when to switch, sweeping across the lyrics. The audio file stays on this device (IndexedDB);
    only the tap times are saved with the song. */
-var REC={audio:null,url:null,songId:null,name:'',marks:[],tapping:false,raf:0,idx:-2,lag:.15,built:false,mem:{}};
+var REC={audio:null,url:null,songId:null,name:'',marks:[],tapping:false,raf:0,idx:-2,tok:0,lag:.15,built:false,mem:{}};
 /* index of the last mark at or before t, or -1 before the first one */
 function recIndexAt(marks,t){ var lo=0,hi=marks.length-1,r=-1; while(lo<=hi){ var m=(lo+hi)>>1; if(marks[m]<=t){r=m;lo=m+1;} else hi=m-1; } return r; }
 function recFmt(s){ s=Math.max(0,s||0); var m=Math.floor(s/60),x=Math.floor(s%60); return m+':'+(x<10?'0':'')+x; }
 function recDb(){ return new Promise(function(res,rej){ try{ var r=indexedDB.open('fretroad-rec',1); r.onupgradeneeded=function(){r.result.createObjectStore('f')}; r.onsuccess=function(){res(r.result)}; r.onerror=function(){rej(r.error)}; }catch(e){rej(e)} }); }
 function recPut(id,blob){ REC.mem[id]=blob; return recDb().then(function(db){ return new Promise(function(res,rej){ var tx=db.transaction('f','readwrite'); tx.objectStore('f').put(blob,id); tx.oncomplete=res; tx.onerror=function(){rej(tx.error)}; }); }).catch(function(){}); }
-function recGet(id){ return recDb().then(function(db){ return new Promise(function(res){ var q=db.transaction('f').objectStore('f').get(id); q.onsuccess=function(){res(q.result||REC.mem[id]||null)}; q.onerror=function(){res(REC.mem[id]||null)}; }); }).catch(function(){return REC.mem[id]||null}); }
+function recGet(id){ if(REC.mem[id]) return Promise.resolve(REC.mem[id]); return recDb().then(function(db){ return new Promise(function(res){ var q=db.transaction('f').objectStore('f').get(id); q.onsuccess=function(){res(q.result||REC.mem[id]||null)}; q.onerror=function(){res(REC.mem[id]||null)}; }); }).catch(function(){return REC.mem[id]||null}); }
 function recDelFile(id){ delete REC.mem[id]; recDb().then(function(db){ db.transaction('f','readwrite').objectStore('f').delete(id); }).catch(function(){}); }
 function recSong(){ return songsList().filter(function(x){return x.id===REC.songId})[0]; }
-function recSave(){ var s=recSong(); if(!s) return; s.marks=REC.marks.slice(); s.recName=REC.name; persist(); }
+function recSave(){ var s=recSong(); if(!s) return; s.marks=REC.marks.slice(); s.mk=2; s.recName=REC.name; persist(); }
+/* marks made before the chart reader counted "Intro: G D" lines and % bars (ch.added: their places in the sequence): give those chords
+   a time between their neighbours, so every later mark stays on its own chord */
+function recMigrate(s,ch){
+  if(s.mk===2||!s.marks||!s.marks.length) return; s.mk=2; var add={},n=0; (ch.added||[]).forEach(function(i){ add[i]=1; n++; });
+  if(n&&s.marks.length<=ch.seq.length-n){
+    var old=s.marks,out=[],j=0,i=0;
+    while(j<old.length){ if(!add[i]){ out.push(old[j++]); i++; continue; } var k=0; while(add[i+k]) k++; var a=out.length?out[out.length-1]:Math.max(0,old[j]-k*2),b=old[j],lead=!out.length; for(var q=0;q<k;q++) out.push(a+(b-a)*(lead?q:q+1)/(lead?k:k+1)); i+=k; }
+    s.marks=out;
+  }
+  persist();
+}
 function recBuild(){
   if(REC.built) return; REC.built=true;
   var d=document.createElement('div'); d.className='gcard rec'; d.id='jRec'; d.hidden=true;
@@ -42,20 +53,22 @@ function recBuild(){
   $('#jChart').addEventListener('click',function(e){ var sg=e.target.closest&&e.target.closest('.seg'); if(!sg||!REC.audio||REC.tapping) return; var m=REC.marks[+sg.dataset.i]; if(m!==undefined){ REC.audio.currentTime=Math.max(0,m-.6); recFrame(true); } });
 }
 function recOnSong(id){
-  recBuild(); recPause(); recDetach(); REC.songId=id; REC.marks=[]; REC.tapping=false; REC.idx=-2; REC.name=''; REC.an=null; REC.pcm=null; REC.busy=false;
+  recBuild(); recPause(); recDetach(); REC.songId=id; REC.marks=[]; REC.tapping=false; REC.idx=-2; REC.name=''; REC.an=null; REC.pcm=null; recFresh(); if(typeof riffReset==='function') riffReset();
   var box=$('#jRec'); box.hidden=!id; if(!id) return;
   var s=recSong(); REC.marks=(s&&s.marks||[]).slice(); REC.name=(s&&s.recName)||'';
   $('#jRecPlayer').hidden=true; $('#jRecMsg').textContent='Add the recording, then tap along once to mark every chord change. After that the chart follows the song and shows you exactly when to switch.';
   recGet(id).then(function(b){ if(b&&REC.songId===id) recAttach(b,REC.name,false); });
   recRender();
 }
+/* a new song or file: whatever is still listening to the old one no longer counts */
+function recFresh(){ REC.tok++; REC.busy=false; var b=$('#jRecAuto'); if(b){ b.disabled=false; $('#jRecInfo').textContent=''; } }
 function recDetach(){ if(REC.audio){ REC.audio.pause(); REC.audio.removeAttribute('src'); REC.audio=null; } if(REC.url){ URL.revokeObjectURL(REC.url); REC.url=null; } }
 function recAttach(blob,name,fresh){
-  recDetach(); REC.pcm=null; REC.an=null; REC.name=name||REC.name; if(fresh&&REC.songId){ recPut(REC.songId,blob); REC.marks=[]; recSave(); }
+  recDetach(); recFresh(); REC.pcm=null; REC.an=null; REC.name=name||REC.name; if(fresh&&REC.songId){ recPut(REC.songId,blob); REC.marks=[]; recSave(); }
   REC.url=URL.createObjectURL(blob); var a=new Audio(); a.src=REC.url; a.preload='auto'; a.preservesPitch=true; a.webkitPreservesPitch=true; a.playbackRate=+$('#jRecRate').value; REC.audio=a;
   a.addEventListener('ended',function(){ recPause(); }); a.addEventListener('loadedmetadata',recRender);
   a.addEventListener('error',function(){ $('#jRecMsg').textContent='This browser could not play that file. Try an mp3 or m4a.'; });
-  recRender(); if(fresh) recAutoRun();
+  recRender(); if(fresh) return recAutoRun();
 }
 function recRender(){
   var has=!!REC.audio; $('#jRecPlayer').hidden=!has; $('#jRecPick').hidden=has;
@@ -117,7 +130,7 @@ function recFrame(force){
 
 /* ---- listening to the recording: tempo, time signature, chord changes ---- */
 function recDecode(blob){
-  if(REC.pcm) return Promise.resolve(REC.pcm);
+  if(REC.pcm) return Promise.resolve(REC.pcm); var tok=REC.tok;
   return blob.arrayBuffer().then(function(buf){
     var AC=window.AudioContext||window.webkitAudioContext, ctx=new AC();
     return new Promise(function(res,rej){ var p=ctx.decodeAudioData(buf,res,rej); if(p&&p.catch) p.catch(rej); }).then(function(ab){
@@ -125,18 +138,18 @@ function recDecode(blob){
       var sr=AN.sr, off=new OfflineAudioContext(1,Math.max(1,Math.ceil(ab.duration*sr)),sr), src=off.createBufferSource(); src.buffer=ab; src.connect(off.destination); src.start();
       return off.startRendering();
     });
-  }).then(function(r){ REC.pcm=r.getChannelData(0); return REC.pcm; });
+  }).then(function(r){ var x=r.getChannelData(0); if(tok===REC.tok) REC.pcm=x; return x; });
 }
 function recBlobNow(){ return recGet(REC.songId); }
 function recAutoRun(){
   if(!REC.audio||REC.busy) return Promise.resolve(); REC.busy=true; recPause();
-  var sid=REC.songId, info=$('#jRecInfo'), btn=$('#jRecAuto'); btn.disabled=true; info.textContent='Listening to the recording... 0%';
-  var prog=function(p){ info.textContent='Listening to the recording... '+Math.round(p*100)+'%'; };
+  var tok=REC.tok, info=$('#jRecInfo'), btn=$('#jRecAuto'); btn.disabled=true; info.textContent='Listening to the recording... 0%';
+  var prog=function(p){ if(tok===REC.tok) info.textContent='Listening to the recording... '+Math.round(p*100)+'%'; };
   return recBlobNow().then(function(b){ if(!b) throw new Error('nofile'); return recDecode(b); })
    .then(function(x){ return anAnalyze(x,AN.sr,prog,0); })
-   .then(function(an){ if(REC.songId!==sid) return; /* the player opened another song while this was listening */ REC.an=an; recAutoMatch(); })
-   .catch(function(e){ if(REC.songId!==sid) return; info.textContent='I could not analyse that file here ('+((e&&e.message)||'unknown')+'). You can still mark the changes by tapping.'; })
-   .then(function(){ if(REC.songId!==sid) return; REC.busy=false; btn.disabled=false; recRender(); });
+   .then(function(an){ if(REC.tok!==tok) return; /* the player opened another song while this was listening */ REC.an=an; recAutoMatch(); })
+   .catch(function(e){ if(REC.tok!==tok) return; info.textContent='I could not analyse that file here ('+((e&&e.message)||'unknown')+'). You can still mark the changes by tapping.'; })
+   .then(function(){ if(REC.tok!==tok) return; REC.busy=false; btn.disabled=false; recRender(); });
 }
 /* a heard chord name, written back in the chart's own key (undo the capo/key shift) */
 function recTrans(name,shift){ var m=/^([A-G]#?)(.*)$/.exec(name); if(!m) return name; var r=AN_NOTES.indexOf(m[1]); return AN_NOTES[(r-shift+12)%12]+m[2]; }
@@ -155,6 +168,6 @@ function recAutoMatch(){
     if(m.diffs.length&&m.diffs.length<=m.agreeOf*.6) heardTxt+=' Worth checking: '+m.diffs.slice(0,4).map(function(d){ return 'chord '+(d.i+1)+' is written '+d.chart+' but sounds like '+recTrans(d.heard,m.shift); }).join('; ')+(m.diffs.length>4?'; and '+(m.diffs.length-4)+' more':'')+'.'; }
   info.textContent=head+'Chart matched ('+conf+' fit).'+note+heardTxt+(conf==='unsure'?' Check that the chart lists every verse and chorus the way the song plays them, then fix any change by marking again.':'');
   jamRebuildSeq(); renderChartDom(); REC.idx=-2; jamShow(0);
-  var s=recSong(); if(s){ s.marks=m.marks.slice(); s.recName=REC.name; s.an={bpm:bpm,bpb:an.bpb,bpc:m.bpc,capo:J.capo,fit:+m.meanSim.toFixed(2),agree:+m.agree.toFixed(2)}; persist(); }
+  var s=recSong(); if(s){ s.marks=m.marks.slice(); s.mk=2; s.recName=REC.name; s.an={bpm:bpm,bpb:an.bpb,bpc:m.bpc,capo:J.capo,fit:+m.meanSim.toFixed(2),agree:+m.agree.toFixed(2)}; persist(); }
   $('#jRecHalf').hidden=$('#jRecDouble').hidden=false;
 }

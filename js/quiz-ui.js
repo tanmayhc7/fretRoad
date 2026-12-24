@@ -97,10 +97,10 @@ function onCellQ(s,f){
   settle(ok);
 }
 function settle(ok){
-  var q=Q.queue[Q.i]; Q.answered=true; Q.marks[Q.i]=ok?'ok':'no';
+  var q=Q.queue[Q.i]; Q.answered=true; var again=!!Q.marks[Q.i]; if(!again||!ok) Q.marks[Q.i]=ok?'ok':'no';   /* answered again after a look at the lesson: the first answer stands */
   if(ok) Q.streak++; else Q.streak=0;
   if(!q.retry&&!q.missed&&typeof adNote==='function') adNote(q.key,q.lv||Q.lv,ok);
-  if(q.carry){ q.carryOk=ok; if(!ok) q.missed=true; }   /* answered once, no retry, never counts toward passing */
+  if(q.carry){ if(!again) q.carryOk=ok; if(!ok) q.missed=true; }   /* answered once, no retry, never counts toward passing */
   else if(!q.retry&&!q.missed){
     if(ok) Q.first++;
     else {q.missed=true; if(Q.mode==='stop'){var r=build(q.key); r.retry=true; Q.queue.push(r);}}
@@ -113,7 +113,8 @@ function settle(ok){
   typeInto($('#qBubble'),ok?pick(storyPraise()):(q.retry?'Still tricky. Take another look at the lesson.':pick(storyMiss())));
   var acts=$('#qActs'); acts.innerHTML='';
   if(!ok&&q.lesson&&Q.mode==='stop'){
-    mkBtn(acts,'Review this in the lesson','',function(){Q.resume=true; pendingLesson=q.lesson[1]; fromQuiz=true; location.hash='stop-'+q.lesson[0]});
+    var les=unlocked(q.lesson[0])?q.lesson:[Q.level.id,0];   /* the lesson may belong to a stop further down the road */
+    mkBtn(acts,'Review this in the lesson','',function(){Q.resume=true; pendingLesson=les[1]; fromQuiz=true; location.hash='stop-'+les[0]});
   }
   var last=(Q.i>=Q.queue.length-1);
   mkBtn(acts,last?'See how you did':'Next question','primary',function(){ if(last) showResult(); else {Q.i++; renderQ();} });

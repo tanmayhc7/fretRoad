@@ -53,10 +53,11 @@ function micStart(cb){
   });
 }
 function micStop(){
-  Mic.gen++; Mic.pending=false; Mic.waiters=[]; clearInterval(Mic.cal); Mic.cal=null;
+  var w=Mic.waiters; Mic.gen++; Mic.pending=false; Mic.waiters=[]; clearInterval(Mic.cal); Mic.cal=null;
   if(Mic.stream) Mic.stream.getTracks().forEach(function(t){t.stop()});
   try{if(Mic.src) Mic.src.disconnect()}catch(e){}
   Mic.on=false; Mic.stream=null; Mic.an=null; Mic.src=null;
+  w.forEach(function(f){ f(false,'The microphone was turned off before it was ready. Try again.'); });   /* whoever was waiting for it must not wait forever */
 }
 function micRead(){
   Mic.an.getFloatTimeDomainData(Mic.buf);

@@ -3,7 +3,7 @@
    minutes, a timer that runs part by part (and keeps running when a part's link opens another screen), and ticks that are kept
    per day. When the seven days are over, the routine repeats the same week until the coach makes a new one, so the player never
    has to pick what to practise. The player can set the routine aside and get the plain Daily screen back. */
-var DR={timer:0,day:'',idx:-1,left:0,secs:0,paused:false};
+var DR={timer:0,day:'',idx:-1,left:0,secs:0,paused:false,last:0};
 
 /* today's part of the plan: {w, day, i (0-6), cycle (0 = the plan's own week), key} or null */
 function drToday(){
@@ -29,35 +29,48 @@ function drIsWarm(s){ return /\[\[open:warmup\b/i.test(s.text)||/^\s*(daily )?wa
 function drPlain(s){ return String(s).replace(/\[\[open:[^\]|]*\|?([^\]]*)\]\]/g,'$1').replace(/\*\*/g,'').trim(); }
 function drFmt(s){ return Math.floor(s/60)+':'+('0'+(s%60)).slice(-2); }
 
+/* whole seconds of real time since the last tick, at least one: a phone that slept or a throttled tab must not stretch the timer */
+function drElapsed(o){ var now=Date.now(),n=Math.round((now-o.last)/1000); if(!o.last||n<0){ o.last=now; return 1; } n=Math.max(1,n); o.last+=n*1000; return n; }
+/* Daily left open past midnight: show the new day (not in the middle of a warm-up timer or while something is being typed) */
+function drNewDay(){
+  if(!drOnDaily()||!W.day||W.day===dayKey()||W.timer) return false; var f=document.activeElement; if(f&&/^(TEXTAREA|INPUT)$/.test(f.tagName)&&$('#v-warm').contains(f)&&f.value) return false;
+  if(DR.idx>=0&&DR.day!==cxDay()) drTimerStop(); sdStop(); W.bump=0; warmRender(); return true;
+}
+setInterval(drNewDay,20000);
+document.addEventListener('visibilitychange',function(){ if(!document.hidden) drNewDay(); });
+/* a button on yesterday's card was pressed */
+function drStale(t){ if(t.key===cxDay()) return false; if(!drNewDay()) drRefresh(); toast('It is a new day, so here is today\'s routine.'); return true; }
+
 /* tick or untick part k of today; the whole day counts as practised when every part is ticked */
 function drTick(k,on){
-  var t=drToday(); if(!t) return; var a=drTicks(t),has=a.indexOf(k)>=0; if(on!==false&&!has) sdTicked(k);
+  var t=drToday(); if(!t) return; var a=drTicks(t),has=a.indexOf(k)>=0,cnt=drSteps(t.day).length,full=function(){ return a.filter(function(x){ return x<cnt; }).length>=cnt; },was=full(); if(on!==false&&!has) sdTicked(k);
   if(on===undefined) on=!has; if(on&&!has) a.push(k); if(!on&&has) a.splice(a.indexOf(k),1);
   /* on the coach's Daily screen the warm-up step is the only place to log the warm-up, so its tick does it */
   var st=drSteps(t.day)[k],wx=st&&sdIsPlainWarm(st)&&warmCoached()?sdWarmEx():null,dd=warmData().days;
   if(wx){ if(on){ if(!dd.hasOwnProperty(t.key)) dd[t.key]=wx.id; } else if(dd[t.key]===wx.id) delete dd[t.key]; }
-  var n=drSteps(t.day).length,all=a.filter(function(x){ return x<n; }).length>=n;
+  var all=full();
   if(all){ t.w.done=t.w.done&&typeof t.w.done==='object'?t.w.done:{}; t.w.done[t.key]=true;
-    var wd=warmData(); if(!wd.days.hasOwnProperty(t.key)){ wd.days[t.key]=(W.ex&&W.ex.id)||''; } }
+    var wd=warmData(); if(!wd.days.hasOwnProperty(t.key)){ wd.days[t.key]=(W.ex&&W.ex.id)||''; t.w.logged=t.key; } }
+  else if(was){ if(t.w.done) delete t.w.done[t.key]; if(t.w.logged===t.key){ delete dd[t.key]; delete t.w.logged; } }   /* a tick taken back takes the finished day back too */
   persist(); return all;
 }
 /* the player ticks a part, or takes the tick back */
 function drStepDone(k){ var all=drTick(k); if(all) toast('Routine done for today. Nice work.'); if(warmCoached()&&$('#drCard')){ warmCoachTicked(k); return; } drRefresh(); if(all&&typeof warmRender==='function') setTimeout(warmRender,0); }
 /* the Daily warm-up was logged: tick the routine's warm-up part */
-function drWarmLogged(){ var t=drToday(); if(!t) return; drSteps(t.day).forEach(function(s,k){ if(drIsWarm(s)&&drTicks(t).indexOf(k)<0) drTick(k,true); }); }
+function drWarmLogged(){ var t=drToday(); if(!t) return; drSteps(t.day).forEach(function(s,k){ if(!drIsWarm(s)) return; if(DR.idx===k&&DR.day===t.key) drTimerStop(); if(drTicks(t).indexOf(k)<0) drTick(k,true); }); }
 
 /* ---------- the part-by-part timer ---------- */
 function drTimerStop(){ sdStop(); clearInterval(DR.timer); DR.timer=0; DR.idx=-1; DR.paused=false; drPill(); }
 function drTimerStart(k){
   var t=drToday(); if(!t) return; var s=drSteps(t.day)[k]; if(!s||!s.mins) return;
-  clearInterval(DR.timer); DR.day=t.key; DR.idx=k; DR.secs=s.mins*60; DR.left=DR.secs; DR.paused=false; initAudio();
+  if(W.timer) warmStop(); clearInterval(DR.timer); DR.day=t.key; DR.last=Date.now(); DR.idx=k; DR.secs=s.mins*60; DR.left=DR.secs; DR.paused=false; initAudio();
   DR.timer=setInterval(drTickSecond,1000); drPill(); drRefresh(); sdTimer(k,true);
 }
-function drTimerPause(){ if(DR.idx<0) return; if(DR.paused){ DR.paused=false; DR.timer=setInterval(drTickSecond,1000); } else { DR.paused=true; clearInterval(DR.timer); DR.timer=0; } drPill(); drRefresh(); sdTimer(DR.idx,!DR.paused); }
+function drTimerPause(){ if(DR.idx<0) return; if(DR.paused){ if(W.timer) warmStop(); DR.paused=false; DR.last=Date.now(); DR.timer=setInterval(drTickSecond,1000); } else { DR.paused=true; clearInterval(DR.timer); DR.timer=0; } drPill(); drRefresh(); sdTimer(DR.idx,!DR.paused); }
 function drTickSecond(){
   /* a new day, or the plan was forgotten or set aside: stop instead of counting on unseen */
   if(DR.day!==cxDay()||!drToday()){ drTimerStop(); drRefresh(); return; }
-  DR.left--; if(DR.left>0){ drPill(); drLive(); return; }
+  DR.left-=drElapsed(DR); if(DR.left>0){ drPill(); drLive(); return; }
   var k=DR.idx,t=drToday(); clearInterval(DR.timer); DR.timer=0; DR.idx=-1;
   try{ strum([64,67,72,76],.09); }catch(e){} if(navigator.vibrate) try{ navigator.vibrate(200); }catch(e){}
   var all=drTick(k,true),st=t?drSteps(t.day):[],next=-1,a=t?drTicks(t):[];
@@ -111,7 +124,7 @@ function drCard(){
   st.forEach(function(s,k){
     var done=a.indexOf(k)>=0,run=DR.idx===k&&DR.day===t.key,li=document.createElement('li'); li.className='dr-step'+(done?' done':'')+(run?' run':'');
     var tick=document.createElement('button'); tick.type='button'; tick.className='btn quiet dr-tick'; tick.textContent=done?'✓':''; tick.setAttribute('aria-pressed',done?'true':'false'); tick.setAttribute('aria-label',(done?'Done: ':'Mark done: ')+drPlain(s.text));
-    tick.addEventListener('click',function(){ if(DR.idx===k) drTimerStop(); drStepDone(k); });
+    tick.addEventListener('click',function(){ if(drStale(t)) return; if(DR.idx===k) drTimerStop(); drStepDone(k); });
     li.appendChild(tick);
     var body=document.createElement('div'); body.className='dr-body';
     if(s.mins){ var mn=document.createElement('b'); mn.className='dr-min'; mn.textContent=s.mins+' min'; body.appendChild(mn); }
@@ -120,7 +133,7 @@ function drCard(){
     if(s.mins&&!done){
       if(run){ var clk=document.createElement('b'); clk.className='dr-clock'; clk.textContent=drFmt(Math.max(0,DR.left)); ctl.appendChild(clk);
         mkBtn(ctl,DR.paused?'Resume':'Pause','',drTimerPause); mkBtn(ctl,'Stop','quiet',function(){ drTimerStop(); drRefresh(); }); }
-      else mkBtn(ctl,'Start '+s.mins+' min',(DR.idx<0&&k===firstOpen())?'primary':'',function(){ drTimerStart(k); }); }
+      else mkBtn(ctl,'Start '+s.mins+' min',(DR.idx<0&&k===firstOpen())?'primary':'',function(){ if(!drStale(t)) drTimerStart(k); }); }
     sdMount(li,body,ctl,t,s,k);
     ol.appendChild(li);
   });
@@ -138,7 +151,9 @@ function drCard(){
 /* open the coach screen and send it a message once it is up */
 function drAskCoach(msg){
   location.hash='coach'; var n=0;
-  (function wait(){ var v=$('#v-coach'); if(CO.built&&v&&!v.hidden&&!CO.busy){ coachSend(msg); return; } if(++n<40) setTimeout(wait,50); })();
+  /* the coach may still be answering something else: wait for it while its screen is open, then say so instead of dropping the request */
+  (function wait(){ var v=$('#v-coach'),up=CO.built&&v&&!v.hidden; if(up&&!CO.busy){ var box=$('#coIn'),typing=box?box.value:''; coachSend(msg); if(typing) box.value=typing; return; }   /* keep what the player began to type meanwhile */ n++; if(!up&&n>=40) return; if(n<1200){ setTimeout(wait,50); return; }
+    var i=$('#coIn'); if(i&&!i.value) i.value=msg; toast('Your coach is still answering. Your request is in the box: send it when the answer is in.'); })();
 }
 /* a player who never set up Daily: pick a track and level from the plan and the coach's notes instead of asking first, so
    "Open my daily routine" lands on the routine (both can be changed on the Daily screen; the level tip points that out) */
@@ -179,14 +194,14 @@ function rcPick(v){
   if(!aiConfigured()||t.len<2||(same&&w.adj&&w.adj.day===t.key)){ drRefresh(); return; }
   rcAdjust(t,v);
 }
-function rcDayParse(txt){ var m=/```day[ \t]*\n?([\s\S]*?)```/i.exec(String(txt||'')),o; if(!m) return null; try{ o=JSON.parse(m[1].trim()); }catch(e){ return null; } var r=cxWeekParse('```week\n'+JSON.stringify({days:[o]})+'\n```'); return r&&r.days[0]; }
+function rcDayParse(txt){ var o=cxBlock(txt,'day'); if(!o) return null; var r=cxWeekParse('```week\n'+JSON.stringify({days:[o]})+'\n```'); return r&&r.days[0]; }
 function rcAdjust(t,v){
   var w=t.w,j=(t.i+1)%t.len,old=w.days[j],key=t.key,ref=save; RC.busy=key; RC.fail=''; drRefresh();
   var today=drSteps(t.day).map(function(s){ return (s.mins?s.mins+' min: ':'')+drPlain(s.text); }).join('; ');
   var u='Today (day '+(t.i+1)+' of my plan) was "'+t.day.focus+'": '+today+'.\nIt felt '+RC_FEEL[v]+'.\nTomorrow is day '+(j+1)+', "'+old.focus+'"'+(old.minutes?' ('+old.minutes+' min)':'')+': '+sdFull(old).join('; ')+'.\nAdjust tomorrow.';
   cxAsk('checkin',u,CX_CHECK).then(function(txt){
     if(ref!==save) return; var d=rcDayParse(txt),W2=cxWeek(); if(!d||W2!==w) throw new Error('no plan');
-    d.made=Date.now(); w.days[j]=d; w.adj={day:key,j:j,line:cxClean(String(txt).replace(/```day[\s\S]*?```/gi,'')).replace(/\s+/g,' ').slice(0,200)}; persist();
+    d.made=Date.now(); w.days[j]=d; w.adj={day:key,j:j,line:cxClean(String(txt).replace(/```day[\s\S]*?(?:```|$)/gi,'')).replace(/\s+/g,' ').slice(0,200)}; persist();
   }).catch(function(){ if(ref===save) RC.fail=key; })
   .then(function(){ RC.busy=''; if(ref===save) drRefresh(); });
 }

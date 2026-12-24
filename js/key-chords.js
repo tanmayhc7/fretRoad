@@ -78,8 +78,8 @@ function kcDraw(){
     var sh=currentShape(), ez=null;
     if(typeof easyFill==='function'){ easyFill(); ez=easyCurrent(); easyNote(ez,sh&&sh.frets); }
     if(!sh) toast('No shape on file for '+c.name+'.');
-    else if(ez) easyDraw(boardS,ez,parseChord(c.sym));
-    else sh.frets.forEach(function(f,i){ var s=5-i; if(f<0){ boardS.mute(s); return; } var pc=pcOf(s,f); boardS.orb('s'+s+','+f,{s:s,f:f,label:label(pc),kind:pc===c.root?'root kc-root':'tone'}); });
+    else if(ez) easyDraw(boardS,ez,parseChord(c.sym),label);
+    else sh.frets.forEach(function(f,i){ var s=5-i; if(f<0){ boardS.mute(s); return; } var pc=finderMidi(s,f)%12; boardS.orb('s'+s+','+f,{s:s,f:f,label:label(pc),kind:pc===c.root?'root kc-root':'tone'}); });
   } else {
     for(var s=0;s<6;s++)for(var f=0;f<=FRETS;f++){
       var pc=pcOf(s,f), inChord=c.tones.indexOf(pc)>-1, inScale=sc.indexOf((pc-root+12)%12)>-1, key='s'+s+','+f;

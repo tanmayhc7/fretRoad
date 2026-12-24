@@ -11,7 +11,7 @@ function meterSpec(num,den){
   if(num===4) base[2]=1; if(num===6) base[3]=1; if(num===5) base[3]=1; if(num===7) base[4]=1;
   return {levels:base,sub:1,unit:'quarter note',count:num+' quarter notes'+(num===5?' as 3+2':'')};
 }
-var MT={bpm:92,num:4,den:4,subdiv:1,vol:.7,on:false,next:0,idx:0,timer:null,q:[],raf:0,taps:[]};
+var MT={bpm:92,num:4,den:4,subdiv:1,vol:.7,on:false,next:0,idx:0,timer:null,q:[],clicks:[],seg:[],raf:0,taps:[]};
 if(save.metro){['bpm','num','den','subdiv'].forEach(function(k){if(typeof save.metro[k]==='number') MT[k]=save.metro[k]})}
 if(window.__FRETROAD_TEST) {window.__FRETROAD_TEST.MT=MT; window.__FRETROAD_TEST.ticks=[];}
 function clickAt(t,level){
@@ -19,19 +19,27 @@ function clickAt(t,level){
   o.type='triangle'; o.frequency.value=level===2?1650:(level===1?1180:(level===-1?700:930));
   var v=(level===2?.9:(level===1?.7:(level===-1?.25:.5)))*MT.vol;
   g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(v,t+.003); g.gain.exponentialRampToValueAtTime(.0001,t+.07);
-  o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t+.09);
+  o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t+.09); return {t:t,o:o,g:g};
 }
+/* clicks are handed to the audio clock ahead of time: take back the ones that have not sounded yet */
+function clicksCancel(list){ var now=ac?ac.currentTime:0; list.forEach(function(c){ if(c&&c.t>now){ try{ c.o.stop(); c.g.disconnect(); }catch(e){} } }); list.length=0; }
 function metroSubdiv(spec){return spec.sub>1?(MT.subdiv>1?3:1):MT.subdiv}
 function metroSchedule(){
   var spec=meterSpec(MT.num,MT.den),spb=60/MT.bpm,n=spec.levels.length;
   while(MT.next<ac.currentTime+.14){
     var lvl=spec.levels[MT.idx%n], sd=spec.sub>1?(MT.subdiv>1?3:1):MT.subdiv;
-    clickAt(MT.next,lvl);
+    while(MT.clicks.length&&MT.clicks[0].t<ac.currentTime-.1) MT.clicks.shift();
+    MT.clicks.push(clickAt(MT.next,lvl)); MT.seg.push({t:MT.next,spb:spb}); if(MT.seg.length>8) MT.seg.shift();
     if(window.__FRETROAD_TEST) window.__FRETROAD_TEST.ticks.push({t:MT.next,beat:MT.idx%n,level:lvl,bpm:MT.bpm});
     MT.q.push({t:MT.next,i:MT.idx%n});
-    for(var k=1;k<sd;k++) clickAt(MT.next+spb*k/sd,-1);
+    for(var k=1;k<sd;k++) MT.clicks.push(clickAt(MT.next+spb*k/sd,-1));
     MT.next+=spb; MT.idx++;
   }
+}
+/* seconds per beat at time t: a beat that already has its click queued keeps the tempo it was queued with */
+function metroSpbAt(t){
+  if(MT.on&&t<MT.next-.005) for(var i=MT.seg.length-1;i>=0;i--) if(MT.seg[i].t<=t+.005) return MT.seg[i].spb;
+  return 60/MT.bpm;
 }
 function metroDots(){
   var spec=meterSpec(MT.num,MT.den),h='';
@@ -50,12 +58,12 @@ function metroShow(){
 }
 function metroStart(at){
   initAudio(); if(!ac) return; if(ac.state==='suspended') ac.resume();
-  if(MT.on) return; MT.on=true; MT.idx=0; MT.next=at||ac.currentTime+.06; MT.q=[];
+  if(MT.on) return; MT.on=true; MT.idx=0; MT.next=at||ac.currentTime+.06; MT.q=[]; MT.seg=[];
   metroSchedule(); MT.timer=setInterval(metroSchedule,25); MT.raf=requestAnimationFrame(metroShow);
   $('#mGo').textContent='Stop'; $('#mGo').classList.add('primary'); metroLabel();
 }
 function metroStop(){
-  MT.on=false; clearInterval(MT.timer); cancelAnimationFrame(MT.raf); MT.q=[];
+  MT.on=false; clearInterval(MT.timer); cancelAnimationFrame(MT.raf); MT.q=[]; clicksCancel(MT.clicks);
   var ds=$('#mDots').children; for(var i=0;i<ds.length;i++) ds[i].classList.remove('on');
   $('#mGo').textContent='Start'; $('#mGo').classList.remove('primary'); metroLabel();
 }
@@ -66,7 +74,7 @@ function metroSet(k,v){
   if(!save.metro) save.metro={}; save.metro.bpm=MT.bpm; save.metro.num=MT.num; save.metro.den=MT.den; save.metro.subdiv=MT.subdiv; persist();
   $('#mBpm').value=MT.bpm; $('#mBpmN').value=MT.bpm; metroDots(); metroLabel();
   if(MT.on&&k!=='bpm'){MT.idx=0; MT.q=[];}  /* a tempo change just changes the next gap; the beat already queued keeps its place */
-  if(window.faTempo) faTempo();
+  if(k!=='bpm'&&window.faTempo) faTempo();
 }
 function metroBar(sig,bpm,bars){
   initAudio(); if(!ac) return; if(ac.state==='suspended') ac.resume();

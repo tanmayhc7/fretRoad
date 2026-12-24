@@ -34,24 +34,46 @@ var OPEN_SHAPES={
   'A':'x02220','Am':'x02210','A7':'x02020','Am7':'x02010','Amaj7':'x02120','Asus4':'x02230','Asus2':'x02200','A5':'x022xx','Aadd9':'x02420','A6':'x02222',
   'G':'320003','G7':'320001','Gmaj7':'320002','G6':'320000','Gsus4':'330013','G5':'355xxx','Gadd9':'320203',
   'B7':'x21202','Bm':'x24432','Em6':'022020',
+  'A9':'x02423','Am9':'x02413',
   'F':'133211','Fmaj7':'xx3210','Fm':'133111','F7':'131211'
 };
 /* Movable shapes as offsets from the barre fret r. */
 var E_SHAPES={'':[0,2,2,1,0,0],'m':[0,2,2,0,0,0],'7':[0,2,0,1,0,0],'m7':[0,2,0,0,0,0],'maj7':[0,2,1,1,0,0],'sus4':[0,2,2,2,0,0],'sus2':[0,2,4,4,0,0],'5':[0,2,2,null,null,null],'6':[0,2,2,1,2,0],'m6':[0,2,2,0,2,0],'dim':[0,1,2,0,null,null],'7sus4':[0,2,0,2,0,0]};
-var A_SHAPES={'':[null,0,2,2,2,0],'m':[null,0,2,2,1,0],'7':[null,0,2,0,2,0],'m7':[null,0,2,0,1,0],'maj7':[null,0,2,1,2,0],'sus4':[null,0,2,2,3,0],'sus2':[null,0,2,2,0,0],'5':[null,0,2,2,null,null],'6':[null,0,2,2,2,2],'m6':[null,0,2,2,1,2],'dim':[null,0,1,2,1,null],'m7b5':[null,0,1,0,1,null],'add9':[null,0,2,4,2,0],'9':[null,0,2,0,2,3],'m9':[null,0,1,0,0,0],'dim7':[null,0,1,2,1,2],'aug':[null,0,3,2,2,1],'7sus4':[null,0,2,0,3,0]};
+var A_SHAPES={'':[null,0,2,2,2,0],'m':[null,0,2,2,1,0],'7':[null,0,2,0,2,0],'m7':[null,0,2,0,1,0],'maj7':[null,0,2,1,2,0],'sus4':[null,0,2,2,3,0],'sus2':[null,0,2,2,0,0],'5':[null,0,2,2,null,null],'6':[null,0,2,2,2,2],'m6':[null,0,2,2,1,2],'dim':[null,0,1,2,1,null],'m7b5':[null,0,1,0,1,null],'add9':[null,0,2,4,2,0],'9':[null,0,-1,0,0,0],'m9':[null,0,-2,0,0,0],'dim7':[null,0,1,2,1,2],'aug':[null,0,3,2,2,1],'7sus4':[null,0,2,0,3,0]};
 var E_SHAPES_X={'aug':[0,3,2,1,1,0],'add9':[0,2,4,1,0,0],'9':[0,2,0,1,0,2],'m9':[0,2,0,0,0,2],'m7b5':[0,null,0,0,-1,null],'dim7':[0,1,2,0,2,null]};
 function shapeFromOffsets(off,r){return off.map(function(o){return o===null?-1:r+o});}
+function offsetsFit(off,r){return off.every(function(o){return o===null||r+o>=0});}  /* a shape that dips below its root fret cannot start at the nut */
+/* Slash chords people meet most, low to high; anything else is worked out by slashShape */
+var SLASH_SHAPES={'G/B':'x20003','D/F#':'200232','C/E':'032010','Am/G':'302210','C/G':'332010','D/A':'x00232','A/E':'002220','F/C':'x33211','A/C#':'x42220','E/G#':'422100','C/B':'x22010','Em/D':'xx0000','G/D':'xx0003','G/F#':'2x0003'};
+/* put the named bass note on a low string under one of the chord's own shapes; null when no hand could reach it */
+function slashShape(c){
+  var t=SLASH_SHAPES[SHARP_NAMES[c.root]+c.q+'/'+SHARP_NAMES[c.bass]]; if(t) return t.split('').map(function(ch){return ch==='x'?-1:+ch});
+  var plain={sym:c.sym,root:c.root,q:c.q,bass:null,tones:c.tones,exact:c.exact}, best=null;
+  chordShapeOptions(plain).forEach(function(o){
+    for(var b=0;b<3;b++) for(var oct=0;oct<=12;oct+=12){
+      var f=o.frets.slice(), bf=(c.bass-LOW_OPEN[b]%12+12)%12+oct; if(bf>12) continue; for(var i=0;i<b;i++) f[i]=-1; f[b]=bf;
+      var have={}, on=[]; f.forEach(function(x,i){ if(x<0) return; on.push(i); if(i!==b) have[(LOW_OPEN[i]+x)%12]=1; }); if(on.length<3) continue;
+      if(!c.tones.every(function(pc){return have[pc]||pc===c.bass||pc===(c.root+7)%12})) continue;
+      if(on.some(function(i){return i!==b&&LOW_OPEN[i]+f[i]<=LOW_OPEN[b]+bf})) continue;
+      var fr=f.filter(function(x){return x>0}), lo=fr.length?Math.min.apply(null,fr):0, hi=fr.length?Math.max.apply(null,fr):0, open=f.indexOf(0)>=0;
+      if(hi-lo>3||(open?fr.length:1+fr.filter(function(x){return x>lo}).length)>4) continue;
+      var score=hi+(6-on.length)*.5; if(!best||score<best.score) best={score:score,f:f};
+    }
+  });
+  return best?best.f:null;
+}
 /* chordShape(sym) -> {frets:[6], base, barre, open} ; frets -1 = muted, 0 = open. */
 function chordShape(sym){
   var c=typeof sym==='string'?parseChord(sym):sym; if(!c) return null;
+  if(c.bass!==null&&c.bass!==undefined&&c.bass!==c.root){ var sl=slashShape(c); if(sl) return mkShape(sl,c); }
   var key=SHARP_NAMES[c.root]+c.q, fkey=FLAT_NAMES[c.root]+c.q;
   var s=OPEN_SHAPES[key]||OPEN_SHAPES[fkey];
   if(s) return mkShape(s.split('').map(function(ch){return ch==='x'?-1:+ch}),c);
   var cands=[];
   var re=(c.root-4+12)%12, ra=(c.root-9+12)%12;
-  if(E_SHAPES[c.q]) cands.push(shapeFromOffsets(E_SHAPES[c.q],re===0?12:re));
-  if(A_SHAPES[c.q]) cands.push(shapeFromOffsets(A_SHAPES[c.q],ra===0?12:ra));
-  if(!cands.length&&E_SHAPES_X[c.q]) cands.push(shapeFromOffsets(E_SHAPES_X[c.q],re===0?12:re));
+  function cand(off,r){ if(off) cands.push(shapeFromOffsets(off,offsetsFit(off,r)?r:r+12)); }
+  cand(E_SHAPES[c.q],re); cand(A_SHAPES[c.q],ra);
+  if(!cands.some(function(f){return maxFret(f)<=12})) cand(E_SHAPES_X[c.q],re);
   if(!cands.length) return null;
   cands.sort(function(a,b){return maxFret(a)-maxFret(b)});
   return mkShape(cands[0],c);
@@ -60,7 +82,6 @@ function maxFret(f){return Math.max.apply(null,f)}
 function mkShape(frets,c){
   var fr=frets.filter(function(x){return x>0}), lo=fr.length?Math.min.apply(null,fr):0;
   var barre=false; if(lo>0&&frets.indexOf(0)<0){var a=frets.indexOf(lo),z=frets.lastIndexOf(lo); barre=z-a>=3;}
-  if(c&&c.bass!==null){ /* slash chord: mute strings below the bass note when it is in the shape, else keep */ }
   return {frets:frets,base:Math.max(1,lo>4?lo:1),barre:barre,lo:lo,open:lo===0||frets.indexOf(0)>=0};
 }
 function chordShapeNotes(sh){var out=[]; sh.frets.forEach(function(f,i){if(f>=0) out.push(LOW_OPEN[i]+f)}); return out;}
@@ -84,7 +105,7 @@ function chordShapeOptions(sym){
   var c=typeof sym==='string'?parseChord(sym):sym; if(!c) return []; var out=[], key=SHARP_NAMES[c.root]+c.q, fkey=FLAT_NAMES[c.root]+c.q, s=OPEN_SHAPES[key]||OPEN_SHAPES[fkey];
   if(s) out.push({name:'Open',frets:s.split('').map(function(ch){return ch==='x'?-1:+ch})});
   var re=(c.root-4+12)%12, ra=(c.root-9+12)%12, eo=E_SHAPES[c.q]||E_SHAPES_X[c.q], ao=A_SHAPES[c.q];
-  function add(name,off,r){ if(!off) return; var f=shapeFromOffsets(off,r); if(maxFret(f)>12) return; if(out.some(function(o){return o.frets.join()===f.join()})) return; out.push({name:name,frets:f}); }
+  function add(name,off,r){ if(!off||!offsetsFit(off,r)) return; var f=shapeFromOffsets(off,r); if(maxFret(f)>12) return; if(out.some(function(o){return o.frets.join()===f.join()})) return; out.push({name:name,frets:f}); }
   add(re===0?'E-shape (open)':'E-shape barre',eo,re); add(ra===0?'A-shape (open)':'A-shape barre',ao,ra);
-  if(re>=0&&re+12<=12){} return out;
+  return out;
 }

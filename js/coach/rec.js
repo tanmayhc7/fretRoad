@@ -23,8 +23,8 @@ function crStart(cb){
   micStart(function(ok,msg){
     if(!ok) return cb(false,msg||'Could not start the microphone.');
     if(CR.on) crTeardown();
-    CR.gen++; CR.chunks=[]; CR.n=0; CR.t0=null; CR.on=true;
-    function ready(){ var tries=0; (function wait(){ if(!CR.on) return; if(CR.t0!==null) return cb(true); if(++tries>100) { crAbort(); return cb(false,'The microphone did not start sending sound.'); } setTimeout(wait,20); })(); }
+    var gen=++CR.gen,off=function(){ return !CR.on||gen!==CR.gen; },gone=function(){ cb(false,'Recording stopped before it began. Try again.'); }; CR.chunks=[]; CR.n=0; CR.t0=null; CR.on=true;
+    function ready(){ var tries=0; (function wait(){ if(off()) return gone(); if(CR.t0!==null) return cb(true); if(++tries>100) { crAbort(); return cb(false,'The microphone did not start sending sound.'); } setTimeout(wait,20); })(); }
     function fallback(){
       /* older browsers: ScriptProcessor. Its start time is a little less exact, which calibration absorbs. */
       var sp=ac.createScriptProcessor(4096,1,1); CR.node=sp;
@@ -34,10 +34,10 @@ function crStart(cb){
     if(!ac.audioWorklet||typeof AudioWorkletNode==='undefined'||typeof Blob==='undefined') return fallback();
     if(!CR.modP){ var url=URL.createObjectURL(new Blob([CR_WORKLET],{type:'application/javascript'})); CR.modP=ac.audioWorklet.addModule(url); }
     CR.modP.then(function(){
-      if(!CR.on) return; var node=new AudioWorkletNode(ac,'fr-take',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[1],channelCount:1,channelCountMode:'explicit'}); CR.node=node;
+      if(off()) return gone(); var node=new AudioWorkletNode(ac,'fr-take',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[1],channelCount:1,channelCountMode:'explicit'}); CR.node=node;
       node.port.onmessage=function(e){ if(e.data&&e.data.t0!==undefined){ CR.t0=e.data.t0; return; } if(e.data instanceof Float32Array){ CR.chunks.push(e.data); if(CR.onChunk) CR.onChunk(e.data,CR.n); CR.n+=e.data.length; } };
       Mic.src.connect(node); CR.sink=ac.createGain(); CR.sink.gain.value=0; node.connect(CR.sink); CR.sink.connect(ac.destination); ready();
-    }).catch(function(){ CR.modP=null; fallback(); });
+    }).catch(function(){ CR.modP=null; if(off()) return gone(); fallback(); });
   });
 }
 /* stop and hand back {x, sr, t0}: t0 is the audio-clock time of the first sample */

@@ -25,7 +25,7 @@ function coachSeedFromSong(id){
   var s=songsList().filter(function(x){return x.id===id})[0]; if(!s) return null; var ch=parseChart(s.text,s.title),an=s.an||{};
   var bpb=an.bpb||4; return {title:s.title,chords:ch.seq,beatsPerChord:an.bpc||bpb,timeSig:bpb===3?'3/4':'4/4',capo:an.capo!==undefined?an.capo:(ch.capo||0),bpm:an.bpm||90};
 }
-function coachLeave(){ if(typeof cxHush==='function') cxHush(); if(typeof vcStop==='function') vcStop(); if(CO.rec) coachStopTake(true); else if(CR.on&&!CO.cal) crAbort(); }
+function coachLeave(){ if(typeof cxHush==='function') cxHush(); if(typeof vcStop==='function') vcStop(); if(CO.rec) coachStopTake(true); else if((CR.on||CO.starting)&&!CO.cal) crAbort(); }
 function showCoach(seedId){
   var swapped=CO.loaded&&CO.saveRef!==save; if(!CO.loaded||swapped) coachLoadSession();
   showView('coach'); coachBuild();
@@ -165,13 +165,17 @@ function coachMemDraw(){
   if(typeof cxCardDraw==='function') cxCardDraw();
 }
 /* the current chat and setup survive a reload; "New session" clears them (but not the notes) */
-function coachSaveSession(){ if(!CO.plan) return; var M=coachMem(); M.chat=CO.msgs.slice(-40).map(function(m){ var o={role:m.role,content:String(m.content).slice(0,40000)}; if(m.report) o.report=m.report; return o; }); M.plan=CO.plan; persist(); }
+function coachSaveSession(){ if(!CO.plan) return; var M=coachMem(),keep=CO.msgs.slice(-40);
+  if(CO.busy&&keep.length&&keep[keep.length-1].role==='user'){ M.draft=keep[keep.length-1].report?'':String(keep.pop().content).slice(0,4000); } else delete M.draft;   /* not answered yet: kept as a draft, so a reload does not leave two questions in a row */
+  M.chat=keep.map(function(m){ var o={role:m.role,content:String(m.content).slice(0,40000)}; if(m.report) o.report=m.report; return o; }); M.plan=CO.plan; persist(); }
 function coachLoadSession(){
   if(CO.rec) coachStopTake(true); CO.loaded=true; CO.saveRef=save; CO.sid++; CO.busy=false; CO.other=null; CO.takes=[]; CO.msgs=[]; CO.plan=null; var M=coachMem(); CO.prevSeen=M.seen||0;
   if(Array.isArray(M.chat)) CO.msgs=M.chat.filter(function(m){ return m&&(m.role==='user'||m.role==='assistant')&&typeof m.content==='string'; });
+  CO.draft=typeof M.draft==='string'?M.draft:''; delete M.draft;
+  while(CO.msgs.length&&CO.msgs[CO.msgs.length-1].role==='user'){ var u=CO.msgs.pop(); if(!CO.draft&&!u.report) CO.draft=u.content; }
   var p=M.plan; if(p&&typeof p==='object'&&Array.isArray(p.chords)&&p.chords.length&&+p.bpm>0&&+p.target>0) CO.plan=p; else if(CO.msgs.length) CO.plan=coachDefaultPlan();
 }
-function coachReplay(){ CO.msgs.forEach(function(m){ coachBubble(m.role,m.content,false,m.report?{report:m.report,replay:true}:{replay:true}); }); coachChoicesOnlyLast(); }
+function coachReplay(){ CO.msgs.forEach(function(m){ coachBubble(m.role,m.content,false,m.report?{report:m.report,replay:true}:{replay:true}); }); coachChoicesOnlyLast(); if(CO.draft){ var i=$('#coIn'); if(i&&!i.value) i.value=CO.draft; CO.draft=''; } }
 function coachBubble(role,text,local,extra){
   var d=document.createElement('div'); d.className='co-msg '+(role==='user'?'me':'coach')+(local?' local':'');
   if(extra&&extra.report){ var det=document.createElement('details'); var sm=document.createElement('summary'); sm.textContent=extra.report; det.appendChild(sm); var pre=document.createElement('pre'); pre.textContent=text; det.appendChild(pre); d.appendChild(det); }
@@ -196,7 +200,7 @@ function coachRender(host,text,choices){
     /* [[choices: A | B | C]] (one answer) and [[choices+: ...]] (several) become buttons, with "Other" to type your own */
     var bits=part.split(/\[\[choices(\+?):([^\]]*)\]\]/i);
     for(var bi=0;bi<bits.length;bi+=3){ if(bi>0){ var opts=bits[bi-1].split('|').map(function(x){ return x.trim(); }).filter(Boolean).slice(0,8); if(opts.length) groups.push(coachChoices(host,bits[bi-2]==='+',opts,choices)); }
-    bits[bi].replace(/^\n+|\n+$/g,'').replace(/^#{1,6}\s+(.+)$/gm,'**$1**').replace(/^(\s*)[-*]\s+/gm,'$1• ').split(/\n{2,}/).forEach(function(par){ if(!par.trim()) return;
+    bits[bi].replace(/^\n+|\n+$/g,'').replace(/^#{1,6}\s+(.+)$/gm,function(_,h){ return '**'+h.replace(/\*\*/g,'').trim()+'**'; }).replace(/^(\s*)[-*]\s+/gm,'$1• ').split(/\n{2,}/).forEach(function(par){ if(!par.trim()) return;
     var p=document.createElement('p'),re=/\[\[open:([^\]|]+)(?:\|([^\]]*))?\]\]/g,last=0,m;
     while((m=re.exec(par))){ coachInline(p,par.slice(last,m.index)); var id=m[1].trim(),lab=(m[2]||ok[id]||id).trim();
       if(ok[id]){ var b=document.createElement('button'); b.type='button'; b.className='btn co-link'; b.textContent=lab; b.addEventListener('click',function(h){ return function(){ location.hash=h; }; }(id)); p.appendChild(b); }
@@ -248,7 +252,7 @@ function coachSend(text){
   inp.value=''; inp.placeholder='Ask your coach anything about guitar...'; CO.other=null;
   CO.msgs.push({role:'user',content:text}); var ub=coachBubble('user',text);
   /* the model never saw it: take the bubble back out and put the text back in the box to try again */
-  coachAsk(function(){ ub.remove(); if(!inp.value) inp.value=text; });
+  coachAsk(function(){ ub.remove(); inp.value=inp.value.trim()?text+'\n\n'+inp.value:text; });
 }
 function coachAsk(onFail){
   var sid=CO.sid; CO.busy=true; coachRefreshAI();
@@ -286,7 +290,7 @@ function coachRecord(){
     if(p.guide==='click') for(i=0;i<nBeats;i++) crTick(beatT0+i*spb,i%bpb===0,vol);
     CO.rec={plan:JSON.parse(JSON.stringify(p)),spb:spb,count:count,nBeats:nBeats,beatT0:beatT0,end:end,t1:t1,sid:CO.sid};
     /* live beat-by-beat feedback while recording (live.js); the count-in strums are ignored */
-    if(typeof lvStart==='function'){ var L0=crLat(); $('#clLive').innerHTML=''; lvStart({beatT0:beatT0,spb:spb,bpb:bpb,nBeats:nBeats,mode:p.guide,lat:L0?L0.lat:crGuessLat(),calibrated:!!L0,t0:CR.t0,strum:p.strum},ac.sampleRate); }
+    if(typeof lvStart==='function'){ var L0=crLat(); $('#clLive').innerHTML=''; lvStart({beatT0:beatT0,spb:spb,bpb:bpb,nBeats:nBeats,mode:p.guide,lat:L0?L0.lat:crGuessLat(),calibrated:!!L0,t0:CR.t0,strum:p.strum,sub:(CT_METERS[p.timeSig]||{}).sub||0},ac.sampleRate); }
     btn.textContent='Stop'; btn.classList.remove('primary'); $('#coLive').hidden=false; $('#coRes').hidden=true; $('#coCal').disabled=true;
     cancelAnimationFrame(CO.raf); CO.raf=requestAnimationFrame(coachLiveTick);
   });
@@ -328,6 +332,7 @@ function coachTakeDone(S,R,r){
 }
 /* a short line per take, kept between sessions (the last 40), so the coach can see progress over days */
 function coachLogTake(t){
+  if(t.S&&t.S.n<4) return;   /* nothing was heard: there is no timing to remember */
   var M=coachMem(),S=t.S,top=S.findings.filter(function(f){ return f.sev>0; }).sort(function(a,b){ return b.sev-a.sev; })[0];
   M.log.push({d:Date.now(),title:t.plan.title||ctChordsText(t.plan.chords,t.plan.bpc).slice(0,40),bpm:t.bpm,sd:Math.round(S.sdLocal*1000),mean:S.mode==='click'?Math.round(S.mean*1000):null,clean:!!S.clean,issue:top?String(top.text).slice(0,120):'',
     ch:S.change&&S.change.pairs?S.change.pairs.filter(function(c){ return c.n>=2; }).slice(0,6).map(function(c){ return {p:String(c.pair).slice(0,24),m:Math.round(c.mean*1000),n:c.n}; }):[]});

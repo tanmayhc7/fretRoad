@@ -16,7 +16,8 @@ function tcClean(x){ var num=function(v){ return typeof v==='number'&&isFinite(v
 function tcValid(x){ return x&&typeof x==='object'&&Array.isArray(x.pts)&&typeof x.bpm==='number'&&x.bpb>0&&x.nb>0; }
 /* called when a take is analysed */
 function tcKeep(t){
-  var S=t.S; if(!S||!S.list||!(S.nBeats>0)) return; if(typeof coachMem==='function') coachMem(); var list=tcList();
+  var S=t.S; if(!S||!S.list||!(S.nBeats>0)||S.n<4) return;   /* a silent take has no timing to compare */
+  if(typeof coachMem==='function') coachMem(); var list=tcList();
   var pts=S.list.filter(function(x){ return x.in&&!x.stray; }).map(function(x){ return [Math.round(x.pos*100)/100,Math.round(x.dev*1000)]; });
   var pairs=S.change&&S.change.pairs?S.change.pairs.filter(function(c){ return c.n>=2; }).slice(0,8).map(function(c){ return {p:String(c.pair).slice(0,24),m:Math.round(c.mean*1000),n:c.n}; }):[];
   list.push({id:Date.now().toString(36)+Math.floor(Math.random()*1e3).toString(36),d:Date.now(),n:t.n,title:String(t.plan.title||ctChordsText(t.plan.chords,t.plan.bpc)).slice(0,60),
@@ -72,7 +73,7 @@ function tcDiff(A,B){
   return {text:out.join(' '),pairs:pairs};
 }
 function tcReport(A,B,d){
-  function line(x,k){ return k+': '+new Date(x.d).toISOString().slice(0,10)+', "'+x.title+'", '+x.bpm+' bpm, spread ±'+x.sd+' ms'+(x.mean!==null?', average '+tcSigned(x.mean)+' ms vs the click, drift '+tcSigned(x.drift)+' ms':'')+', '+Math.round(tcMissRate(x)*100)+'% beats missed'+(x.ok!==null?', chords right '+x.ok+'%':''); }
+  function line(x,k){ return k+': '+ymd(new Date(x.d))+', "'+x.title+'", '+x.bpm+' bpm, spread ±'+x.sd+' ms'+(x.mean!==null?', average '+tcSigned(x.mean)+' ms vs the click, drift '+tcSigned(x.drift)+' ms':'')+', '+Math.round(tcMissRate(x)*100)+'% beats missed'+(x.ok!==null?', chords right '+x.ok+'%':''); }
   return 'Compare these two takes and tell me what changed and what to work on next.\n'+line(A,'Take A')+'\n'+line(B,'Take B')+'\nWhat the app saw: '+d.text+(d.pairs.length?'\nChord changes: '+d.pairs.map(function(p){ return p.text; }).join('; '):'');
 }
 function tcCanvas(A,B){

@@ -27,6 +27,8 @@ function cttDir(x,sr,t){
   var ms=(rh.i-rl.i)/sr*1000; return {d:ms>=CTT.dirMs?'D':(ms<=-CTT.dirMs?'U':''),ms:ms};
 }
 /* magnitude spectrum of x from t1 to t2 (s), zero-padded to N */
+/* transform size: the usual one, doubled for sound cards running at 88 kHz and up, so the window still covers the whole ring */
+function cttN(sr){ var n=8192; while(sr>50000){ n*=2; sr/=2; } return n; }
 function cttSpec(x,sr,t1,t2,N){
   var a=Math.max(0,Math.round(t1*sr)),b=Math.min(x.length,Math.round(t2*sr)),len=Math.min(N,b-a); if(len<sr*.05) return null;
   var re=new Float32Array(N),im=new Float32Array(N),i; for(i=0;i<len;i++) re[i]=x[a+i]*(.5-.5*Math.cos(2*Math.PI*i/(len-1)));
@@ -37,7 +39,7 @@ function cttMidiHz(m){ return 440*Math.pow(2,(m-69)/12); }
 /* the strings of a chord's usual shape: [{s (0 = low E), name, hz, testable}] (capo raises every fretted note) */
 var CTT_SNAME=['low E','A','D','G','B','high E'];
 function cttStrings(sym,capo){
-  if(typeof chordShapeOptions!=='function'||typeof LOW_OPEN==='undefined') return null; var sh=chordShapeOptions(sym)[0]; if(!sh) return null;
+  if(typeof chordShapeOptions!=='function'||typeof LOW_OPEN==='undefined') return null; var pc=parseChord(sym),sh=pc&&pc.bass!==null&&pc.bass!==undefined&&pc.bass!==pc.root?chordShape(sym):chordShapeOptions(sym)[0]; if(!sh) return null;
   var out=[]; sh.frets.forEach(function(f,i){ if(f<0) return; var m=LOW_OPEN[i]+f+(capo||0); out.push({s:i,name:CTT_SNAME[i],note:NAMES[m%12],hz:cttMidiHz(m)}); });
   /* a string whose note is a harmonic (2x to 6x) of a lower string's note can't be told apart from that string's overtones */
   /* a hard chord is often played as an easier version (top four strings, a capo, a swap): judge only the strings every version
@@ -49,7 +51,7 @@ function cttStrings(sym,capo){
 }
 /* which strings of the chord rang: {weak:[s...], judged:[s...]} */
 function cttRing(x,sr,t,tNext,strs){
-  var N=8192,m=cttSpec(x,sr,t+.06,Math.min(tNext-.005,t+.3),N); if(!m) return null;
+  var N=cttN(sr),m=cttSpec(x,sr,t+.06,Math.min(tNext-.005,t+.3),N); if(!m) return null;
   /* a short window smears every partial over a few Hz: keep the background clear of them by that much */
   var len=Math.min(tNext-.005,t+.3)-(t+.06),smear=Math.max(3,2.5/len),all=strs.map(function(o){ return o.hz; }),weak=[],judged=[];
   strs.forEach(function(o){ if(!o.testable) return;
@@ -60,7 +62,7 @@ function cttRing(x,sr,t,tNext,strs){
 }
 /* rattle left after the attack, relative to the upper body of the sound (400 Hz to 2.5 kHz: steady across voicings, unlike the low end, which drops on 4- and 5-string chords) */
 function cttBuzz(x,sr,t,tNext){
-  var N=8192,m=cttSpec(x,sr,t+.07,Math.min(tNext-.005,t+.26),N); if(!m) return null;
+  var N=cttN(sr),m=cttSpec(x,sr,t+.07,Math.min(tNext-.005,t+.26),N); if(!m) return null;
   function band(f1,f2){ var s=0,a=Math.floor(f1*N/sr),b=Math.min(m.length-1,Math.ceil(f2*N/sr)); for(var k=a;k<=b;k++) s+=m[k]*m[k]; return s; }
   /* noise, not partials: how flat the bright bands are (1 = pure noise, near 0 = clean harmonics), times how much of it there is */
   function flat(f1,f2){ var a=Math.floor(f1*N/sr),b=Math.min(m.length-1,Math.ceil(f2*N/sr)),lg=0,ar=0,n=0; for(var k=a;k<=b;k++){ var v=m[k]*m[k]+1e-20; lg+=Math.log(v); ar+=v; n++; } return Math.exp(lg/n)/(ar/n); }
@@ -90,14 +92,14 @@ function ctTone(x,sr,S,plan){
   var known=T.dirs.filter(function(d){ return d.d; }),on=known.filter(function(d){ return !d.off; }),offs=known.filter(function(d){ return d.off; });
   T.dirKnown=known.length; T.dirN=T.dirs.length;
   T.onDown=on.length?on.filter(function(d){ return d.d==='D'; }).length/on.length:null; T.offUp=offs.length?offs.filter(function(d){ return d.d==='U'; }).length/offs.length:null;
-  var pat=String(plan&&plan.strum||'').toUpperCase().replace(/[^DUX\-]/g,''),slots=S.sub===2?bpb*2:0;
-  if(pat.length===slots&&slots){ var hit=0,n=0,wrong={}; known.forEach(function(d){ var k=((Math.round(d.pos*2)%slots)+slots)%slots,want=pat[k]; if(want!=='D'&&want!=='U') return; n++; if(want===d.d) hit++; else wrong[k]=(wrong[k]||0)+1; });
+  var pat=String(plan&&plan.strum||'').toUpperCase().replace(/[^DUX\-]/g,''),comp=S.prefSub===3,per=S.sub===(comp?3:2)?S.sub:0,slots=bpb*per;   /* 6/8 and 12/8: three slots a beat */
+  if(pat.length===slots&&slots){ var hit=0,n=0,wrong={}; known.forEach(function(d){ var k=((Math.round(d.pos*per)%slots)+slots)%slots,want=pat[k]; if(want!=='D'&&want!=='U') return; n++; if(want===d.d) hit++; else wrong[k]=(wrong[k]||0)+1; });
     if(n>=6) T.pattern={want:pat,match:hit/n,n:n,worst:Object.keys(wrong).sort(function(a,b){ return wrong[b]-wrong[a]; })[0]}; }
   if(known.length>=6&&known.length>=T.dirs.length*.4){
-    if(T.pattern&&T.pattern.match<.75){ var w=+T.pattern.worst,cnt=Math.floor(w/2)+1,and=w%2?' "and"':''; T.findings.push({sev:2,kind:'dir',text:'Your strum directions likely do not follow the pattern '+T.pattern.want+': about '+Math.round(T.pattern.match*100)+'% match, most often off on beat '+cnt+and+'. Say the pattern out loud ("down, down-up...") while you play.'}); }
+    if(T.pattern&&T.pattern.match<.75){ var w=+T.pattern.worst,cnt=comp?w+1:Math.floor(w/2)+1,and=!comp&&w%2?' "and"':''; T.findings.push({sev:2,kind:'dir',text:'Your strum directions likely do not follow the pattern '+T.pattern.want+': about '+Math.round(T.pattern.match*100)+'% match, most often off on '+(comp?'count ':'beat ')+cnt+and+'. Say the pattern out loud ("down, down-up...") while you play.'}); }
     else if(T.pattern) T.findings.push({sev:0,kind:'dir',text:'Your strum directions likely follow the pattern '+T.pattern.want+' ('+Math.round(T.pattern.match*100)+'% of the strums I could tell).'});
-    else if(offs.length>=4&&T.offUp<.4) T.findings.push({sev:1,kind:'dir',text:'Most of your "and" strums sound like down-strums. Strumming up on the "and"s keeps the arm moving down and up like a pendulum, which keeps time far better.'});
-    else if(on.length>=4&&T.onDown<.5) T.findings.push({sev:1,kind:'dir',text:'Many of your strums on the beat sound like up-strums. Down on the beat, up on the "and" is the steadiest way to strum.'});
+    else if(!comp&&offs.length>=4&&T.offUp<.4) T.findings.push({sev:1,kind:'dir',text:'Most of your "and" strums sound like down-strums. Strumming up on the "and"s keeps the arm moving down and up like a pendulum, which keeps time far better.'});
+    else if(!comp&&on.length>=4&&T.onDown<.5) T.findings.push({sev:1,kind:'dir',text:'Many of your strums on the beat sound like up-strums. Down on the beat, up on the "and" is the steadiest way to strum.'});
   }
   /* strings that did not ring */
   T.ring=[]; Object.keys(ringBy).forEach(function(sym){ var R=ringBy[sym]; if(!R.strs||R.n<3) return;

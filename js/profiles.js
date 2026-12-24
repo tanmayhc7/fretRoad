@@ -2,6 +2,11 @@
    Registry in localStorage 'fretroad-profiles'; each save lives under profileKey(id). Switching reloads the page so every screen starts clean. */
 var PROFILE_COLORS=['#e6b95f','#5fd0c0','#f2708f','#8fa8ff','#b58cf0','#7fd36b'];
 function profilesStore(){ try{ localStorage.setItem('fretroad-profiles',JSON.stringify(PROFILES)); }catch(e){} }
+/* another tab may have added, renamed or removed a player since this page loaded: start every change from the stored list */
+function profilesFresh(){
+  try{ var r=JSON.parse(localStorage.getItem('fretroad-profiles')); if(!r||!Array.isArray(r.list)||!r.list.length) return; var me=profileActive();
+    PROFILES.list=r.list.filter(function(p){ return p&&typeof p.id==='string'; }); if(me&&!profileById(me.id)) PROFILES.list.push(me); }catch(e){}
+}
 function profileById(id){ return PROFILES.list.filter(function(p){return p.id===id})[0]||null; }
 function profileActive(){ return profileById(PROFILES.active); }
 function profileStreak(w){ if(!w||!w.days) return 0; function ymd(d){return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);} var d=new Date(),n=0; if(!w.days.hasOwnProperty(ymd(d))) d.setDate(d.getDate()-1); while(w.days.hasOwnProperty(ymd(d))){n++; d.setDate(d.getDate()-1);} return n; }
@@ -12,13 +17,14 @@ function profileSummary(p){
   return {id:p.id,name:p.name,color:PROFILE_COLORS[p.color%PROFILE_COLORS.length],cleared:(raw.passed||[]).length,total:LEVELS.length,passed:(raw.passed||[]).length,streak:profileStreak(w),level:w.level||'',practisedToday:!!(w.days&&w.days.hasOwnProperty(tk)),active:p.id===PROFILES.active,songs:(raw.songs||[]).length};
 }
 function profileSummaries(){ return PROFILES.list.map(profileSummary); }
-function profileSwitch(id){ if(!profileById(id)||id===PROFILES.active) return; try{ persist(); }catch(e){} PROFILES.active=id; profilesStore(); location.hash='map'; location.reload(); }
+function profileSwitch(id){ profilesFresh(); if(!profileById(id)||id===PROFILES.active) return; try{ persist(); }catch(e){} PROFILES.active=id; profilesStore(); location.hash='map'; location.reload(); }
 function profileAdd(name){
-  name=String(name||'').trim().slice(0,24); if(!name) return null;
+  name=String(name||'').trim().slice(0,24); if(!name) return null; profilesFresh();
   var id='p'+Date.now().toString(36)+Math.floor(Math.random()*100).toString(36); PROFILES.list.push({id:id,name:name,color:PROFILES.list.length%PROFILE_COLORS.length}); profilesStore(); return id;
 }
-function profileRename(id,name){ var p=profileById(id); name=String(name||'').trim().slice(0,24); if(!p||!name) return false; p.name=name; profilesStore(); return true; }
+function profileRename(id,name){ profilesFresh(); var p=profileById(id); name=String(name||'').trim().slice(0,24); if(!p||!name) return false; p.name=name; profilesStore(); return true; }
 function profileRemove(id){
+  profilesFresh();
   if(PROFILES.list.length<2) return false; var p=profileById(id); if(!p) return false;
   try{ localStorage.removeItem(profileKey(id)); }catch(e){}
   PROFILES.list=PROFILES.list.filter(function(x){return x.id!==id}); var was=PROFILES.active===id; if(was) PROFILES.active=PROFILES.list[0].id; profilesStore();
@@ -26,7 +32,7 @@ function profileRemove(id){
 }
 /* the Players section of Settings */
 function profilesRender(){
-  var host=document.getElementById('prefPlayers'); if(!host) return; host.innerHTML='';
+  var host=document.getElementById('prefPlayers'); if(!host) return; host.innerHTML=''; profilesFresh();
   profileSummaries().forEach(function(s){
     var row=document.createElement('div'); row.className='plrow';
     var dot=document.createElement('i'); dot.className='pldot'; dot.style.background=s.color; row.appendChild(dot);

@@ -44,9 +44,9 @@ function showSongs(){
   var d=$('#warmCard'); if(d) d.hidden=true;
 }
 /* ---- importer ---- */
-var IMP={editId:null};
+var IMP={editId:null,tok:0};   /* tok: which open editor a slow file read belongs to */
 function openImport(song){
-  IMP.editId=song?song.id:null; IMP.audio=null; $('#impTitle').value=song?song.title:''; $('#impText').value=song?song.text:''; $('#impHint').textContent=''; impPreview();
+  IMP.tok++; IMP.editId=song?song.id:null; IMP.audio=null; $('#impTitle').value=song?song.title:''; $('#impText').value=song?song.text:''; $('#impHint').textContent=''; impPreview();
   $('#songAdd').hidden=false; $('#songAdd').scrollIntoView({behavior:'smooth',block:'start'});
 }
 function impPreview(){
@@ -60,7 +60,8 @@ function impSave(){
   var text=$('#impText').value, ch=parseChart(text,$('#impTitle').value);
   if(!ch.seq.length){$('#impHint').textContent='I could not find any chords in that text.'; return;}
   var title=$('#impTitle').value.trim()||ch.title, list=songsList(), sid=IMP.editId;
-  if(IMP.editId){var s=list.filter(function(x){return x.id===IMP.editId})[0]; if(s){s.title=title; s.text=text;}}
+  var s=IMP.editId?list.filter(function(x){return x.id===IMP.editId})[0]:null; IMP.tok++;
+  if(s){s.title=title; s.text=text;}   /* the song may have been deleted while it was open here: then save it as a new one */
   else { sid=newId(); list.unshift({id:sid,title:title,text:text}); }
   if(IMP.audio&&typeof recPut==='function'){ recPut(sid,IMP.audio); var so=list.filter(function(x){return x.id===sid})[0]; if(so){so.recName=IMP.audio.name; so.marks=[];} }
   IMP.audio=null;
@@ -108,9 +109,12 @@ function ocrPdf(pdf,hint){
   });
 }
 function importFile(f){
-  var hint=$('#impHint'), name=(f.name||'').toLowerCase();
-  var done=function(text){ $('#impText').value=text; if(!$('#impTitle').value) $('#impTitle').value=f.name.replace(/\.[^.]+$/,'').replace(/[_-]+/g,' '); impPreview(); hint.textContent='Check the chords below and fix anything the reader got wrong, then save.'; };
-  if(/^audio\//.test(f.type)||/\.(mp3|m4a|wav|ogg|aac|flac)$/.test(name)){ IMP.audio=f; if(!$('#impTitle').value) $('#impTitle').value=f.name.replace(/\.[^.]+$/,'').replace(/[_-]+/g,' '); hint.textContent='Got the recording ('+f.name+'). Now paste or drop the chord chart, then save. In Play along you will tap once per chord change and the song will follow the chords.'; return; }
+  /* only a new chart replaces one that is still being read: a recording can be added meanwhile */
+  var nm=(f.name||'').toLowerCase(),audio=/^audio\//.test(f.type)||/\.(mp3|m4a|wav|ogg|aac|flac)$/.test(nm),chart=!audio&&(/^(text|image)\//.test(f.type)||f.type==='application/pdf'||/\.(txt|cho|crd|pro|chordpro|md|pdf|png|jpe?g|heic|webp)$/.test(nm));
+  if(chart) IMP.tok++; var tok=IMP.tok, live=function(){ return tok===IMP.tok; }, box=$('#impHint'), name=nm;
+  var hint={ set textContent(v){ if(live()) box.textContent=v; } };
+  var done=function(text){ if(!live()) return; $('#impText').value=text; if(!$('#impTitle').value) $('#impTitle').value=f.name.replace(/\.[^.]+$/,'').replace(/[_-]+/g,' '); impPreview(); hint.textContent='Check the chords below and fix anything the reader got wrong, then save.'; };
+  if(audio){ IMP.audio=f; if(!$('#impTitle').value) $('#impTitle').value=f.name.replace(/\.[^.]+$/,'').replace(/[_-]+/g,' '); hint.textContent='Got the recording ('+f.name+'). Now paste or drop the chord chart, then save. In Play along you will tap once per chord change and the song will follow the chords.'; return; }
   if(/\.(txt|cho|crd|pro|chordpro|md)$/.test(name)||f.type.indexOf('text')===0){ var r=new FileReader(); r.onload=function(){done(String(r.result))}; r.readAsText(f); return; }
   if(/\.pdf$/.test(name)||f.type==='application/pdf'){
     hint.textContent='Reading the PDF...';
@@ -136,7 +140,7 @@ function importFile(f){
 (function(){
   $('#songsBtn').addEventListener('click',function(){location.hash='songs'});
   $('#impText').addEventListener('input',impPreview); $('#impTitle').addEventListener('input',impPreview);
-  $('#impSave').addEventListener('click',impSave); $('#impCancel').addEventListener('click',function(){$('#songAdd').hidden=true});
+  $('#impSave').addEventListener('click',impSave); $('#impCancel').addEventListener('click',function(){IMP.tok++; $('#songAdd').hidden=true});
   $('#addSongBtn').addEventListener('click',function(){openImport(null)});
   $('#coachStartBtn').addEventListener('click',function(){ if(typeof coachNew==='function') coachNew(); location.hash='coach'; });
   $('#impFile').addEventListener('change',function(){ if(this.files[0]) importFile(this.files[0]); this.value=''; });

@@ -24,7 +24,7 @@ function lvStop(){ LV.on=false; }
    recent average marks a strum; 15 ms later, once its first attack has peaked, the start is placed where the loudness had climbed
    10% of the way from the quiet before it to that peak (as the full analysis does), from a short history of the loudness. */
 function lvFeed(c,i0){
-  if(!LV.on||!LV.grid||LV.grid.mode!=='click') return; var q=LV.q,af=LV.af,as=LV.as,an=LV.an,ref=Math.round(Math.min(.13,.45*(LV.grid?LV.grid.spb:.5)/2)*LV.sr),n=c.length,H=LV.hist,HN=H.length,wait=Math.round(.015*LV.sr);
+  if(!LV.on||!LV.grid||LV.grid.mode!=='click') return; var q=LV.q,af=LV.af,as=LV.as,an=LV.an,ref=Math.round(Math.min(.13,.45*(LV.grid?LV.grid.spb:.5)/lvSub())*LV.sr),n=c.length,H=LV.hist,HN=H.length,wait=Math.round(.015*LV.sr);
   for(var k=0;k<n;k++){
     var y=c[k]; for(var f=0;f<q.length;f++) y=lvStep(q[f],y); var p=y*y,i=i0+k;
     LV.ef=af*LV.ef+(1-af)*p; H[i%HN]=LV.ef;
@@ -41,9 +41,11 @@ function lvPlace(pd,now){
   var base=H[bi%HN],th=base+.1*(pd.peak-base); for(j=bi;j<now&&H[j%HN]<th;j++);
   lvHit(j-LV.lagMs/1000*LV.sr);
 }
+/* counts per beat the strums are lined up with: eighths, which come three to a beat in 6/8 and 12/8 */
+function lvSub(){ return LV.grid&&LV.grid.sub===3?3:2; }
 function lvHit(i){
   var g=LV.grid; if(!g) return; var t=g.t0+i/LV.sr-(g.lat||0),b=(t-g.beatT0)/g.spb; if(b<-.5||b>g.nBeats) return;
-  var p=Math.round(b*2)/2,dev=(b-p)*g.spb,stray=Math.abs(dev)>Math.min(.12,.35*g.spb/2),prev=LV.strums[LV.strums.length-1];
+  var sub=lvSub(),p=Math.round(b*sub)/sub,dev=(b-p)*g.spb,stray=Math.abs(dev)>Math.min(.12,.35*g.spb/sub),prev=LV.strums[LV.strums.length-1];
   /* a second attack on a count already taken (a ringing chord swelling, strings beating, a loud string after a soft one) is not a new strum: drop it */
   if(prev&&!prev.stray&&prev.pos===p) return;
   LV.strums.push({t:t,b:b,pos:p,dev:dev,on:p%1===0&&!stray,stray:stray});
@@ -69,7 +71,7 @@ function lvDraw(nowBeat){
   var bpb=g.bpb||4,bars=window.matchMedia&&matchMedia('(max-width:600px)').matches?2:4,n=bpb*bars,first=Math.max(0,(Math.floor(cur/bpb)-bars+1)*bpb),strip=$('#clStrip'),by={};
   strip.style.gridTemplateColumns='repeat('+n+',1fr)';
   /* a beat the strum pattern leaves silent (the '-' on beat 3 of D-DU-UDU) is a rest, not a miss */
-  var pat=String(g.strum||'').toUpperCase().replace(/[^DUX\-]/g,''),rest=function(k){ return pat.length===bpb*2&&pat[(k%bpb)*2]==='-'; };
+  var pat=String(g.strum||'').toUpperCase().replace(/[^DUX\-]/g,''),per=ctPatPer(pat,bpb,g.sub===3),rest=function(k){ return !!per&&pat[(k%bpb)*per]==='-'; };
   LV.strums.forEach(function(s){ if(s.on) by[s.pos]=s; });
   strip.innerHTML='';
   for(var k=first;k<first+n;k++){ var c=document.createElement('i'),s=by[k]; c.className='cl-cell'+(k%bpb===0?' bar':'')+(k===cur?' now':'')+(k>cur?' later':'');

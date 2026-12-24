@@ -16,26 +16,32 @@ function riffBuild(card){
   $('#rfAsk').addEventListener('click',riffAsk); $('#rfSet').addEventListener('click',function(){ aiOpenDialog(); });
   riffRefreshAsk();
 }
+/* another song was opened: its riff starts from nothing */
+function riffReset(){
+  RF.t0=RF.t1=0; RF.last=null; if(!$('#jRiff')) return;
+  $('#rfS').textContent=$('#rfE').textContent='0:00'; $('#rfMsg').textContent=''; $('#rfTab').hidden=true; $('#rfAI').hidden=true; riffRefreshAsk();
+}
 function riffRefreshAsk(){ var b=$('#rfAsk'); if(b) b.hidden=!(aiConfigured()&&RF.last); }
 function riffRead(){
   var msg=$('#rfMsg'); if(RF.busy) return; if(!REC.audio){ msg.textContent='Add the recording first.'; return; }
   if(RF.t1-RF.t0<.4){ msg.textContent='Play the song, press "Start here" at the start of the riff and "End here" at the end (a few seconds).'; return; }
   if(RF.t1-RF.t0>20){ msg.textContent='That is a long bit. Pick 20 seconds or less.'; return; }
-  RF.busy=true; msg.textContent='Listening...';
+  RF.busy=true; msg.textContent='Listening...'; var tok=REC.tok;
   recGet(REC.songId).then(function(b){ if(!b) throw new Error('no file'); return recDecode(b); }).then(function(x){
+    if(tok!==REC.tok) return;   /* another song or file by now */
     var notes=riffNotes(x,AN.sr,RF.t0,RF.t1,J.bpm), pos=riffPositions(notes,J.capo), tab=riffTabText(notes,pos);
     if(!notes.length){ msg.textContent='I could not hear clear single notes there. Try a bare, solo bit of the riff, or a slower speed in your own copy.'; RF.last=null; $('#rfTab').hidden=true; return; }
     var chord=''; if(REC.marks.length){ var i=recIndexAt(REC.marks,RF.t0); if(i>=0) chord=J.snd[i]||''; }
     RF.last={notes:notes,pos:pos,tab:tab,capo:J.capo,bpm:J.bpm,chord:chord};
     msg.textContent='Heard '+notes.length+' notes: '+notes.map(function(n){return n.name}).join(' ')+'. Check them against the recording: this is a first guess.';
     var pre=$('#rfTab'); pre.textContent=tab; pre.hidden=false;
-  }).catch(function(e){ msg.textContent='I could not read that bit ('+((e&&e.message)||'error')+').'; })
+  }).catch(function(e){ if(tok===REC.tok) msg.textContent='I could not read that bit ('+((e&&e.message)||'error')+').'; })
   .then(function(){ RF.busy=false; riffRefreshAsk(); });
 }
 function riffAsk(){
   var out=$('#rfAI'); if(!RF.last) return; if(!aiConfigured()){ riffSettings(true); return; }
-  var req=riffPrompt(RF.last); out.hidden=false; out.textContent='Asking your model...'; $('#rfAsk').disabled=true;
-  aiAsk(req).then(function(t){ out.textContent=t; }).catch(function(e){ out.textContent='Your model did not answer: '+((e&&e.message)||'error'); }).then(function(){ $('#rfAsk').disabled=false; });
+  var last=RF.last,req=riffPrompt(last); out.hidden=false; out.textContent='Asking your model...'; $('#rfAsk').disabled=true;
+  aiAsk(req).then(function(t){ if(RF.last===last) out.textContent=t; }).catch(function(e){ if(RF.last===last) out.textContent='Your model did not answer: '+((e&&e.message)||'error'); }).then(function(){ $('#rfAsk').disabled=false; });
 }
 /* the settings form lives in the AI dialog (header button) and is also reachable from the riff helper */
 function riffSettings(show){ if(show) aiOpenDialog(); else $('#aiOverlay').hidden=true; }

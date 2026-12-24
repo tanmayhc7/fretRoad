@@ -32,10 +32,15 @@ function route(){
   var m=/^stop-(\d+)$/.exec(h);
   if(m&&unlocked(+m[1])&&LEVELS.some(function(l){return l.id===+m[1]})) return showLevel(+m[1]);
   var mq=/^quiz-(\d+)$/.exec(h);
-  if(mq){var qid=+mq[1]; if(LEVELS.some(function(l){return l.id===qid})&&unlocked(qid)){ if(isDone(qid)) return showQuiz(qid); location.hash='stop-'+qid; return; }}
+  if(mq){var qid=+mq[1]; if(LEVELS.some(function(l){return l.id===qid})&&unlocked(qid)){ if(isDone(qid)) return showQuiz(qid); location.replace('#stop-'+qid); return; }}
   var mp=/^practice-([a-z]+)$/.exec(h);
   if(mp&&PRACTICE.some(function(M){return M.id===mp[1]})) return showPractice(mp[1]);
   showMap();
 }
 addEventListener('hashchange',route);
+/* the skip link moves focus inside the open screen; followed as a link it would count as a route and throw the player back to the map */
+document.querySelector('.skip').addEventListener('click',function(e){
+  e.preventDefault(); var t=views.map.hidden?Object.keys(views).map(function(k){ return views[k]; }).filter(function(v){ return !v.hidden; })[0]:$('#stoplist'); if(!t) return;
+  t.setAttribute('tabindex','-1'); t.focus(); if(t.scrollIntoView) t.scrollIntoView({block:'start'});
+});
 route();

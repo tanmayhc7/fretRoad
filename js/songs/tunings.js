@@ -58,7 +58,7 @@ function tuneShapeFor(c){ var v=tuneVoicings(c); return v.length?mkShape(v[0].fr
 })();
 function setTuning(id){
   if(!TUNINGS[id]) id='std'; save.tuning=id; persist(); applyTuning(); syncTuning();
-  if(typeof fillShapes==='function'&&document.getElementById('sShape')) try{ fillShapes(); }catch(e){}
+  if(typeof fillShapes==='function'&&document.getElementById('sShape')) try{ fillShapes(); if(!document.getElementById('v-sand').hidden) drawScale(); }catch(e){}
   if(typeof showSongs==='function'&&!document.getElementById('v-songs').hidden) showSongs();
   if(typeof J!=='undefined'&&J.built&&!document.getElementById('v-jam').hidden){ if(typeof renderChartDom==='function') renderChartDom(); jamShow(J.idx); if(typeof jamRestartIfRunning==='function') jamRestartIfRunning(); }
 }

@@ -123,18 +123,28 @@ function chCarryIn(){
 
 /* ---------- Sandbox prompts ---------- */
 /* "Am pentatonic box 2" -> {mode,key,scale,position,chord,labels}; null when nothing in it names a sandbox setup */
-function spNorm(t){ return ' '+String(t||'').toLowerCase().replace(/♯/g,'#').replace(/♭/g,'b').replace(/[,.!?;:"']/g,' ').replace(/\b([a-g])\s+sharp\b/g,'$1#').replace(/\b([a-g])\s+flat\b/g,'$1b').replace(/\s+/g,' ')+' '; }
+function spNorm(t){ return ' '+String(t||'').toLowerCase().replace(/♯/g,'#').replace(/♭/g,'b').replace(/['’]/g,'').replace(/\be\.g\./g,' ').replace(/[,.!?;:"]/g,' ').replace(/\b([a-g])\s+sharp\b/g,'$1#').replace(/\b([a-g])\s+flat\b/g,'$1b').replace(/\s+/g,' ')+' '; }
 var SP_WORDNUM={first:1,second:2,third:3,fourth:4,fifth:5,sixth:6,seventh:7,one:1,two:2,three:3,four:4,five:5,six:6,seven:7};
 function spParse(text){
   var t=spNorm(text),o={},m;
   /* a note name: "a", "c#", "bb", "f#m", "am7" (a lone "a" only when it reads like a key: next to a scale or chord word) */
-  var tok=/\s([a-g])(#|b)?(maj7|m7b5|m7|maj|min|m|dim|aug|sus2|sus4|add9|7|6|5)?(?=\s)/g,cands=[];
+  var tok=/\s([a-g])(#|b)?(maj7|maj9|m7b5|m7|m9|m6|maj|min|m|dim7|dim|aug|sus2|sus4|add9|7sus4|13|11|9|7|6|5)?(?=\s)/g,cands=[];
   while((m=tok.exec(t))){ cands.push({i:m.index,root:m[1],acc:m[2]||'',q:m[3]||''}); }
-  cands=cands.filter(function(c){ if(c.root!=='a'||c.acc||(c.q&&c.q!=='m')) return true; var after=t.slice(c.i+3+c.q.length,c.i+40); return /^(minor|major|min|maj|pent|blues|dorian|mixo|natural|aeolian|ionian|scale|chord|shape|power|seventh|sus|add|dim|aug|key|box|pos)/.test(after)||/(in|of|key|play|show|me)\s$/.test(t.slice(0,c.i+1)); });
+  cands=cands.filter(function(c){ if(c.root!=='a'||c.acc||(c.q&&c.q!=='m')) return true; var after=t.slice(c.i+3+c.q.length,c.i+40); var named=/^(minor|major|min|maj|natural|dorian|mixo|aeolian|ionian)/.test(after),other=!c.q&&cands.some(function(x){ return x!==c&&(x.root!=='a'||x.acc||x.q); });
+    /* "A pentatonic box 2 over a D chord", "the key of A with E and D": at the start or after in/of it is the key, not the article */
+    if(!c.q&&/^(pent|blues|scale|power|sus|add|dim|aug|seventh)/.test(after)&&/^\s*$|\b(in|of|over|key)$/.test(t.slice(0,c.i))) named=true;
+    if(!c.q&&/\bkey of$/.test(t.slice(0,c.i))) named=true;
+    if(!c.q&&/\bchords (in|of)$/.test(t.slice(0,c.i))&&!/^[b-g](#|b)?(m|\s)/.test(after)) named=true;
+    if(other&&!named) return false;   /* "show me a G chord": that a is the article */
+    return /^(minor|major|min|maj|pent|blues|dorian|mixo|natural|aeolian|ionian|scale|chord|shape|power|seventh|sus|add|dim|aug|key|box|pos)/.test(after)||/(in|of|on|key|play|show|me)\s$/.test(t.slice(0,c.i+1)); });
   /* the whole request is one chord: "Am", "E minor", "Bb major" */
-  var solo=/^\s([a-g])(#|b)?(maj7|m7b5|m7|maj|min|m|dim|aug|sus2|sus4|add9|7|6|5)?( (minor|major))?\s$/.exec(t);
+  var solo=/^\s([a-g])(#|b)?(maj7|maj9|m7b5|m7|m9|m6|maj|min|m|dim7|dim|aug|sus2|sus4|add9|7sus4|13|11|9|7|6|5)?( (minor|major))?\s$/.exec(t);
   if(solo&&!cands.length) cands=[{i:0,root:solo[1],acc:solo[2]||'',q:solo[3]||(solo[5]==='minor'?'m':'')}];
+  /* these are not on the Sandbox: better to say so than to show the plain major or minor instead */
+  if(/harmonic|melodic|phrygian|lydian(?!\w)|locrian|whole ?tone|chromatic|diminished scale|bebop/.test(t.replace(/mixolydian/g,'mixo'))) return null;
   var k=cands[0];
+  /* "major scale in G", "minor pentatonic in E": the key is the note after "in", not the article in front */
+  if(k&&cands.length>1&&(/scale|pent|blues|dorian|mixo|chords /.test(t)||(k.root==='a'&&!k.acc&&!k.q))) cands.some(function(c){ if(/\s(in|of)$/.test(t.slice(0,c.i))&&!/^\s*(shape|form|string)/.test(t.slice(c.i+2+c.acc.length+c.q.length))){ k=c; return true; } return false; });
   if(k){ var pc=pcFromName(k.root.toUpperCase()+k.acc); if(pc!==null) o.key=pc; }
   var minorTok=k&&/^(m|min|m7|m7b5)$/.test(k.q),minorWord=/\bminor\b|\bmin\b/.test(t),majorWord=/\bmajor\b|\bmaj\b/.test(t);
   /* scale */
@@ -145,7 +155,7 @@ function spParse(text){
   else if(/aeolian|natural minor|minor scale/.test(t)||(/scale/.test(t)&&(minorTok||minorWord))) o.scale='Natural minor';
   else if(/ionian|major scale/.test(t)||(/scale/.test(t)&&majorWord)) o.scale='Major';
   /* position */
-  if((m=/\b(?:box|position|pos|pattern)\s*#?\s*(\d)\b/.exec(t))||(m=/\b(first|second|third|fourth|fifth|sixth|seventh)\s+(?:box|position|pattern)\b/.exec(t))||(m=/\b(?:box|position|pattern)\s+(one|two|three|four|five|six|seven)\b/.exec(t))) o.position=SP_WORDNUM[m[1]]||+m[1];
+  if((m=/\b(?:box|position|pos|pattern)\s*#?\s*(\d)\b/.exec(t))||(m=/\b(first|second|third|fourth|fifth|sixth|seventh)\s+(?:box|position|pattern)\b/.exec(t))||(m=/\b([1-7])(?:st|nd|rd|th)\s+(?:box|pattern)\b/.exec(t))||(m=/\b(?:box|position|pattern)\s+(one|two|three|four|five|six|seven)\b/.exec(t))) o.position=SP_WORDNUM[m[1]]||+m[1];
   else if(/whole neck|entire neck|all over|everywhere|full neck/.test(t)) o.position=0;
   /* labels */
   if(/interval|degree/.test(t)) o.labels='intervals'; else if(/note name|names of the notes/.test(t)) o.labels='notes';
@@ -158,7 +168,7 @@ function spParse(text){
   if(o.mode==='keys'){ if(!o.scale||!/^(Major|Natural minor)$/.test(o.scale)) o.scale=(minorTok||minorWord)?'Natural minor':'Major'; delete o.position; }
   if(o.mode==='chord'){
     if(o.key===undefined) return null; var q=k.q;
-    if(!q){ if(/\bminor seventh|\bm7\b|minor 7/.test(t)) q='m7'; else if(/\bmajor seventh|maj7|major 7/.test(t)) q='maj7'; else if(/seventh|\b7th\b|dominant/.test(t)) q='7'; else if(/sus ?4/.test(t)) q='sus4'; else if(/sus ?2/.test(t)) q='sus2'; else if(/add ?9/.test(t)) q='add9'; else if(/power/.test(t)) q='5'; else if(minorWord) q='m'; }
+    if(!q){ if(/half[ -]?dim/.test(t)) q='m7b5'; else if(/dim/.test(t)) q=/7|seventh/.test(t)?'dim7':'dim'; else if(/\baug/.test(t)) q='aug'; else if(/\bminor seventh|\bm7\b|minor 7/.test(t)) q='m7'; else if(/\bmajor seventh|maj7|major 7/.test(t)) q='maj7'; else if(/seventh|\b7th\b|dominant/.test(t)) q='7'; else if(/sus ?4/.test(t)) q='sus4'; else if(/sus ?2/.test(t)) q='sus2'; else if(/add ?9/.test(t)) q='add9'; else if(/power/.test(t)) q='5'; else if(minorWord) q='m'; }
     if(q==='min') q='m'; else if(q==='maj') q='';
     o.chord=SHARP_NAMES[o.key]+q;
   }
@@ -169,7 +179,7 @@ function spParse(text){
 function spApply(o){
   if(!o||typeof o!=='object') return ''; var modes={scale:1,chord:1,keys:1,find:1},mode=modes[o.mode]?o.mode:null; if(!mode) return '';
   var key=typeof o.key==='number'?o.key:(typeof o.key==='string'?pcFromName(o.key.replace(/♯/g,'#').replace(/♭/g,'b').trim().replace(/^([a-g])/,function(x){ return x.toUpperCase(); })):null);
-  if(mode==='chord'){ var c=typeof o.chord==='string'?parseChord(o.chord.replace(/♯/g,'#').replace(/♭/g,'b')):null; if(!c||!$('#sChordQ').querySelector('option[value="'+c.q+'"]')) return ''; key=c.root; o.q=c.q; }
+  if(mode==='chord'){ var c=typeof o.chord==='string'?parseChord(o.chord.replace(/♯/g,'#').replace(/♭/g,'b')):null; if(!c||!c.exact||!$('#sChordQ').querySelector('option[value="'+c.q+'"]')) return ''; key=c.root; o.q=c.q; }
   if(key!==null&&key!==undefined&&key>=0&&key<12) $('#sKey').value=String(key);
   $('#sMode').value=mode;
   if(o.scale&&SCALES[o.scale]) $('#sScale').value=o.scale;
@@ -185,16 +195,17 @@ function spApply(o){
   if(mode==='keys') return 'Showing the chords in '+key2+' '+$('#sScale').value.toLowerCase()+'.';
   return 'Chord finder is on: tap notes on the neck and it names the chord.';
 }
-function spParseBlock(t){ var m=/```sandbox[ \t]*\n?([\s\S]*?)```/i.exec(String(t||'')),o; if(!m) return null; try{ o=JSON.parse(m[1].trim()); }catch(e){ return null; } return o&&typeof o==='object'?o:null; }
+function spParseBlock(t){ var o=cxBlock(t,'sandbox'); return o&&typeof o==='object'?o:null; }
 function spSay(msg,bad){ var out=$('#spOut'); if(!out) return; out.hidden=!msg; out.className='sp-out'+(bad?' bad':''); out.innerHTML=''; if(msg) coachRender(out,msg,false); }
 function spGo(){
   var inp=$('#spIn'),text=inp.value.replace(/\s+/g,' ').trim(); if(!text) return; var tok=++CH.spTok;
+  $('#spGo').disabled=false;   /* an older request still being read no longer holds the button */
   var o=spParse(text),said=o?spApply(o):'';
   if(said){ spSay(said); return; }
   if(!aiConfigured()){ spSay('I could not read that one on this device. Try "A minor pentatonic box 2", "G major chord", "chords in D" or "E blues with intervals". With your own model plugged in under AI settings, the coach can read anything.',true); return; }
   var b=$('#spGo'); b.disabled=true; spSay('Your coach is setting it up...');
   cxAsk('sandbox','Current Sandbox: '+chSand().text+'\n\nSet the Sandbox up for: '+text,CH_SAND).then(function(t){
-    if(tok!==CH.spTok) return; var blk=spParseBlock(t),done=blk?spApply(blk):'',line=cxClean(String(t).replace(/```sandbox[\s\S]*?```/gi,''));
+    if(tok!==CH.spTok) return; var blk=spParseBlock(t),done=blk?spApply(blk):'',line=cxClean(String(t).replace(/```sandbox[\s\S]*?(?:```|$)/gi,''));
     spSay(done?(line||done):(line||'Your coach could not set that up. Try naming a key and a scale or chord.'),!done);
   }).catch(function(e){ if(tok===CH.spTok) spSay('Your model did not answer: '+((e&&e.message)||'error')+'. Try again in a moment.',true); })
   .then(function(){ if(tok===CH.spTok) b.disabled=false; });
