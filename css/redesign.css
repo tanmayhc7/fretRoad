@@ -65,8 +65,8 @@ body[data-world="valley"] #world{background:linear-gradient(180deg,
 .beta{font-size:.58em;padding:1px 6px}
 @media (max-width:720px){
   .top{padding:10px 12px 22px;border-radius:0;gap:2px 8px}.brand b{display:inline}.brand svg{width:30px;height:30px}
-  .tools{flex:1 1 100%;flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;margin:0 -12px;padding:0 12px;
-    -webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent)}
+  .tools{flex:1 1 100%;flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;margin:0 -12px 0 -4px;padding:0 12px 0 4px; /* starts just past the logo, so scrolled buttons never slide under it */
+    -webkit-mask-image:linear-gradient(90deg,transparent,#000 14px,#000 88%,transparent);mask-image:linear-gradient(90deg,transparent,#000 14px,#000 88%,transparent)}
   .tools::-webkit-scrollbar{display:none}.tools .btn{flex:none}.dawn{display:none}.stat{display:none}
   .top .btn{padding:8px 10px;font-size:.9rem}.top #snd{margin-left:4px;margin-right:16px}
 }
