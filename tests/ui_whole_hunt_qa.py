@@ -75,6 +75,8 @@ with sync_playwright() as p:
     g.evaluate("location.hash='practice-electricpickups';0"); g.wait_for_selector('#elLever',state='attached'); g.evaluate("elChoose(0);elHearAll();0"); g.wait_for_timeout(1700); g.evaluate("location.hash='map';0"); g.wait_for_timeout(200); out('pickups: leaving the tour puts your switch position back',g.evaluate("EL.pos[EL.gt]")==0); g.context.close()
     for h in ('#warmup','#coach','#songs'):
         g=page(h=h,width=320); r=g.evaluate("document.documentElement.scrollWidth"); out('phone width 320: '+h+' does not run off the side',r<=320,r); g.context.close()
+    for w in (320,402,720):
+        g=page(width=w); r=g.evaluate("[$('.tools').getBoundingClientRect().left,$('#home').getBoundingClientRect().right]"); out('phone width %d: the top menu does not scroll under the logo'%w,r[0]>=r[1]-.5,r); g.context.close()
     # ---- findings from the review of the fixes
     g=page(h='#sandbox')
     r=g.evaluate("['A pentatonic box 2 over a D chord','A blues over an E7 chord','the key of A with E and D chords','show me a G chord'].map(s=>spParse(s).key)"); out('sandbox prompts: A as a key, a as an article',r==[9,9,9,7],r)
