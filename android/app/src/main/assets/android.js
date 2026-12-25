@@ -27,8 +27,22 @@
     document.head.appendChild(style);
   });
 
-  // 4. The Back button: close whatever is open on top of the page, or say whether this is the map.
+  // 4. A browser tab may keep playing behind other apps, but an app that was left should be quiet.
+  //    Sound picks up where it was when the player comes back. A song recording stays paused.
+  var wasPlaying = false;
+  document.addEventListener('visibilitychange', function () {
+    if (typeof ac === 'undefined' || !ac) return;
+    if (document.hidden) {
+      wasPlaying = ac.state === 'running';
+      if (wasPlaying) ac.suspend();
+      if (typeof REC !== 'undefined' && REC.audio && !REC.audio.paused) recPause();
+    } else if (wasPlaying) { wasPlaying = false; ac.resume(); }
+  });
+
+  // 5. The Back button: close whatever is open on top of the page, or say whether this is the map.
   window.fretroadBack = function () {
+    var ask = document.getElementById('aiAskOverlay');
+    if (ask && !ask.hidden) { ask.querySelector('.row').lastChild.click(); return 'closed'; } // the last button changes nothing
     var ids = ['tSkip', 'fbClose', 'aiClose', 'prefClose', 'storyClose', 'mClose'];
     for (var i = 0; i < ids.length; i++) {
       var b = document.getElementById(ids[i]);

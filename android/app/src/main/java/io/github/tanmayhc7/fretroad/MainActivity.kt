@@ -104,14 +104,24 @@ class MainActivity : Activity() {
         web.saveState(state)
     }
 
+    // Start and stop, not resume and pause: the page is still in view behind Android's microphone question.
+
+    override fun onStart() {
+        super.onStart()
+        web.onResume()
+    }
+
+    override fun onStop() {
+        web.onPause()
+        super.onStop()
+    }
+
     override fun onResume() {
         super.onResume()
-        web.onResume()
         keepAwake()
     }
 
     override fun onPause() {
-        web.onPause()
         main.removeCallbacks(letSleep)
         super.onPause()
     }
@@ -248,6 +258,8 @@ class MainActivity : Activity() {
             request.grant(arrayOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE))
         } else {
             request.deny()
+            // After a second "no" Android stops asking, so say where the switch is.
+            if (!shouldShowRequestPermissionRationale(Manifest.permission.RECORD_AUDIO)) toast(R.string.mic_blocked)
         }
     }
 
