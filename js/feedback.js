@@ -1,7 +1,7 @@
 /* Feedback: a small form that opens a pre-filled GitHub issue (no server, no tokens, nothing sent until the person submits there). */
 var FB_REPO='tanmayhc7/FretRoad';
 function fbDetails(){
-  return ['Page: '+(location.hash||'#map'),'Story: '+(save.story||'none'),'Browser: '+navigator.userAgent,'Screen: '+screen.width+'x'+screen.height+' @'+(window.devicePixelRatio||1)+'x, window '+innerWidth+'x'+innerHeight,
+  return ['Version: '+APP_VERSION+', build '+APP_BUILD,'Page: '+(location.hash||'#map'),'Story: '+(save.story||'none'),'Browser: '+navigator.userAgent,'Screen: '+screen.width+'x'+screen.height+' @'+(window.devicePixelRatio||1)+'x, window '+innerWidth+'x'+innerHeight,
     'Mic: '+(Mic&&Mic.on?'on':'off')+', scenery motion: '+(save.motion||'auto')+(TESTER?', tester build':'')].join('\n');
 }
 function fbText(){

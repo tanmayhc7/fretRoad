@@ -14,6 +14,16 @@ Needs: a Mac with Xcode 26 or later. Runs on iOS and iPadOS 16.4 or later.
    Pick the final one before the first upload.
 4. Choose your iPhone as the run destination and press Run.
 
+## Version and build number
+
+Open **Settings** in the app: the version and build are under the title, for example "Version 0.2.0, build 2".
+The website shows the same line. If the website's build is higher, the app on your device is older.
+
+Run `python3 tools/version.py bump` once in every pull request that changes the game or the app. It raises
+the build in Settings, in the `?v=` stamps in `index.html` and in the Xcode project. To change the version
+name as well, use `bump 0.3.0`. A check on the pull request fails if the build was not raised. If another
+pull request was merged first with the same build number, update your branch and bump again.
+
 ## TestFlight
 
 1. Join the Apple Developer Program (paid, yearly).
@@ -22,7 +32,7 @@ Needs: a Mac with Xcode 26 or later. Runs on iOS and iPadOS 16.4 or later.
 4. **Internal testers** (up to 100) must be App Store Connect users on your team.
    **External testers** (friends, up to 10,000, by email or public link) need Beta App Review.
 
-Raise `CURRENT_PROJECT_VERSION` (Build) for every upload.
+Every upload needs a new build number. See above.
 
 ### Before external testing
 
