@@ -63,6 +63,7 @@ version = P.js("APP_VERSION+' '+APP_BUILD")
 pkg = sh('dumpsys package ' + APP)
 ok('app version matches Settings', re.search(r'versionName=(\S+)', pkg).group(1) + ' ' + re.search(r'versionCode=(\d+)', pkg).group(1) == version, version)
 ok('voice button hidden', P.js("!vcSupported()"))
+ok('page has the focus', P.js("document.hasFocus()"))
 ok('page sits below the status bar', P.js("innerHeight<screen.height"), P.js("innerHeight+' of '+screen.height"))
 if shot: open(shot, 'wb').write(subprocess.run(['adb', 'exec-out', 'screencap', '-p'], capture_output=True).stdout)
 
@@ -95,8 +96,8 @@ sh('settings put secure show_ime_with_hard_keyboard 1'); P.js("window.__h=innerH
 P.js("var t=document.querySelector('#fbTitle'),r=t.getBoundingClientRect(); window.__xy=[(r.left+40)*devicePixelRatio,(r.top+r.height/2)*devicePixelRatio].join()")
 top = int(re.search(r'statusBars[^\n]*?frame=\[0,0\]\[\d+,(\d+)\]', sh('dumpsys window')).group(1))
 x, y = map(float, P.js('__xy').split(',')); sh('input tap %d %d' % (x, y + top))
-shown = until(lambda: 'mInputShown=true' in sh('dumpsys input_method'), 30)
-print('NOTE keyboard shown: %s, tapped %d,%d, focus on %s' % (shown, x, y + top, P.js("document.activeElement.id")))
+t0 = time.time(); shown = until(lambda: 'mInputShown=true' in sh('dumpsys input_method'), 60)
+ok('one tap on a text box brings the keyboard', shown); print('NOTE keyboard after %d s' % (time.time() - t0))
 ok('the page makes room for the keyboard', until(lambda: P.js("innerHeight<window.__h*.8"), 30), P.js("innerHeight+' was '+window.__h"))
 P.js("document.querySelector('#fbOverlay').hidden=true; document.activeElement.blur()"); time.sleep(2)
 

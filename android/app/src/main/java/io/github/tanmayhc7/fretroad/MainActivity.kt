@@ -70,6 +70,7 @@ class MainActivity : Activity() {
         frame.setBackgroundColor(getColor(R.color.night))
         frame.addView(web, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         setContentView(frame)
+        web.requestFocus() // without it the first tap on a text box only focuses the page and brings no keyboard
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             // Keep the page clear of the status bar, the camera cutout, the gesture bar and the keyboard.
             window.setDecorFitsSystemWindows(false)
