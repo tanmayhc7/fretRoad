@@ -39,7 +39,9 @@ jobs:
           image='system-images;android-36;google_apis;x86_64'
           (yes || true) | sdkmanager --install emulator platform-tools "$image" > /dev/null
           echo no | avdmanager create avd -n test -k "$image" -d pixel_6
-          echo 'hw.keyboard=no' >> "$ANDROID_AVD_HOME/test.avd/config.ini"  # so the on-screen keyboard shows
+          # A small screen, because drawing a full-size one without a graphics chip once froze the app long enough for Android to
+          # close it. No hardware keyboard, so the on-screen one shows.
+          printf '%s\n' hw.lcd.width=720 hw.lcd.height=1600 hw.lcd.density=280 hw.keyboard=no >> "$ANDROID_AVD_HOME/test.avd/config.ini"
           # swangle: the emulator's other software graphics modes crash when a web view draws
           emulator -avd test -no-window -no-audio -no-boot-anim -no-snapshot -cores 4 -memory 4096 -gpu swangle > emulator.log 2>&1 &
           for i in $(seq 120); do
