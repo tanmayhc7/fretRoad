@@ -44,3 +44,4 @@ document.querySelector('.skip').addEventListener('click',function(e){
   t.setAttribute('tabindex','-1'); t.focus(); if(t.scrollIntoView) t.scrollIntoView({block:'start'});
 });
 route();
+aiShareStart();
