@@ -85,13 +85,14 @@ ok('page sits below the status bar', P.js("innerHeight<screen.height"), P.js("in
 if shot: open(shot, 'wb').write(subprocess.run(['adb', 'exec-out', 'screencap', '-p'], capture_output=True).stdout)
 
 snap('1-first-open')
+P.js("save.story='road'; save.intro=true; save.tour=true; save.chSeen=[0,1,2,3,4,5]; save.motion='off'; persist(); applyStory(); applyPrefs(); 1")
 # Back: closes a panel, then a page, then leaves the app without ending it
 P.js("document.querySelectorAll('.overlay').forEach(o=>o.hidden=true); if(TR.on) tourEnd(); location.hash='map'"); time.sleep(1)
-P.js("window.__backs=[]; var real=fretroadBack; window.fretroadBack=function(){ var r=real(); __backs.push(r+' '+location.hash); return r; }; location.hash='songs'"); time.sleep(3); snap('3-songs'); P.js("openPrefs()"); time.sleep(2); snap('4-settings')
+P.js("window.__backs=[]; var real=fretroadBack; window.fretroadBack=function(){ var r=real(); __backs.push(r+' '+location.hash); return r; }; location.hash='songs'"); time.sleep(14); snap('3-songs'); P.js("openPrefs()"); time.sleep(12); snap('4-settings')
 back()
 ok('Back closes Settings', until(lambda: P.js("document.querySelector('#prefOverlay').hidden&&location.hash==='#songs'"), 20), P.js("__backs.join()") + ' | ' + focus())
 back()
-time.sleep(3); snap('2-map')
+time.sleep(14); snap('2-map')
 ok('Back returns to the map', until(lambda: P.js("location.hash!=='#songs'&&!views.map.hidden"), 20), P.js("location.hash+' after '+__backs.join()") + ' | ' + focus())
 P.js("aiShareDialog('Title','Text',[['Yes','primary',function(){}],['Not now','quiet',function(){window.__no=1}]])")
 back()
@@ -100,7 +101,7 @@ start(); until(lambda: APP in front(), 30)
 P.js("initAudio(); ac.resume()"); until(lambda: P.js("ac.state") == 'running', 20)
 back()
 ok('Back on the map leaves the app', until(lambda: APP not in front(), 30), front())
-time.sleep(2); sh('input swipe 540 1900 540 300 300'); time.sleep(4); snap('7-home')
+time.sleep(3); sh('input swipe 540 1500 540 300 250'); time.sleep(8); snap('7-home')
 ok('app stays ready', bool(sh('pidof ' + APP)))
 ok('sound stops when the app is left', until(lambda: P.js("ac.state") != 'running', 30), P.js("ac.state"))
 start(); until(lambda: APP in front(), 30)
@@ -109,7 +110,7 @@ ok('sound comes back with the app', until(lambda: P.js("ac.state") == 'running',
 # Turning the phone keeps the page
 P.js("window.__kept=1"); sh('settings put system accelerometer_rotation 0; settings put system user_rotation 1')
 ok('turning the phone keeps the page', until(lambda: P.js("innerWidth>innerHeight&&window.__kept===1"), 30))
-time.sleep(3); snap('5-sideways'); sh('settings put system user_rotation 0'); until(lambda: P.js("innerWidth<innerHeight"), 30)
+time.sleep(14); snap('5-sideways'); sh('settings put system user_rotation 0'); until(lambda: P.js("innerWidth<innerHeight"), 30)
 
 # The keyboard makes the page shorter instead of covering it
 sh('settings put secure show_ime_with_hard_keyboard 1'); P.js("window.__h=innerHeight; fbOpen()"); time.sleep(2)
@@ -118,7 +119,7 @@ top = int(re.search(r'statusBars[^\n]*?frame=\[0,0\]\[\d+,(\d+)\]', sh('dumpsys 
 x, y = map(float, P.js('__xy').split(',')); sh('input tap %d %d' % (x, y + top))
 t0 = time.time(); shown = until(lambda: 'mInputShown=true' in sh('dumpsys input_method'), 60)
 ok('one tap on a text box brings the keyboard', shown); print('NOTE keyboard after %d s' % (time.time() - t0))
-time.sleep(2); snap('6-keyboard')
+time.sleep(12); snap('6-keyboard')
 ok('the page makes room for the keyboard', until(lambda: P.js("innerHeight<window.__h*.8"), 30), P.js("innerHeight+' was '+window.__h"))
 P.js("document.querySelector('#fbOverlay').hidden=true; document.activeElement.blur()"); time.sleep(2)
 
