@@ -82,6 +82,31 @@ ok('page has the focus', P.js("document.hasFocus()"))
 ok('page sits below the status bar', P.js("innerHeight<screen.height"), P.js("innerHeight+' of '+screen.height"))
 if shot: open(shot, 'wb').write(subprocess.run(['adb', 'exec-out', 'screencap', '-p'], capture_output=True).stdout)
 
+
+adb('root', check=False); time.sleep(4); adb('wait-for-device'); P.connect()
+P.js("document.querySelectorAll('.overlay').forEach(o=>o.hidden=true); save.story='road'; save.intro=true; save.tour=true; persist(); applyStory(); if(TR.on) tourEnd(); location.hash='map'"); time.sleep(5)
+def stack(txt, who):
+    m = re.search(r'\n"%s"[^\n]*\n(?:.+\n)*' % who, txt); return m.group(0)[:3500] if m else who + ' not found'
+def anrs(): return re.findall(r'am_anr[^\n]*fretroad[^\n]*', adb('logcat', '-d', '-b', 'all', check=False))
+def traces():
+    n = sh('ls -t /data/anr | head -1'); return sh('cat /data/anr/' + n) if n else ''
+for mode in ('auto', 'off'):
+    P.js("save.motion='%s'; applyPrefs(); 1" % mode); sh('rm -f /data/anr/*'); adb('logcat', '-b', 'all', '-c', check=False); slow = []
+    for n in range(8):
+        app_ready(); pid = sh('pidof ' + APP); t = time.time()
+        P.js("exportProgress()"); time.sleep(2.5); sh('kill -3 %s' % pid)
+        until(lambda: 'documentsui' in focus(), 30); slow.append(round(time.time() - t, 1)); time.sleep(1)
+        if n == 0: print('NOTE sample during switch', mode, stack(traces(), 'main'), stack(traces(), 'RenderThread'))
+        sh('input keyevent 4'); time.sleep(2)
+        if anrs(): break
+    print('NOTE motion', mode, 'switch times', slow, 'ANRs', anrs(), 'uptime', sh('uptime'))
+    if anrs():
+        fs = sh('ls -t /data/anr').split(); print('NOTE files', fs)
+        for f in fs:
+            if f.startswith('anr'): x = sh('cat /data/anr/' + f); print('NOTE ANR', stack(x, 'main'), stack(x, 'RenderThread')); break
+    start(); time.sleep(3); P.connect()
+    P.js("document.querySelectorAll('.overlay').forEach(o=>o.hidden=true)")
+sys.exit(1)
 # Back: closes a panel, then a page, then leaves the app without ending it
 P.js("document.querySelectorAll('.overlay').forEach(o=>o.hidden=true); if(TR.on) tourEnd(); location.hash='map'"); time.sleep(1)
 P.js("window.__backs=[]; var real=fretroadBack; window.fretroadBack=function(){ var r=real(); __backs.push(r+' '+location.hash); return r; }; location.hash='songs'"); time.sleep(1); P.js("openPrefs()"); time.sleep(1)
