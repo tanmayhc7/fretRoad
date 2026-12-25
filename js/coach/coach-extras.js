@@ -102,7 +102,7 @@ function cxTipDraw(){
   mkBtn(row,'Hide tips','quiet',function(){ coachMem().tipOff=true; persist(); box.hidden=true; toast('Tips hidden. Turn them back on from the coach screen.'); });
 }
 /* a failed tip is not asked for again the same day, unless the AI settings change (a fixed key, another model) */
-function cxTipKey(){ var c=''; try{ c=localStorage.getItem(AI.cfgKey)||''; }catch(e){} return cxDay()+'|'+c; }
+function cxTipKey(){ return cxDay()+'|'+JSON.stringify(aiCfg()); }
 function cxTipFetch(force){
   var M=coachMem(),ref=save,today=cxDay(),old=M.tip&&M.tip.text; CX.tipBusy=true;
   cxAsk('tip','Today\'s tip, please.'+(force&&old?' Make it about something other than this one: '+old:''),CX_TIP).then(function(t){

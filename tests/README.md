@@ -48,6 +48,8 @@ python3 ui_prefs.py         # daily practice and calendar, sandbox chord shapes,
 python3 ui_tour.py          # first-visit tour, skip and remember
 python3 backup_qa.py        # progress backup: regression checks for the PR 44 QA findings
 python3 globals.py          # no two scripts define the same global
+python3 ui_ai_players.py    # each player's own AI model: ask for the main player's, approve, decline, stop sharing
+python3 ui_ai_players_qa.py # regression checks for the same
 python3 backup.py           # download progress (with the coach's notes, chat and plans) and import it in a fresh browser
 python3 stress_quizzes.py   # thousands of generated questions per quiz type, plus answer checks
 ```

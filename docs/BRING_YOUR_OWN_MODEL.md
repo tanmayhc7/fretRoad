@@ -63,6 +63,18 @@ For the riff helper: the notes (name, time or beat, length), the suggested tab, 
 kept only in your browser's local storage on this device and is not part of your saved progress or backups.
 Use **Forget my settings** to remove it.
 
+## Several players on one device
+
+The first player on a device is always the main player and cannot be removed. Every other player has their own AI settings and
+key. A new player is asked how their coach should work: **Connect my own**, **Ask to use** the main player's model, or **Not now**.
+
+- A request waits on this device. The main player sees it as a pop-up the next time they play, and can also answer it under
+  **AI settings**. Nothing is shared before they press **Approve**, and **Stop sharing** ends it at any time.
+- With a shared model, the other player's questions go to the main player's provider and are paid from that account. The
+  game does not show them the key. Chats, notes and plans stay separate, and so do backups.
+- There are no accounts or passwords: anyone holding the device can switch to any player, and someone who opens the browser's
+  developer tools can read what is stored there. Share a device only with people you trust with the key.
+
 ## Providers built in
 
 | Provider | Use it for | Needs |

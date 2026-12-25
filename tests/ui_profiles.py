@@ -16,6 +16,7 @@ with sync_playwright() as p:
     pg.click('#prefBtn'); pg.wait_for_selector('#prefPlayers .plrow')
     check('settings lists one player with progress','3 of 25' in pg.inner_text('#prefPlayers'))
     pg.fill('#plNew','Ana'); pg.click('#plAdd'); pg.wait_for_timeout(800)
+    check('new player is asked about their AI model',pg.evaluate("!!document.querySelector('#aiAskOverlay:not([hidden])')")); pg.locator('#aiAskOverlay .btn:has-text("Not now")').click()
     try:
         pg.wait_for_selector('#storyOverlay .storycard',state='visible',timeout=4000); pg.locator('#storyOverlay .storycard').first.click(); pg.wait_for_timeout(600)
     except Exception: pass

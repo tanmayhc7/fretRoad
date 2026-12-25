@@ -206,7 +206,7 @@ No guitar yet? **First Steps** covers the strings, holding the guitar, frets and
 <td valign="top">
 
 ### 👥 One device, many players
-Add several players on the same device. Everyone gets their own profile and their own progress.
+Add several players on the same device. Everyone gets their own profile, their own progress and their own AI coach. Each player connects their own AI model, or asks to use the first player's, who has to approve it.
 
 </td>
 </tr>

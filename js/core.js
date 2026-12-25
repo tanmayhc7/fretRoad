@@ -1,6 +1,6 @@
 /* Shared constants, helpers, saved progress */
 /* Shown in Settings. Change it with: python3 tools/version.py bump */
-var APP_VERSION='0.2.0', APP_BUILD=2;
+var APP_VERSION='0.2.0', APP_BUILD=3;
 var $=function(s,r){return (r||document).querySelector(s)};
 var RM=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
 var NAMES=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];

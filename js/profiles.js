@@ -25,8 +25,8 @@ function profileAdd(name){
 function profileRename(id,name){ profilesFresh(); var p=profileById(id); name=String(name||'').trim().slice(0,24); if(!p||!name) return false; p.name=name; profilesStore(); return true; }
 function profileRemove(id){
   profilesFresh();
-  if(PROFILES.list.length<2) return false; var p=profileById(id); if(!p) return false;
-  try{ localStorage.removeItem(profileKey(id)); }catch(e){}
+  if(PROFILES.list.length<2||id===aiMainId()) return false; var p=profileById(id); if(!p) return false;   /* the first player is always the main one */
+  try{ localStorage.removeItem(profileKey(id)); }catch(e){} aiShareForget(id);
   PROFILES.list=PROFILES.list.filter(function(x){return x.id!==id}); var was=PROFILES.active===id; if(was) PROFILES.active=PROFILES.list[0].id; profilesStore();
   if(was){ location.hash='map'; location.reload(); } return true;
 }
@@ -37,11 +37,13 @@ function profilesRender(){
     var row=document.createElement('div'); row.className='plrow';
     var dot=document.createElement('i'); dot.className='pldot'; dot.style.background=s.color; row.appendChild(dot);
     var nm=document.createElement('span'); nm.className='plname'; nm.innerHTML='<b></b><small></small>'; nm.firstChild.textContent=s.name; nm.lastChild.textContent=s.cleared+' of '+s.total+' stops'+(s.streak?' · '+s.streak+'-day streak':''); row.appendChild(nm);
+    if(PROFILES.list.length>1){ var ai=document.createElement('small'); ai.className='plai'; ai.textContent=(s.id===aiMainId()?'Main player · ':'')+aiStatusText(s.id); nm.appendChild(ai); }
     function btn(t,fn,cls){ var b=document.createElement('button'); b.type='button'; b.className='btn '+(cls||'quiet'); b.textContent=t; b.addEventListener('click',fn); row.appendChild(b); return b; }
     if(s.active){ var a=document.createElement('span'); a.className='plactive'; a.textContent='Playing'; row.appendChild(a); }
     else btn('Switch',function(){ profileSwitch(s.id); },'');
     btn('Rename',function(){ var n=prompt('Name for this player',s.name); if(n&&profileRename(s.id,n)){ profilesRender(); if(window.castHello) castHello(); } });
-    if(PROFILES.list.length>1){ var rm=btn('Remove',function(){ if(rm.dataset.sure){ profileRemove(s.id); profilesRender(); if(window.castHello) castHello(); } else { rm.dataset.sure='1'; rm.textContent='Really remove?'; setTimeout(function(){ if(rm.isConnected){ delete rm.dataset.sure; rm.textContent='Remove'; } },4000); } }); }
+    if(!TESTER&&aiIsMain()&&(aiShareRec(s.id)||{}).state==='asked') btn('Review request',function(){ $('#prefOverlay').hidden=true; aiOpenDialog(); $('#aiShareList').scrollIntoView({block:'center'}); },'primary');
+    if(PROFILES.list.length>1&&s.id!==aiMainId()){ var rm=btn('Remove',function(){ if(rm.dataset.sure){ profileRemove(s.id); profilesRender(); if(window.castHello) castHello(); } else { rm.dataset.sure='1'; rm.textContent='Really remove?'; setTimeout(function(){ if(rm.isConnected){ delete rm.dataset.sure; rm.textContent='Remove'; } },4000); } }); }
     host.appendChild(row);
   });
   var add=document.createElement('div'); add.className='pladd'; add.innerHTML='<input type="text" id="plNew" maxlength="24" placeholder="New player name" aria-label="New player name"><button type="button" class="btn" id="plAdd">Add player</button>'; host.appendChild(add);

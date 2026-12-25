@@ -12,7 +12,7 @@ function bkUrlClean(v){
 }
 function bkSlug(s){ return String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,24); }
 function bkAiOut(){
-  if(typeof aiCfg!=='function') return null; var c=aiCfg(); if(!c||!c.provider) return null;
+  if(typeof aiCfg!=='function') return null; var c=aiOwnCfg(); if(!c||!c.provider) return null;   /* never another player's model */
   var o={provider:c.provider,vals:{}}; Object.keys(c.vals||{}).forEach(function(p){ var v=c.vals[p]||{},w={};
     Object.keys(v).forEach(function(k){ var f=typeof AI!=='undefined'&&AI.providers[p]?AI.providers[p].fields.filter(function(x){return x.key===k})[0]:null;
       if(!BK_SECRET.test(k)&&!(f&&f.secret)) w[k]=bkUrlClean(v[k]); }); o.vals[p]=w; });
@@ -24,7 +24,7 @@ function bkAiIn(o){
   if(!o||typeof o!=='object'||typeof o.provider!=='string'||typeof aiCfg!=='function') return false;
   /* only providers and fields this page knows, so a hand-made file cannot slip in odd keys such as __proto__ */
   var known=typeof AI!=='undefined'?AI.providers:{},has=Object.prototype.hasOwnProperty; if(!has.call(known,o.provider)) return false;
-  BK_DROPPED=false; var c=aiCfg(); c.vals=c.vals&&typeof c.vals==='object'?c.vals:{};
+  BK_DROPPED=false; var c=aiOwnCfg(); c.vals=c.vals&&typeof c.vals==='object'?c.vals:{};
   Object.keys(o.vals&&typeof o.vals==='object'?o.vals:{}).forEach(function(p){ var v=o.vals[p]; if(!has.call(known,p)||!v||typeof v!=='object') return;
     var cur=has.call(c.vals,p)&&c.vals[p]&&typeof c.vals[p]==='object'?c.vals[p]:(c.vals[p]={});
     var norm=function(u){ return bkUrlClean(String(u||'').trim()).replace(/\/+$/,''); },moved=false;

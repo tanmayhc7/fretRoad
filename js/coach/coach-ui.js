@@ -42,7 +42,7 @@ function coachBuild(){
    '<div class="row"><button class="btn" id="coNew">New session</button><button class="btn quiet" id="cxSpeak" aria-pressed="false" hidden>Read replies aloud</button><button class="btn quiet" id="coSet">AI settings</button></div></div>'+
   '<div class="co-grid">'+
    '<div class="gcard co-chat"><span class="lab">Coach</span><div class="co-msgs" id="coMsgs" aria-live="polite"></div><div class="chips co-starts" id="coStarts"></div>'+
-    '<p class="jsub" id="coNoAI" hidden>To chat, plug in your own model under <button class="btn quiet" id="coSet2">AI settings</button>. The timing report on the right works without one.</p>'+
+    '<p class="jsub" id="coNoAI" hidden><span id="coNoAIText">To chat, plug in your own model under</span> <button class="btn quiet" id="coSet2">AI settings</button>. The timing report on the right works without one.</p>'+
     '<div class="co-in"><textarea id="coIn" rows="2" placeholder="Ask your coach anything about guitar..." aria-label="Message to the coach"></textarea><button class="btn primary" id="coSend">Send</button></div>'+
     '<details class="co-mem" id="coMem"><summary id="coMemSum">What your coach remembers</summary><p class="jsub">Kept on this device for this player, and sent to your model with each message so it does not ask the same things again. New session keeps these notes.</p><ul id="coMemList"></ul><div class="row" id="coMemRow"><button class="btn quiet" id="coMemClear">Forget everything</button></div><p class="jsub">Download progress saves these notes, your chat and your plans with the rest of your progress, so another device can pick up where you left off.</p></details></div>'+
    '<div class="co-side">'+
@@ -96,7 +96,7 @@ function coachBuild(){
 function coachWelcome(){ if(CO.msgs.length) return;
   if(coachMem().facts.length) coachBubble('assistant','Welcome back. I still have my notes on you (they are under "What your coach remembers"), so we can pick up where we left off. What shall we do today?\n[[choices: Carry on from last time | Work on a song | Record a take | Just a question]]',true);
   else coachBubble('assistant','Hi, I am your guitar coach. Tell me where you are with the guitar and what you want to play, or pick one of the buttons below. When you want to work on a song, set it up on the right (or ask me to) and record a take: I will go through your timing with you.',true); }
-function coachRefreshAI(){ if(!CO.built) return; var ok=aiConfigured(); $('#coNoAI').hidden=ok; $('#coSend').disabled=CO.busy; }
+function coachRefreshAI(){ if(!CO.built) return; var ok=aiConfigured(); $('#coNoAI').hidden=ok; $('#coNoAIText').textContent=aiIsMain()?'To chat, plug in your own model under':aiStatus(aiMeId())==='asked'?'Waiting for '+aiMainName()+' to approve your request to use their model. To connect your own instead, open':aiStatus(aiMeId())==='shared'?aiMainName()+'\'s model is not connected right now. To connect your own, open':'To chat, connect your own model or ask to use '+aiMainName()+'\'s under'; $('#coSend').disabled=CO.busy; }
 /* ---------- setup form and tempo ladder ---------- */
 function coachFormFromPlan(){
   var p=CO.plan,sel=$('#coSong'); sel.innerHTML='';

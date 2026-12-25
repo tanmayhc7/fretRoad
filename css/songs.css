@@ -225,6 +225,8 @@ html.light .storyfab{background:rgba(255,255,255,.92);color:#1c2033;border-color
 .pldot{width:14px;height:14px;border-radius:50%;flex:none}
 .plname{display:flex;flex-direction:column;flex:1;min-width:120px}.plname small{color:var(--haze)}
 .plactive{color:var(--brass,#e6b95f);font-weight:700;font-size:.85rem}
+.ai-share{margin:14px 0;padding:14px 16px;border:1px solid var(--line);border-radius:16px}.ai-share .jsub{margin:4px 0 8px}.ai-share .row{margin:0}
+.ai-own>summary{cursor:pointer;font-weight:600;margin:10px 0}
 .pladd{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}.pladd input{flex:1;min-width:140px}
 
 /* Fret Paths drills: the header metronome is hidden here and the screen carries its own box at the top right */

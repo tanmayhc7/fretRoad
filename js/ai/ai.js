@@ -9,14 +9,18 @@ function aiRegister(p){
   p.fields=Array.isArray(p.fields)?p.fields:[]; if(!AI.providers[p.id]) AI.order.push(p.id); AI.providers[p.id]=p; return p.id;
 }
 window.FretRoadAI={register:aiRegister,ask:function(r){return aiAsk(r)},providers:AI.providers};
-function aiCfg(){ try{ var o=JSON.parse(localStorage.getItem(AI.cfgKey)||'{}'); return o&&typeof o==='object'?o:{}; }catch(e){ return {}; } }
-function aiSaveCfg(c){ try{ localStorage.setItem(AI.cfgKey,JSON.stringify(c)); }catch(e){} }
-function aiValues(id){ var c=aiCfg(),p=AI.providers[id]; if(!p) return {}; var v=(c.vals&&c.vals[id])||{},o={}; p.fields.forEach(function(f){ o[f.key]=v[f.key]!==undefined?v[f.key]:(f.def||''); }); return o; }
-function aiConfigured(){ var c=aiCfg(),p=AI.providers[c.provider]; if(!p) return false; var v=aiValues(c.provider); return p.fields.every(function(f){ return f.optional||!!String(v[f.key]||'').trim(); }); }
+function aiCfgAt(key){ try{ var o=JSON.parse(localStorage.getItem(key)||'{}'); return o&&typeof o==='object'?o:{}; }catch(e){ return {}; } }
+/* aiCfg is the model in use, which can be the main player's (js/ai/ai-share.js). Settings and backups only touch the player's own */
+function aiCfg(){ return aiCfgAt(aiUseKey()); }
+function aiOwnCfg(){ return aiCfgAt(aiKeyOf(aiMeId())); }
+function aiSaveCfg(c){ try{ localStorage.setItem(aiKeyOf(aiMeId()),JSON.stringify(c)); }catch(e){} }
+function aiValues(id,cfg){ var c=cfg||aiCfg(),p=AI.providers[id]; if(!p) return {}; var v=(c.vals&&c.vals[id])||{},o={}; p.fields.forEach(function(f){ o[f.key]=v[f.key]!==undefined?v[f.key]:(f.def||''); }); return o; }
+function aiConfigured(){ return aiCfgDone(aiCfg()); }
+function aiCfgDone(c){ var p=AI.providers[c.provider]; if(!p) return false; var v=aiValues(c.provider,c); return p.fields.every(function(f){ return f.optional||!!String(v[f.key]||'').trim(); }); }
 /* has the model that is set up now ever answered? Saved settings alone do not say so: the address may be wrong. Never holds a key */
 function aiSig(){ var c=aiCfg(),p=AI.providers[c.provider]; if(!p) return ''; var v=aiValues(c.provider); return JSON.stringify([c.provider].concat(p.fields.filter(function(f){ return !f.secret; }).map(function(f){ return String(v[f.key]).trim(); }))); }
-function aiAnswered(sig){ try{ localStorage.setItem(AI.cfgKey+'-ok',sig||aiSig()); }catch(e){} }
-function aiConnected(){ if(!aiConfigured()) return false; try{ return localStorage.getItem(AI.cfgKey+'-ok')===aiSig(); }catch(e){ return false; } }
+function aiAnswered(sig,key){ try{ localStorage.setItem((key||aiUseKey())+'-ok',sig||aiSig()); }catch(e){} }
+function aiConnected(){ if(!aiConfigured()) return false; try{ return localStorage.getItem(aiUseKey()+'-ok')===aiSig(); }catch(e){ return false; } }
 /* plain http is only for a model on your own machine or network, so a key is never sent in the clear across the internet */
 function aiUrlOk(u){
   var m=/^(https?):\/\/([^\/:?#@]+|\[[^\]]+\])(?::\d+)?(?:[\/?#]|$)/i.exec(String(u||'').trim()); if(!m) return false;
@@ -36,9 +40,10 @@ function aiFetch(url,opts,ms){
     .catch(function(e){ if(to) clearTimeout(to); if(e&&e.name==='AbortError') throw new Error('The model took too long to answer.');
       if(e instanceof TypeError) throw new Error('Could not reach it. Check the address. A model on your computer must allow this page in its CORS settings (see docs/BRING_YOUR_OWN_MODEL.md).'); throw e; });
 }
-function aiAsk(req){
-  var c=aiCfg(),p=AI.providers[c.provider]; if(!p) return Promise.reject(new Error('No AI model is set up yet. Open "AI settings" and plug in your own.'));
-  var v=aiValues(c.provider),sig=aiSig(); req=req||{};
+/* cfg: try this setup instead of the one in use (the Test button), without remembering that it answered */
+function aiAsk(req,cfg){
+  var c=cfg||aiCfg(),p=AI.providers[c.provider]; if(!p) return Promise.reject(new Error('No AI model is set up yet. Open "AI settings" and plug in your own.'));
+  var v=aiValues(c.provider,c),sig=aiSig(),key=aiUseKey(); req=req||{};
   /* a conversation (the coach) comes as messages; one-off questions (the riff helper) as a single user text */
   var msgs=Array.isArray(req.messages)?req.messages.filter(function(m){ return m&&(m.role==='user'||m.role==='assistant')&&typeof m.content==='string'&&m.content.trim(); }).map(function(m){ return {role:m.role,content:m.content.slice(0,30000)}; }):null;
   if(msgs&&!msgs.length) msgs=null; var user=String(req.user||(msgs?msgs[msgs.length-1].content:''));
@@ -47,7 +52,7 @@ function aiAsk(req){
      instructions), so a provider that caches prompts can reuse them */
   var sys=String(req.system||''),cacheAt=Math.max(0,Math.min(sys.length,+req.cacheSystem||0));
   return Promise.resolve().then(function(){ return p.ask({task:req.task||'',system:sys,cacheAt:cacheAt,user:user,messages:msgs,data:req.data||null},v); })
-    .then(function(t){ if(t&&typeof t==='object'&&typeof t.text==='string') t=t.text; if(typeof t!=='string'||!t.trim()) throw new Error('The model sent back no text.'); aiAnswered(sig); return t.slice(0,40000); });
+    .then(function(t){ if(t&&typeof t==='object'&&typeof t.text==='string') t=t.text; if(typeof t!=='string'||!t.trim()) throw new Error('The model sent back no text.'); if(!cfg) aiAnswered(sig,key); return t.slice(0,40000); });
 }
 /* no model name typed for an OpenAI-compatible server: use the first one its /models list offers (Ollama, LM Studio, OpenAI and
    OpenRouter all answer it). Remembered for this page visit. */
