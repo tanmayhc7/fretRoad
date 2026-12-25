@@ -39,13 +39,18 @@ jobs:
           image='system-images;android-36;google_apis;x86_64'
           (yes || true) | sdkmanager --install emulator platform-tools "$image" > /dev/null
           echo no | avdmanager create avd -n test -k "$image" -d pixel_6
-          emulator -avd test -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > emulator.log 2>&1 &
-          for i in $(seq 120); do
-            [ "$(timeout 5 adb shell getprop sys.boot_completed 2> /dev/null)" = 1 ] && break
-            if [ "$i" = 120 ] || ! kill -0 $!; then echo "::error::The emulator did not start"; tail -30 emulator.log; exit 1; fi
-            sleep 2
-          done
-          python3 tests/android_app.py android/app/build/outputs/apk/debug/app-debug.apk fretroad-android.png android/app/build/outputs/apk/release/app-release.apk | tee result.txt || code=$?
+          try() {
+            echo "=== $*"; emulator -avd test -no-window -no-audio -no-boot-anim -no-snapshot -wipe-data -cores 4 -memory 4096 "$@" > emulator.log 2>&1 & emu=$!
+            for i in $(seq 90); do
+              [ "$(timeout 5 adb shell getprop sys.boot_completed 2> /dev/null)" = 1 ] && break
+              kill -0 $emu 2> /dev/null || break
+              sleep 2
+            done
+            code=0; python3 tests/android_app.py android/app/build/outputs/apk/debug/app-debug.apk fretroad-android.png android/app/build/outputs/apk/release/app-release.apk 2>&1 | tee result.txt || code=$?
+            if kill -0 $emu 2> /dev/null; then echo "=== survived"; return 0; fi
+            echo "=== emulator died"; tail -25 emulator.log; return 1
+          }
+          try -gpu swiftshader -feature -Vulkan || try -gpu swangle || try -gpu lavapipe || try -gpu guest || code=1
           grep -E '^FAIL|failed$|passed$' result.txt | sed 's/^/::notice::/' || true
           exit ${code:-0}
         shell: bash -eo pipefail {0}
