@@ -9,9 +9,9 @@
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/bricolage-grotesque-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/albert-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/style.css?v=3">
-<link rel="stylesheet" href="css/songs.css?v=3">
-<link rel="stylesheet" href="css/redesign.css?v=3">
+<link rel="stylesheet" href="css/style.css?v=4">
+<link rel="stylesheet" href="css/songs.css?v=4">
+<link rel="stylesheet" href="css/redesign.css?v=4">
 </head>
 <!-- fretRoad. Copyright (C) 2026 Tanmay Chandavarkar. Free software under the GNU AGPL-3.0; source: https://github.com/tanmayhc7/FretRoad -->
 <body><a class="skip" href="#stoplist">Skip to the content</a><div id="skybg"><canvas id="sky"></canvas></div>
@@ -112,7 +112,7 @@
     <section class="faq" id="faq" aria-labelledby="faqH" hidden>
       <h2 id="faqH">Questions</h2>
       <details><summary>Is it really free?</summary><p>Yes. fretRoad is free, non-commercial and open source under the AGPL-3.0.</p></details>
-      <details><summary>Do I need an account?</summary><p>No. Progress is saved on your device. Players each get their own save, and you can back up to a file from Settings.</p></details>
+      <details><summary>Do I need an account?</summary><p>No. Progress is saved on your device. Players each get their own save, and you can back up to a file from Settings.<span id="faqAccount" hidden> If you want the same progress on another device, you can sign in under Settings, Account.</span></p></details>
       <details><summary>Does it record me?</summary><p>No. The mic only listens live and never records.</p></details>
       <details><summary>I am a beginner. Where do I start?</summary><p>Start with the First Steps chapter. It covers strings, frets, note names, tuning and your first chords before Chapter 1.</p></details>
       <details><summary>Can I learn if I do not have a guitar yet?</summary><p>Yes. Every stop, puzzle and quiz runs on the on-screen fretboard, so you can learn the string names, note names, the octave and fifth patterns and the chord shapes without an instrument. In Practice, the Beginner cards tagged "no guitar needed" are built for this: Parts of the Guitar, String Names by Rhyme, Read a Chord Box, Read the Tab, First Ear Training and The Note Alphabet. Only the cards that use the mic, and the finger exercises, need a guitar, and you can come back to those once you have one.</p></details>
@@ -330,88 +330,91 @@
 </div>
 <div id="toastHost" aria-live="polite"></div>
 
-<script src="js/core.js?v=3"></script>
-<script src="js/prefs.js?v=3"></script>
-<script src="js/audio.js?v=3"></script>
-<script src="js/fretboard.js?v=3"></script>
-<script src="js/story-core.js?v=3"></script>
-<script src="js/world/world-core.js?v=3"></script>
-<script src="js/world/dawn.js?v=3"></script>
-<script src="js/world/detail.js?v=3"></script>
-<script src="js/world/atmos.js?v=3"></script>
-<script src="js/world/delhi.js?v=3"></script>
-<script src="js/world/valley.js?v=3"></script>
-<script src="js/stories/jordan.js?v=3"></script>
-<script src="js/stories/heer.js?v=3"></script>
-<script src="js/levels-ch1.js?v=3"></script>
-<script src="js/level-tools.js?v=3"></script>
-<script src="js/levels-ch2.js?v=3"></script>
-<script src="js/levels-ch3.js?v=3"></script>
-<script src="js/levels-ch4.js?v=3"></script>
-<script src="js/levels-basics.js?v=3"></script>
-<script src="js/chapters.js?v=3"></script>
-<script src="js/quiz-bank.js?v=3"></script>
-<script src="js/quiz-bank-2.js?v=3"></script>
-<script src="js/quiz-ui.js?v=3"></script>
-<script src="js/views.js?v=3"></script>
-<script src="js/theory.js?v=3"></script>
-<script src="js/quiz-basics.js?v=3"></script>
-<script src="js/drills.js?v=3"></script>
-<script src="js/drills-more.js?v=3"></script>
-<script src="js/drills-extra.js?v=3"></script>
-<script src="js/drills-noguitar.js?v=3"></script>
-<script src="js/drills-paths.js?v=3"></script>
-<script src="js/drills-pick.js?v=3"></script>
-<script src="js/elec-tone.js?v=3"></script>
-<script src="js/rhythm.js?v=3"></script>
-<script src="js/metronome.js?v=3"></script>
-<script src="js/fret-anim.js?v=3"></script>
-<script src="js/pick-anim.js?v=3"></script>
-<script src="js/mic.js?v=3"></script>
-<script src="js/songs/chords.js?v=3"></script>
-<script src="js/songs/easy-chords.js?v=3"></script>
-<script src="js/songs/chart.js?v=3"></script>
-<script src="js/songs/ocr.js?v=3"></script>
-<script src="js/songs/diagram.js?v=3"></script>
-<script src="js/songs/backing.js?v=3"></script>
-<script src="js/songs/listen.js?v=3"></script>
-<script src="js/songs/songs-ui.js?v=3"></script>
-<script src="js/songs/song-picks.js?v=3"></script>
-<script src="js/songs/jam-ui.js?v=3"></script>
-<script src="js/songs/analysis.js?v=3"></script>
-<script src="js/songs/recording.js?v=3"></script>
-<script src="js/ai/ai.js?v=3"></script>
-<script src="js/ai/riff.js?v=3"></script>
-<script src="js/key-chords.js?v=3"></script>
-<script src="js/finder.js?v=3"></script>
-<script src="js/songs/tunings.js?v=3"></script>
-<script src="js/ai/ai-ui.js?v=3"></script>
-<script src="js/ai/ai-share.js?v=3"></script>
-<script src="js/coach/take.js?v=3"></script>
-<script src="js/coach/tone.js?v=3"></script>
-<script src="js/coach/rec.js?v=3"></script>
-<script src="js/coach/live.js?v=3"></script>
-<script src="js/coach/coach-prompt.js?v=3"></script>
-<script src="js/coach/coach-ui.js?v=3"></script>
-<script src="js/coach/coach-extras.js?v=3"></script>
-<script src="js/coach/daily-routine.js?v=3"></script>
-<script src="js/coach/tempo-log.js?v=3"></script>
-<script src="js/coach/step-demo.js?v=3"></script>
-<script src="js/coach/coach-here.js?v=3"></script>
-<script src="js/coach/coach-quiz.js?v=3"></script>
-<script src="js/coach/take-compare.js?v=3"></script>
-<script src="js/coach/voice.js?v=3"></script>
-<script src="js/adapt.js?v=3"></script>
-<script src="js/play.js?v=3"></script>
-<script src="js/finger-ex.js?v=3"></script>
-<script src="js/profiles.js?v=3"></script>
-<script src="js/warmup.js?v=3"></script>
-<script src="js/tour.js?v=3"></script>
-<script src="js/tester.js?v=3"></script>
-<script src="js/feedback.js?v=3"></script>
-<script src="js/backup.js?v=3"></script>
-<script src="js/cast.js?v=3"></script>
-<script src="js/landing.js?v=3"></script>
-<script src="js/main.js?v=3"></script>
+<script src="js/core.js?v=4"></script>
+<script src="js/prefs.js?v=4"></script>
+<script src="js/audio.js?v=4"></script>
+<script src="js/fretboard.js?v=4"></script>
+<script src="js/story-core.js?v=4"></script>
+<script src="js/world/world-core.js?v=4"></script>
+<script src="js/world/dawn.js?v=4"></script>
+<script src="js/world/detail.js?v=4"></script>
+<script src="js/world/atmos.js?v=4"></script>
+<script src="js/world/delhi.js?v=4"></script>
+<script src="js/world/valley.js?v=4"></script>
+<script src="js/stories/jordan.js?v=4"></script>
+<script src="js/stories/heer.js?v=4"></script>
+<script src="js/levels-ch1.js?v=4"></script>
+<script src="js/level-tools.js?v=4"></script>
+<script src="js/levels-ch2.js?v=4"></script>
+<script src="js/levels-ch3.js?v=4"></script>
+<script src="js/levels-ch4.js?v=4"></script>
+<script src="js/levels-basics.js?v=4"></script>
+<script src="js/chapters.js?v=4"></script>
+<script src="js/quiz-bank.js?v=4"></script>
+<script src="js/quiz-bank-2.js?v=4"></script>
+<script src="js/quiz-ui.js?v=4"></script>
+<script src="js/views.js?v=4"></script>
+<script src="js/theory.js?v=4"></script>
+<script src="js/quiz-basics.js?v=4"></script>
+<script src="js/drills.js?v=4"></script>
+<script src="js/drills-more.js?v=4"></script>
+<script src="js/drills-extra.js?v=4"></script>
+<script src="js/drills-noguitar.js?v=4"></script>
+<script src="js/drills-paths.js?v=4"></script>
+<script src="js/drills-pick.js?v=4"></script>
+<script src="js/elec-tone.js?v=4"></script>
+<script src="js/rhythm.js?v=4"></script>
+<script src="js/metronome.js?v=4"></script>
+<script src="js/fret-anim.js?v=4"></script>
+<script src="js/pick-anim.js?v=4"></script>
+<script src="js/mic.js?v=4"></script>
+<script src="js/songs/chords.js?v=4"></script>
+<script src="js/songs/easy-chords.js?v=4"></script>
+<script src="js/songs/chart.js?v=4"></script>
+<script src="js/songs/ocr.js?v=4"></script>
+<script src="js/songs/diagram.js?v=4"></script>
+<script src="js/songs/backing.js?v=4"></script>
+<script src="js/songs/listen.js?v=4"></script>
+<script src="js/songs/songs-ui.js?v=4"></script>
+<script src="js/songs/song-picks.js?v=4"></script>
+<script src="js/songs/jam-ui.js?v=4"></script>
+<script src="js/songs/analysis.js?v=4"></script>
+<script src="js/songs/recording.js?v=4"></script>
+<script src="js/ai/ai.js?v=4"></script>
+<script src="js/ai/riff.js?v=4"></script>
+<script src="js/key-chords.js?v=4"></script>
+<script src="js/finder.js?v=4"></script>
+<script src="js/songs/tunings.js?v=4"></script>
+<script src="js/ai/ai-ui.js?v=4"></script>
+<script src="js/ai/ai-share.js?v=4"></script>
+<script src="js/coach/take.js?v=4"></script>
+<script src="js/coach/tone.js?v=4"></script>
+<script src="js/coach/rec.js?v=4"></script>
+<script src="js/coach/live.js?v=4"></script>
+<script src="js/coach/coach-prompt.js?v=4"></script>
+<script src="js/coach/coach-ui.js?v=4"></script>
+<script src="js/coach/coach-extras.js?v=4"></script>
+<script src="js/coach/daily-routine.js?v=4"></script>
+<script src="js/coach/tempo-log.js?v=4"></script>
+<script src="js/coach/step-demo.js?v=4"></script>
+<script src="js/coach/coach-here.js?v=4"></script>
+<script src="js/coach/coach-quiz.js?v=4"></script>
+<script src="js/coach/take-compare.js?v=4"></script>
+<script src="js/coach/voice.js?v=4"></script>
+<script src="js/adapt.js?v=4"></script>
+<script src="js/play.js?v=4"></script>
+<script src="js/finger-ex.js?v=4"></script>
+<script src="js/profiles.js?v=4"></script>
+<script src="js/warmup.js?v=4"></script>
+<script src="js/tour.js?v=4"></script>
+<script src="js/tester.js?v=4"></script>
+<script src="js/feedback.js?v=4"></script>
+<script src="js/backup.js?v=4"></script>
+<script src="js/cloud/cloud-config.js?v=4"></script>
+<script src="js/cloud/cloud.js?v=4"></script>
+<script src="js/cloud/cloud-ui.js?v=4"></script>
+<script src="js/cast.js?v=4"></script>
+<script src="js/landing.js?v=4"></script>
+<script src="js/main.js?v=4"></script>
 </body>
 </html>

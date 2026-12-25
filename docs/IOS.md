@@ -51,7 +51,8 @@ Every upload needs a new build number. See above.
 | Feature | In the app |
 | --- | --- |
 | Opening | A short intro plays while the game loads: stars come out, the road winds up through the pick and the pin drops in. It is a plain fade with Reduce Motion on. The intro is `ios/FretRoad/OpeningAnimation.swift`. |
-| Progress | Saved in the app. Move it from Safari with Save / Load progress to file. |
+| Progress | Saved in the app. Move it from Safari with an account, or with Save / Load progress to file. |
+| Signing in | Google's page opens in the system sign-in window (`ios/FretRoad/SignIn.swift`), because Google blocks it inside a web view. Works in the simulator. |
 | Save progress, calendar event | Opens the share sheet. |
 | Source and feedback links | Open in Safari. |
 | Chromecast | Not available; the TV setting is hidden. |
@@ -71,3 +72,4 @@ Every upload needs a new build number. See above.
 - [ ] Calendar event from the share sheet
 - [ ] Import an mp3, a PDF and a camera photo
 - [ ] Footer links open Safari
+- [ ] Settings > Account: sign in with Google, cancel half way, sync with the website, sign out, delete the account

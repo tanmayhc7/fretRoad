@@ -1,6 +1,6 @@
 /* Shared constants, helpers, saved progress */
 /* Shown in Settings. Change it with: python3 tools/version.py bump */
-var APP_VERSION='0.2.0', APP_BUILD=3;
+var APP_VERSION='0.2.0', APP_BUILD=4;
 var $=function(s,r){return (r||document).querySelector(s)};
 var RM=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
 var NAMES=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
@@ -32,7 +32,7 @@ try{var raw=localStorage.getItem(KEY); if(raw){var o=JSON.parse(raw); if(o&&type
 if(TESTER&&!save.done.length){ var allIds=[]; for(var ti=1;ti<=19;ti++) allIds.push(ti); for(var tj=20;tj<=25;tj++) allIds.push(tj); save={done:allIds.slice(),passed:allIds.slice(),best:{},intro:true,story:'road',chSeen:[1,2,3,4],tour:1,warm:null}; }
 if(!save.passed) save.passed=[];
 if(!save.best) save.best={};
-function persist(){try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){} if(typeof cloudTouched==='function') cloudTouched();}
 if(TESTER) persist();
 
 function rnd(n){return Math.floor(Math.random()*n)}

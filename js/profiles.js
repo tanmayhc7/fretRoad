@@ -26,7 +26,7 @@ function profileRename(id,name){ profilesFresh(); var p=profileById(id); name=St
 function profileRemove(id){
   profilesFresh();
   if(PROFILES.list.length<2||id===aiMainId()) return false; var p=profileById(id); if(!p) return false;   /* the first player is always the main one */
-  try{ localStorage.removeItem(profileKey(id)); }catch(e){} aiShareForget(id);
+  try{ localStorage.removeItem(profileKey(id)); }catch(e){} aiShareForget(id); if(typeof cloudForget==='function') cloudForget(id);
   PROFILES.list=PROFILES.list.filter(function(x){return x.id!==id}); var was=PROFILES.active===id; if(was) PROFILES.active=PROFILES.list[0].id; profilesStore();
   if(was){ location.hash='map'; location.reload(); } return true;
 }

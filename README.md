@@ -259,7 +259,7 @@ The full list, including what is planned, is in [PRACTICE_IDEAS.md](PRACTICE_IDE
 
 - Use Chrome or Edge for the best sound and microphone support.
 - Your progress lives in your browser. To move it to another device, use **Save progress to file** at the bottom of the map.
-- 🔒 **Privacy:** audio is analysed live in your browser and thrown away. Nothing is recorded, stored or sent anywhere.
+- 🔒 **Privacy:** audio is analysed live in your browser and thrown away. Nothing is recorded, stored or sent anywhere. An account is optional; [what one stores](https://tanmayhc7.github.io/fretRoad/privacy.html).
 
 <br>
 
