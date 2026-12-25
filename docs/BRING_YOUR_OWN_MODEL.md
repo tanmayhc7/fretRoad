@@ -91,7 +91,8 @@ Plain `http://` is only accepted for `localhost` and your own network, so a key 
 ### Local models and CORS
 
 Browsers only let a page call a server that allows it. For Ollama, start it with your page's origin allowed, for example
-`OLLAMA_ORIGINS=https://tanmayhc7.github.io ollama serve`. LM Studio has a "Enable CORS" switch.
+`OLLAMA_ORIGINS=https://tanmayhc7.github.io ollama serve`. The phone apps have addresses of their own, so for those use
+`OLLAMA_ORIGINS="https://tanmayhc7.github.io,fretroad://*,https://appassets.androidplatform.net" ollama serve`. LM Studio has a "Enable CORS" switch.
 
 ## Your own server (simple JSON)
 

@@ -37,7 +37,7 @@ beginner:[
   tab:['e|-----------------------------5-5-','B|-------------------------5-5-----','G|---------------------5-5---------','D|-----------------5-5-------------','A|-------------5-5-----------------','E|-5-5-------------------------------'],
   plan:['Minute 1 to 2: 5th fret across the strings, down and up.','Minute 3 to 4: move to the 7th fret, then the 3rd.','Minute 5: back at the 5th fret, a little quicker if it is clean.']},
  {id:'b-stretch',anim:'D5 D6 D8 D6 D5 | G5 G6 G8 G6 G5 | A5 A6 A8 A6 A5',name:'Small stretch 1-2-4',bpm:50,
-  text:'Index on fret 5, middle on 6, little finger on 8, so there is a gap between the middle and little finger. Play them in order on each string. This opens the hand gently. Never force the stretch. If it hurts, move to a lower fret where the frets are wider apart.',
+  text:'Index on fret 5, middle on 6, little finger on 8, so there is a gap between the middle and little finger. Play them in order on each string. This opens the hand gently. Never force the stretch. If it hurts, move up the neck, where the frets are closer together.',
   tab:['D|-5-6-8-6-5-'],
   plan:['Minute 1 to 2: D string, slowly.','Minute 3 to 4: add the G and the A string.','Minute 5: move the pattern one fret up and try again.']},
  {id:'b-press',anim:'B3 B3 B3 | B1 B2 B3 B4',cue:"Pick the note, ease the pressure until it goes dull, then press until it rings again. The same fret repeats on purpose.",name:'Light touch',bpm:0,

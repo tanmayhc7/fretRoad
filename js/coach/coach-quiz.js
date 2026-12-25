@@ -67,14 +67,14 @@ function cqParse(t){
 function cqMiss(){ var M=coachMem(); return Array.isArray(M.quizMiss)?M.quizMiss.filter(function(x){ return typeof x==='string'; }):[]; }
 /* ask the coach for a quiz; btn (optional) shows that it is working */
 function cqMake(btn){
-  if(CQ.busy) return; if(cxNeedAI()) return; CQ.busy=true; var ref=save,here=location.hash,old=btn&&btn.textContent;
+  if(CQ.busy) return; if(cxNeedAI()) return; CQ.busy=true; var ref=save,here=location.hash,q0=Q.queue,old=btn&&btn.textContent;
   if(btn){ btn.disabled=true; btn.textContent='Your coach is writing your quiz...'; }
   var miss=cqMiss().slice(-12),best=save.best||{},tried=Object.keys(best).filter(function(k){ return typeof PRACTICE!=='undefined'&&PRACTICE.some(function(m){ return m.id===k; }); }).map(function(k){ var m=PRACTICE.filter(function(x){ return x.id===k; })[0]; return m.name+' '+best[k]+' of '+m.rounds; });
   var u='Make me a quiz.'+(miss.length?'\nQuestions I missed lately: '+miss.join(' | '):'')+(tried.length?'\nMy best scores on fretRoad\'s drills: '+tried.slice(0,12).join('; ')+'.':'');
   cxAsk('quiz',u,CX_QUIZ).then(function(t){
     if(ref!==save) return; var z=cqParse(t); if(!z) throw new Error('The quiz came back in a shape fretRoad could not read. Try again.');
     z.intro=cxClean(String(t).replace(/```quiz[\s\S]*?(?:```|$)/gi,'')).replace(/\s+/g,' ').slice(0,240); coachMem().quiz=z; persist();
-    if(location.hash!==here){ toast('Your coach\'s quiz is ready. Open it from the This week card on the coach screen.'); return; }   /* do not pull the player out of what they went on to do */
+    if(location.hash!==here||(Q.active&&Q.queue!==q0&&!$('#v-quiz').hidden)){ toast('Your coach\'s quiz is ready. Open it from the This week card on the coach screen.'); return; }   /* do not pull the player out of what they went on to do */
     if(here==='#coachquiz') cqShow(); else location.hash='coachquiz';
   }).catch(function(e){ toast((e&&e.message&&/shape/.test(e.message))?e.message:'Your model did not answer: '+((e&&e.message)||'error')+'.'); })
   .then(function(){ CQ.busy=false; if(btn&&btn.isConnected){ btn.disabled=false; btn.textContent=old; } if(CO.built&&!$('#v-coach').hidden) cqDraw(); });

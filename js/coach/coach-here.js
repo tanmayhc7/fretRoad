@@ -97,7 +97,7 @@ function chPanel(view,panel){
 }
 function chAsk(view,panel,q){
   var out=panel.querySelector('.ch-ans'); if(!out||cxNeedAI()) return; var ctx=CH_VIEWS[view](),tok=CH.tok[view]=(CH.tok[view]||0)+1,ref=save;
-  var live=function(){ return CH.tok[view]===tok&&panel.isConnected&&!panel.hidden&&ref===save; };
+  var live=function(){ return CH.tok[view]===tok&&panel.isConnected&&ref===save; };
   var user='On screen ('+ctx.where+'): '+ctx.text+'\n\nMy question: '+q,btns=panel.querySelectorAll('.ch-sugg .btn, .ch-in .btn');
   function busy(on){ [].forEach.call(btns,function(b){ b.disabled=on; }); }
   busy(true); out.hidden=false; out.innerHTML=''; var l=document.createElement('span'); l.className='lab'; l.textContent='Your coach'; out.appendChild(l);
@@ -112,7 +112,7 @@ function chAsk(view,panel,q){
 /* carry a question and its answer into the coach chat, as if asked there, without asking the model again */
 function chCarry(q,a){
   CH.carry={q:q,a:a,ref:save}; location.hash='coach';
-  var n=0; (function wait(){ var v=$('#v-coach'); if(CO.built&&v&&!v.hidden&&CO.loaded&&!CO.busy){ chCarryIn(); return; } if(++n<600) setTimeout(wait,50); })();
+  var n=0; (function wait(){ var v=$('#v-coach'); if(CO.built&&v&&!v.hidden&&CO.loaded&&!CO.busy){ chCarryIn(); return; } if(CO.busy||++n<600) setTimeout(wait,50); })();
 }
 function chCarryIn(){
   var c=CH.carry; CH.carry=null; if(!c||c.ref!==save||CO.busy) return;

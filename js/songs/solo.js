@@ -2,7 +2,7 @@
    moment: a chord tone, a scale note or an outside note, and whether the first note after a change lands on the new chord.
    Everything is counted at sounding pitch, so capo and key change are included. Notes come from note-in.js.
    save.solo = the last ten solos: [{d, s: song, n: notes, c: chord tones, o: outside, l: landings, ln: changes met}] */
-var SO={on:false,wait:0,ch:[],n:0,c:0,o:0,l:0,ln:0,third:0,lit:'',scale:null,tok:0,id:'',early:null},boardSo=null;
+var SO={on:false,wait:0,ch:[],n:0,c:0,o:0,l:0,ln:0,third:0,thirds:0,lit:'',scale:null,tok:0,id:'',early:null},boardSo=null;
 var SO_SCALE={blues:'blues',pop:'major',folk:'major',minor:'natural minor',andalus:'natural minor','ii-v-i':'major',dorian:'dorian',mixo:'mixolydian',lydian:'lydian',phrygian:'phrygian'};
 var SO_INT=['root','flat 2nd','2nd','minor 3rd','major 3rd','4th','flat 5th','5th','sharp 5th','6th','flat 7th','major 7th'];
 /* the scale to solo with, at sounding pitch: from the jam track, or from the song's key */
@@ -10,21 +10,24 @@ function soScale(){
   var m=/^#jam-j:([a-z0-9-]+):(\d+)$/.exec(location.hash),r,k; if(m&&SO_SCALE[m[1]]){ r=+m[2]; k=SO_SCALE[m[1]]; }
   else { var c=parseChord(J.keyName||''); if(!c) return null; r=c.root; k=/^m(?!aj)/.test(c.q)?'natural minor':'major'; }
   r=(r+J.tr+J.capo)%12; var pcs=scpcs(r,k),ok=pcs.slice(); if(k==='blues') scpcs(r,'mixolydian').forEach(function(p){ if(ok.indexOf(p)<0) ok.push(p); });   /* over a blues the sweet notes belong too */
-  return {r:r,k:k,name:sname(r,k),pcs:pcs,ok:ok};
+  return {r:r,k:k,name:soName(r,k)+' '+k,pcs:pcs,ok:ok};
 }
+/* names at sounding pitch, spelled like the chart; with a capo the sounding key decides */
+function soFlats(r,k){ return J.capo?(/minor|dorian|phrygian/.test(k||'')?[0,2,3,5,7,10]:[1,3,5,8,10]).indexOf(r)>-1:!!J.useFlats; }
+function soName(pc,k){ var s=SO.scale; return (k?soFlats(pc,k):(s?soFlats(s.r,s.k):!!J.useFlats))?FLAT_NAMES[pc].replace('b','♭'):NAMES[pc]; }
 function soBuild(){
   if($('#jSolo')) return; var b=document.createElement('button'); b.className='btn'; b.id='jSolo'; b.textContent='Solo coach'; $('#jMic').parentNode.insertBefore(b,$('#jMic').nextSibling); b.addEventListener('click',function(){ SO.on||SO.wait?soOff():soOn(); });
   var d=document.createElement('div'); d.className='gcard solo'; d.id='jSoloCard'; d.hidden=true;
   d.innerHTML='<span class="lab">Solo coach</span><p class="so-now" id="soNow"></p><p class="jsub" id="soLine"></p><div class="so-bars" id="soBars" hidden></div><div class="so-sum" id="soSum" role="status"></div><div id="boardSo" class="board-wrap"></div><p class="jsub" id="soKey"></p>';
   var st=document.querySelector('#jamRoot .jctl'); st.parentNode.insertBefore(d,st.nextSibling);
 }
-function soReset(){ SO.ch=[]; SO.n=SO.c=SO.o=SO.l=SO.ln=SO.third=0; SO.early=null; }
+function soReset(){ SO.ch=[]; SO.n=SO.c=SO.o=SO.l=SO.ln=SO.third=SO.thirds=0; SO.early=null; }
 function soOn(){
   if(J.listening||J.micWait) jamListen(false); if(J.drill) jamEndDrill();
   var tok=++SO.tok; SO.wait=1; SO.id=location.hash.replace(/^#jam-/,'').replace(/^(j:[a-z0-9-]+):\d+$/,'$1'); $('#jSolo').textContent='Starting...';
   micStart(function(ok,msg){
     if(tok!==SO.tok) return; SO.wait=0;   /* switched off, or left the song, while the mic was starting */
-    if(!ok){ $('#jSolo').textContent='Solo coach'; $('#jSoloCard').hidden=false; soSay((msg||'Could not start the mic.').replace(/(, or|\. You can still) tap "I played it".*$/,'')+(/ tap "I/.test(msg||'')?'.':'')); return; }
+    if(!ok){ $('#jSolo').textContent='Solo coach'; $('#jSoloCard').hidden=false; soSay(msg||'Could not start the mic.'); return; }
     SO.on=true; soReset(); $('#jSolo').textContent='Stop solo coach'; $('#jSoloCard').hidden=false; $('#soSum').textContent=''; $('#soBars').hidden=true; niStart(soHeard,{hold:70});
     soSay(J.running?'Listening. Play single notes.':'Press Start and play single notes over the band.'); soBoard();
   });
@@ -50,15 +53,17 @@ function soAt(t){
 }
 /* the band's own bass can reach the mic from the speakers: those notes are not the player's */
 function soBand(m){ var p=SO.ch[SO.ch.length-1]; if(!J.running||J.style!=='band'||!p) return false; var r=bkRootMidi(p.sym); return m===r||m===r+bkFifth(p.sym); }
+/* the listener needs a moment to be sure of a pitch, so a note began a little before the time it reports */
+var SO_LAG=85;
 function soHeard(n){
-  if(!SO.on) return; var h=soAt(n.t); if(!h||!(J.running||recPlaying())){ soSay('That is '+n.name+'. '+(J.running?'Wait for the count.':(recPlaying()?(REC.marks.length?'Wait for the first chord.':'Mark the chord changes first, so I know which chord is playing.'):'Press Start and play over the band.'))); return; }
+  if(!SO.on) return; var t0=n.t-SO_LAG,nm=soName(n.pc),h=soAt(t0); if(!h||!(J.running||recPlaying())){ soSay('That is '+nm+'. '+(J.running?'Wait for the count.':(recPlaying()?(REC.marks.length?'Wait for the first chord.':'Mark the chord changes first, so I know which chord is playing.'):'Press Start and play over the band.'))); return; }
   if(soBand(n.midi)) return;
-  var iv=(n.pc-h.c.root+12)%12,tone=h.c.tones.indexOf(n.pc)>-1||h.c.bass===n.pc,sc=SO.scale,out=!tone&&!!sc&&sc.ok.indexOf(n.pc)<0,name=chordSym(h.c,J.useFlats)+(J.capo&&h.shown?' (your '+h.shown+' shape)':'');
-  SO.n++; if(tone) SO.c++; if(out) SO.o++; if(h.early){ SO.early={t:n.t,tone:tone,iv:iv}; } else soLand(h,n.t,tone,iv);
-  soSay(n.name+(tone?': the '+SO_INT[iv]+' of '+name+'.':(out?': outside the scale. Slide on to a lit note.':(sc?': in the scale, passing over '+name+'.':': not in '+name+', a passing note.'))),tone?'good':(out?'bad':'')); soBars();
+  var iv=(n.pc-h.c.root+12)%12,tone=h.c.tones.indexOf(n.pc)>-1||h.c.bass===n.pc,sc=SO.scale,out=!tone&&!!sc&&sc.ok.indexOf(n.pc)<0,name=chordSym(h.c,sc?soFlats(sc.r,sc.k):J.useFlats)+(J.capo&&h.shown?' (your '+h.shown+' shape)':'');
+  SO.n++; if(tone) SO.c++; if(out) SO.o++; if(h.early){ SO.early={t:t0,tone:tone,iv:iv}; } else soLand(h,t0,tone,iv);
+  soSay(nm+(tone?': the '+SO_INT[iv]+' of '+name+'.':(out?': outside the scale. Slide on to a lit note.':(sc?': in the scale, passing over '+name+'.':': not in '+name+', a passing note.'))),tone?'good':(out?'bad':'')); soBars();
 }
 /* the first note near a chord change: did it land on the new chord? */
-function soLand(h,t,tone,iv){ if(!h.change||h.met) return; h.met=true; if(t-h.at>Math.min(1200,60000/J.bpm*1.5)) return; SO.ln++; if(tone){ SO.l++; if(iv===3||iv===4) SO.third++; } }
+function soLand(h,t,tone,iv){ if(!h.change||h.met) return; h.met=true; if(t-h.at>Math.min(1200,60000/J.bpm*1.5)) return; SO.ln++; if(h.c.tones.some(function(p){ var d=(p-h.c.root+12)%12; return d===3||d===4; })) SO.thirds++; if(tone){ SO.l++; if(iv===3||iv===4) SO.third++; } }
 function soPct(a,b){ return b?Math.round(a/b*100):0; }
 function soBars(){
   var b=$('#soBars'); b.hidden=false; b.innerHTML=''; [['Notes',String(SO.n)],['On the chord',soPct(SO.c,SO.n)+'%'],['Changes landed',SO.ln?SO.l+' of '+SO.ln:'none yet'],['Outside',SO.scale?soPct(SO.o,SO.n)+'%':'no key known']].forEach(function(x){ var d=document.createElement('div'),s=document.createElement('strong'),i=document.createElement('span'); s.textContent=x[1]; i.textContent=x[0]; d.appendChild(s); d.appendChild(i); b.appendChild(d); });
@@ -78,7 +83,7 @@ function soTip(c,land,o){
   if(o>25) return 'Next time, stay on the lit notes for one full round before you add anything else.';
   if(SO.ln>=4&&land<50) return 'Next time, pick one thing: when the chord changes, make your first note one from the new chord. On the neck those are gold.';
   if(c<35) return 'Next time, end each phrase on a gold note and let it ring.';
-  if(SO.ln>=4&&SO.third/SO.ln<.25) return 'Good control of the chords. Next, try landing on the third of each new chord: it says the most about it.';
+  if(SO.thirds>=4&&SO.third/SO.thirds<.25) return 'Good control of the chords. Next, try landing on the third of each new chord: it says the most about it.';
   return 'That follows the chords well. Next, leave a bar empty now and then, and answer yourself.';
 }
 /* the neck: scale notes, with the notes of the chord of this moment lit */

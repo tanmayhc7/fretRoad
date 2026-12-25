@@ -20,6 +20,8 @@ final class WebViewController: UIViewController {
         configuration.userContentController.addUserScript(
             WKUserScript(source: PageScript.source, injectionTime: .atDocumentStart, forMainFrameOnly: true))
 
+        configuration.userContentController.add(self, name: "awake")
+
         webView = WKWebView(frame: view.bounds, configuration: configuration)
         webView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         webView.navigationDelegate = self
@@ -35,6 +37,18 @@ final class WebViewController: UIViewController {
         #endif
         view.addSubview(webView)
         webView.load(URLRequest(url: BundleSchemeHandler.startURL))
+        keepAwake()
+    }
+
+    /// Both hands are on the guitar, so the screen stays on for ten minutes after the last touch.
+    private func keepAwake() {
+        UIApplication.shared.isIdleTimerDisabled = true
+        NSObject.cancelPreviousPerformRequests(withTarget: self, selector: #selector(letSleep), object: nil)
+        perform(#selector(letSleep), with: nil, afterDelay: 600)
+    }
+
+    @objc private func letSleep() {
+        UIApplication.shared.isIdleTimerDisabled = false
     }
 
     private func openOutside(_ url: URL) {
@@ -95,6 +109,14 @@ extension WebViewController: WKNavigationDelegate {
         } else {
             webView.load(URLRequest(url: BundleSchemeHandler.startURL))
         }
+    }
+}
+
+// MARK: - Messages from the page
+
+extension WebViewController: WKScriptMessageHandler {
+    func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+        if message.name == "awake" { keepAwake() }
     }
 }
 

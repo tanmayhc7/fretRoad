@@ -16,7 +16,7 @@ def page(b,w=1280,h=1000,save=SAVE):
     ctx.add_init_script("window.__FRETROAD_TEST={};try{ if(!localStorage.getItem('fretroad-v1')) localStorage.setItem('fretroad-v1',%s)}catch(e){}"%json.dumps(json.dumps(save)))
     pg=ctx.new_page(); pg.on('pageerror',lambda e:errs.append(str(e))); pg.goto(URL); pg.wait_for_selector('#v-map:not([hidden])')
     pg.evaluate("""()=>{ window.micStart=function(cb){ Mic.on=true; Mic.an=null; Mic.gate=.01; cb(true); }; window.micStop=function(){ Mic.on=false; Mic.an=null; };
-      window.hear=function(pc,ago,m){ m=m||(60+(pc%12)); soHeard({midi:m,pc:m%12,name:NAMES[m%12],t:performance.now()-(ago||0)}); };
+      window.hear=function(pc,ago,m){ m=m||(60+(pc%12)); soHeard({midi:m,pc:m%12,name:NAMES[m%12],t:performance.now()-(ago||0)+SO_LAG}); };
       window.idxs=[]; var js=jamShow; jamShow=function(i,b){ if(b===0) idxs.push(i); return js.apply(this,arguments); }; }""")
     return pg
 def song(pg,h):

@@ -30,9 +30,11 @@ var DSP=(function(){
 
 var Mic={on:false,stream:null,an:null,buf:null,gate:.012,src:null,gen:0,pending:false,waiters:[],cal:null};
 if(window.__FRETROAD_TEST) window.__FRETROAD_TEST.Mic=Mic;
+/* refused: where to allow it. The iPhone and Android apps have no browser settings, and do not ask twice */
+function micBlocked(){ return IN_APP==='ios'?'The microphone is off for fretRoad. Open the Settings app, find fretRoad and turn on Microphone.':(IN_APP?'The microphone is off for fretRoad. Allow it in your phone\'s settings, under Apps.':'The microphone is blocked for this page. Allow it in your browser.'); }
 function micStart(cb){
   if(Mic.on) return cb(true);
-  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia) return cb(false,'This page cannot reach a microphone here. Open the standalone version, or tap "I played it" to check yourself.');
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia) return cb(false,'This page cannot reach a microphone here. Open the standalone version.');
   initAudio(); if(!ac) return cb(false,'Audio is not available in this browser.');
   audioWake();
   if(Mic.pending){ Mic.waiters.push(cb); return; }  /* a second tap while the first request is open */
@@ -50,7 +52,7 @@ function micStart(cb){
     },60);
   }).catch(function(e){
     if(gen!==Mic.gen) return;
-    done(false,(e&&e.name==='NotAllowedError')?'The microphone is blocked for this page. Allow it in your browser, or tap "I played it" to check yourself.':'No microphone was found. You can still tap "I played it".');
+    done(false,(e&&e.name==='NotAllowedError')?micBlocked():'No microphone was found.');
   });
 }
 function micStop(){

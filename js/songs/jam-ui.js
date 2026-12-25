@@ -41,7 +41,7 @@ function jamBuild(){
 }
 function jamSetSong(title,seqArr,chart,opts){
   if(J.running) jamStop(); soLeave(); J.loop=null; opts=opts||{}; J.title=title; J.chart=chart; J.orig=seqArr.slice(); J.tr=0; J.capo=opts.capo||0; J.bpm=opts.bpm||80; J.bpc=opts.bpc||4; J.bpb=opts.bpb||4; J.solo=opts.solo||''; J.drill=null; J.back=null; J.idx=0; J.log=[]; J.head=opts.head||null; J.sub=opts.sub||''; J.keyName=opts.keyName||'';
-  clearTimeout(J.drillT); var db=$('#jDrillBar'); if(db) db.remove();
+  J.useFlats=jamFlats(); clearTimeout(J.drillT); var db=$('#jDrillBar'); if(db) db.remove();
   $('#jTitle').textContent=title; $('#jBpm').value=J.bpm; $('#jBpmV').textContent=J.bpm; $('#jBpc').value=String(J.bpc); $('#jBpb').value=String(J.bpb); $('#jCapo').value=String(J.capo); $('#jTrV').textContent='0';
   jamRebuildSeq(); renderChartDom(); lpBuild(); jamShow(0); jamStats();
   jamSub();
@@ -104,7 +104,9 @@ function jamStart(){
   if(!ok){toast('Audio is not available in this browser.'); return;}
   J.running=true; $('#jGo').textContent='Stop'; $('#jGo').classList.remove('primary'); cancelAnimationFrame(J.raf); J.raf=requestAnimationFrame(jamTick);
 }
-function jamStop(){ bkStop(); J.running=false; $('#jGo').textContent='Start'; $('#jGo').classList.add('primary'); $('#jBeats').querySelectorAll('i').forEach(function(i){i.className=''}); $('#jIn').textContent=''; J.cur=null; if(!J.re) soEnd(); }
+/* the count is over, or was cut short: the card says again whether it is listening */
+function jamHeardIdle(){ var h=$('#jHeard'); if(/^Count in/.test(h.textContent)) h.textContent=J.listening?'Listening. Strum when you are ready.':'Mic is off. Tap "Listen to me" and strum along.'; }
+function jamStop(){ bkStop(); jamHeardIdle(); J.running=false; $('#jGo').textContent='Start'; $('#jGo').classList.add('primary'); $('#jBeats').querySelectorAll('i').forEach(function(i){i.className=''}); $('#jIn').textContent=''; J.cur=null; if(!J.re) soEnd(); }
 function jamRestartIfRunning(){ if(J.running){J.re=true; jamStop(); J.re=false; jamStart();} else jamShow(J.idx); }
 function jamListen(on){
   var btn=$('#jMic'); if(on) soOff();
@@ -124,10 +126,10 @@ function jamTick(){
   if(J.listening&&J.cur&&!J.cur.count&&ac.currentTime-J.lastSample>.05){ J.lastSample=ac.currentTime; jamHear(); }
 }
 function jamEvent(e){
-  if(e.count){ $('#jIn').textContent=''; $('#jHeard').textContent=J.listening?('Count in... '+e.left):('Count in... '+e.left); var bd=$('#jBeats'); jamShow(lpOn()?J.loop.a:0,undefined); return; }
+  if(e.count){ $('#jIn').textContent=''; $('#jHeard').textContent='Count in... '+e.left; jamShow(lpOn()?J.loop.a:0,undefined); return; }
   if(e.end){jamStop(); return;}
   var lp=lpOn(),i=e.idx+(lp?lp.a:0),n=J.seq.length;
-  if(e.beat===0) soChord(i,performance.now()-(ac.currentTime-e.t)*1000);
+  jamHeardIdle(); if(e.beat===0) soChord(i,performance.now()-(ac.currentTime-e.t)*1000);
   if(e.beat===0){ jamFinishSlot(); J.cur={slot:e.slot,idx:i,sym:e.sym,start:e.t,run:0,runStart:null,done:false,prev:J.seq[lp&&i===lp.a?lp.b:(i+n-1)%n],shown:J.seq[i]}; }
   jamShow(i,e.beat,e.bpc);
 }

@@ -12,7 +12,7 @@ function castDeviceId(){ try{ var d=localStorage.getItem('fretroad-device'); if(
 function castJam(){
   if(!castConnected()||typeof BK==='undefined'||!BK.on||typeof J==='undefined') return;
   var startAt=Date.now()+(BK.next-ac.currentTime)*1000-BK.n*60000/BK.bpm;   /* counted back from the next beat, so it still fits after the tempo changes */
-  castSend({t:'jam',title:J.title,seq:lpCut(J.snd).slice(),shown:lpCut(J.seq).slice(),bpm:J.bpm,bpb:J.bpb,bpc:J.bpc,countIn:J.count?1:0,startAt:startAt,lefty:!!save.lefty,tuning:(typeof tuningId==='function'?tuningId():'std'),who:profileActive().name});
+  castSend({t:'jam',title:J.title,seq:lpCut(J.snd).slice(),shown:lpCut(J.seq).slice(),bpm:J.bpm,bpb:J.bpb,bpc:J.bpc,countIn:BK.countIn||0,startAt:startAt,lefty:!!save.lefty,tuning:(typeof tuningId==='function'?tuningId():'std'),who:profileActive().name});
 }
 function castTempo(){ if(!castConnected()) return; clearTimeout(CAST.tempoT); CAST.tempoT=setTimeout(castJam,200); }   /* the TV follows a tempo change */
 function castDaily(){

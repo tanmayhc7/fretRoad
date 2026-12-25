@@ -15,9 +15,9 @@ function bnStart(M0){ bnStop();
 function bnStop(){ clearInterval(BN.timer); BN.timer=0; clearTimeout(BN.t); BN.busy=true; if(typeof sdStop==='function'&&BN.it) sdStop(); BN.it=null; }
 function bnMidi(){ return OPEN[BN.it.s]+BN.it.f; }
 function bnRound(){
-  var it=BN.it=PL.items[PL.i],d='',m=bnMidi(),to=it.b===.5?'':', up to '+NAMES[(m+it.b)%12]; BN.busy=false; bnReset(); if(PL.i) bnRest();
+  var it=BN.it=PL.items[PL.i],d='',m=bnMidi(),to=it.b===.5?'':', up to '+NAMES[(m+it.b)%12]; BN.busy=false; bnReset(); if(PL.i) bnRest(); if(typeof sdStop==='function') sdStop(); BN.muteUntil=Math.min(BN.muteUntil,performance.now()+300);   /* the target of the bend before */
   $('#pStep').textContent='Bend '+(PL.i+1)+' of '+PL.items.length; PL.items.forEach(function(_,i){ d+='<i class="'+(i<PL.i?'ok':(i===PL.i?'on':''))+'"></i>'; }); $('#pDots').innerHTML=d;
-  $('#pPrompt').textContent='Bend '+NAMES[m%12]+' '+BN_NAME[it.b]+to; boardP.clearOrbs(); boardP.clearLinks(); boardP.orb('b',{s:it.s,f:it.f,kind:'root',label:NAMES[m%12]}); if(it.b>=1) boardP.orb('t',{s:it.s,f:it.f+it.b,kind:'ghost',label:NAMES[(m+it.b)%12]});
+  $('#pPrompt').textContent='Bend '+NAMES[m%12]+' '+BN_NAME[it.b]+to; boardP.clearOrbs(); boardP.clearLinks(); boardP.orb('b',{s:it.s,f:it.f,kind:'root',label:NAMES[m%12]}); if(it.b>=1) boardP.orb('t',{s:it.s,f:it.f+it.b,kind:'ghost',label:NAMES[(m+it.b)%12]}); boardP.see();
   $('#pSeq').innerHTML='<div class="bn" aria-hidden="true"><i class="bn-zone"></i><i class="bn-dot"></i><span class="bn-a">'+NAMES[m%12]+'</span><span class="bn-b">target</span></div>'; bnDot(0);
   var a=$('#pActs'); a.innerHTML=''; mkBtn(a,'Hear the target','',bnPlay); mkBtn(a,'I bent it in tune','',function(){ if(!BN.busy) bnNext(); }); mkBtn(a,'Skip','quiet',function(){ if(!BN.busy){ it.bad=true; bnNext(); } });
   playSetFb(Mic.on?'Pick the note, bend, and hold it at the top.':'Turn on the mic to have your bend measured, or compare it with the target by ear.');
@@ -46,7 +46,7 @@ function bnFeed(r,now){
   var rel=x-BN.b0; if(rel<-1.5||rel>it.b+3) return;   /* another string, or a stray octave */
   BN.rel.push(rel); bnDot(rel);
   var top=Math.max.apply(null,BN.rel),n=BN.rel.length,last=BN.rel.slice(-10);
-  if(n>=10&&last.every(function(v){ return Math.abs(v-it.b)*100<=BN_OK; })) return bnJudge();   /* held in tune: no need to wait for it to fade */
+  if(n>=10&&last.every(function(v){ return Math.abs(v-it.b)*100<=BN_OK; })) return bnJudge(last);   /* held in tune: no need to wait for it to fade */
   if(top>it.b*.4&&rel<it.b*.2){ if(++BN.back>=3) return bnJudge(); } else BN.back=0;             /* let go */
   if(n>=125) bnJudge();                                                                         /* five seconds is plenty */
 }
@@ -55,8 +55,9 @@ function bnHold(rel,b){
   var best=null; for(var i=0;i+6<=rel.length;i++){ var w=rel.slice(i,i+6),hi=Math.max.apply(null,w),lo=Math.min.apply(null,w),mid=w.slice().sort(function(p,q){ return p-q; })[3]; if(mid<b*.4||hi-lo>.35) continue; if(!best||hi-lo<best.w) best={w:hi-lo,at:mid}; }
   return best?best.at:null;
 }
-function bnJudge(){
-  var it=BN.it,rel=BN.rel,top=rel.length?Math.max.apply(null,rel):0,h=bnHold(rel,it.b); bnReset(); bnRest();
+/* held = the readings of a bend that already sat in tune long enough: those count, not a stop on the way up */
+function bnJudge(held){
+  var it=BN.it,rel=BN.rel,top=rel.length?Math.max.apply(null,rel):0,h=held?held.slice().sort(function(a,b){ return a-b; })[held.length>>1]:bnHold(rel,it.b); bnReset(); bnRest();
   if(top<it.b*.4){ bnDot(0); playSetFb('I heard the note, but no bend yet. Pick it again and push the string.'); return; }
   if(h===null){ playSetFb('That bend did not stay in one place long enough to measure. Hold it at the top.'); return; }
   var off=Math.round((h-it.b)*100),S=save.bend&&Array.isArray(save.bend.off)?save.bend:(save.bend={off:[]}); S.off=S.off.concat([off]).slice(-12); persist(); bnDot(h); it.tries++;

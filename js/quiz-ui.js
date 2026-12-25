@@ -31,7 +31,7 @@ function beginPractice(M){
   Q.mode='practice'; Q.mod=M; Q.level=null; Q.lv=M.lv; Q.resume=false; Q.active=true; Q.streak=0;
   var list=[]; for(var i=0;i<M.rounds;i++) list.push(pick(M.pool));
   Q.queue=buildAll(list); Q.i=0; Q.first=0; Q.total=Q.queue.length; Q.marks=[]; Q.t0=Date.now();
-  typeInto($('#qBubble'),"Ten questions, no pressure. Your best score is saved on this device.");
+  typeInto($('#qBubble'),(M.timed?M.rounds+' questions against the clock.':(M.rounds===10?'Ten':M.rounds)+' questions, no pressure.')+' Your best score is saved on this device.');
   renderQ();
 }
 function showPractice(id){
@@ -66,12 +66,12 @@ function renderQ(){
   });
   boardQ.clearOrbs(); boardQ.clearLinks();
   (q.board||[]).forEach(function(o,i){boardQ.orb('q'+i,{s:o.s,f:o.f,kind:o.kind,label:o.label})});
-  $('#boardQ').hidden=!((q.board&&q.board.length)||q.kind==='click'||q.kind==='clicks'); if(q.kind==='clicks'){q.k=0;q.bad=false;}
+  $('#boardQ').hidden=!((q.board&&q.board.length)||q.kind==='click'||q.kind==='clicks'); if(q.board&&q.board.length) boardQ.see(q.board.filter(function(o){ return o.label!=='×'; })); if(q.kind==='clicks'){q.k=0;q.bad=false;}
   var fb=$('#qFb'); fb.className='fb'; fb.textContent=q.kind==='click'?'Click the fretboard to answer.':(q.kind==='clicks'?'Click the notes on the fretboard, in order. Clicking plays the note, so you can search by ear.':'');
   $('#qActs').innerHTML=''; if(typeof cxQuizReset==='function') cxQuizReset(); if(typeof qmNext==='function') qmNext();
 }
 function playAudio(a){
-  if(typeof qmMute==='function') qmMute(a.mode==='bar'?6000:1800+(a.notes||[]).length*(a.mode==='run'?380:(a.mode==='tog'||a.mode==='chord'?70:800)));   /* the mic must not take the app's own notes for an answer */
+  if(typeof qmMute==='function') qmMute(a.mode==='bar'?6000:1800+(a.notes||[]).length*(a.mode==='run'?380:(a.mode==='tog'||a.mode==='chord'?70:800)),a.notes);   /* the mic must not take the app's own notes for an answer */
   if(a.mode==='bar') return metroBar(a.sig,a.bpm||88,2);
   if(a.mode==='tog') strum(a.notes,.02);
   else if(a.mode==='chord') strum(a.notes,.07);
@@ -89,7 +89,7 @@ function pickChoice(i){
 }
 /* heard = played on a real guitar (quiz-mic.js), so the app stays quiet */
 function onCellQ(s,f,heard){
-  if(!heard){ pluck(OPEN[s]+f); if(typeof qmMute==='function') qmMute(1500); } boardQ.vib(s);
+  if(!heard){ pluck(OPEN[s]+f); if(typeof qmMute==='function') qmMute(1500,[OPEN[s]+f]); } boardQ.vib(s);
   var q=Q.queue[Q.i]; if(q&&q.kind==='clicks'&&!Q.answered){
     var want=q.seq[q.k],okc=pcOf(s,f)===want, fbq=$('#qFb');
     if(okc){ boardQ.orb('c'+q.k,{s:s,f:f,kind:'found',label:NAMES[want]}); boardQ.burst(s,f,'#63d8c3'); q.k++; fbq.className='fb good'; fbq.textContent='Note '+q.k+' of '+q.seq.length+' found.'; if(q.k>=q.seq.length) settle(!q.bad); }
@@ -114,8 +114,8 @@ function settle(ok){
   }
   (q.board||[]).forEach(function(o,i){if(o.reveal) boardQ.orb('q'+i,{s:o.s,f:o.f,kind:o.reveal.kind,label:o.reveal.label})});
   if((q.after||[]).length) $('#boardQ').hidden=false;
-  if(!(ok&&q.kind==='click')) (q.after||[]).forEach(function(o,i){boardQ.orb('a'+i,{s:o.s,f:o.f,kind:o.kind,label:o.label})});
-  if(ok){ strum([69,76],.07); if(typeof qmMute==='function') qmMute(1800); }
+  if(!(ok&&q.kind==='click')&&(q.after||[]).length){ q.after.forEach(function(o,i){boardQ.orb('a'+i,{s:o.s,f:o.f,kind:o.kind,label:o.label})}); boardQ.see(q.after.filter(function(o){ return o.label!=='×'; })); }
+  if(ok){ strum([69,76],.07); if(typeof qmMute==='function') qmMute(1800,[69,76]); }
   if(typeof qmRender==='function') qmRender();
   drawDots();
   var fb=$('#qFb'); fb.className='fb '+(ok?'good':'bad'); fb.textContent=(ok?'Correct. ':'Not quite. ')+q.explain;

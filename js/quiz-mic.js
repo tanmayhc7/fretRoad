@@ -34,7 +34,7 @@ function qmOff(){ QM.want=false; QM.err=''; qmPause(); qmRender(); }
 /* leaving the quiz closes the mic; the next quiz opens it again if it was on */
 function qmPause(){ QM.gen++; QM.busy=false; niStop(); if(Mic.on||Mic.pending) micStop(); }
 function qmEnter(){ if(QM.want&&!QM.busy) qmOpen(); }
-function qmMute(ms){ if(QM.want) niMute(ms); }
+function qmMute(ms,notes){ if(QM.want) niMute(ms,notes); }
 function qmHeard(n){
   var q=Q.queue[Q.i],k=qmKind(q); if(!k||!Q.active||Q.answered||$('#qMain').hidden) return;
   if(k==='say'){

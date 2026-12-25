@@ -606,3 +606,5 @@ html.light .jloop select{background:rgba(255,255,255,.8)}
 .solo{margin:0 0 14px}.so-now{font-size:1.2rem;font-weight:700;min-height:1.5em;margin:4px 0}.so-now.good{color:var(--glass)}.so-now.bad{color:var(--rose)}
 .so-bars{display:flex;flex-wrap:wrap;gap:8px 28px;margin:8px 0}.so-bars[hidden]{display:none}.so-bars div{display:flex;flex-direction:column}.so-bars strong{font-size:1.15rem}.so-bars span{font-size:.85rem;color:var(--haze)}.so-sum{margin:6px 0}
 #boardSo[hidden]{display:none}#boardSo .orb .pop{animation:none}
+/* an iPhone zooms in on any field with text under 16px, and stays zoomed */
+@supports (-webkit-touch-callout:none){@media (max-width:1024px){input:not([type=range]):not([type=checkbox]):not([type=radio]),select,textarea{font-size:16px!important}}}

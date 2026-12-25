@@ -10,7 +10,7 @@ function nkData(){
 }
 function nkGet(s,f){ var C=nkData(),k=s+','+f,e=Object.prototype.hasOwnProperty.call(C,k)?C[k]:null; if(!e) return null;
   if(typeof e!=='object'||!isFinite(e.b)||!isFinite(e.d)||e.b===null||e.d===null){ delete C[k]; return null; }   /* an imported file can hold anything */
-  e.b=Math.max(0,Math.min(NK_DAYS.length-1,Math.round(+e.b))); e.d=+e.d; if(e.d>nkDueAt(61)) e.d=nkDueAt(NK_DAYS[e.b]);   /* the device's clock was wrong once: do not lose the note for years */ return e; }
+  e.b=Math.max(0,Math.min(NK_DAYS.length-1,Math.round(+e.b))); e.d=+e.d; if(e.d>nkDueAt(61)) e.d=nkDueAt(NK_DAYS[e.b]); ['a','m'].forEach(function(k){ if(typeof e[k]!=='number'||!isFinite(e[k])) e[k]=0; });   /* the device's clock was wrong once: do not lose the note for years */ return e; }
 /* due at the start of the day n days from now, so "tomorrow" means tomorrow morning */
 function nkDueAt(n){ var d=new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate()+n); return d.getTime(); }
 /* slow = right, but it had to be worked out: it stays in its box */

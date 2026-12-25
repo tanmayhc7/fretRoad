@@ -6,7 +6,7 @@ var SECTION_RE=new RegExp('^\\s*(?:[\\[(]\\s*'+SECTION_BR+'\\b[^\\]):]*[\\])]\\s
 /* "Intro: G D" or "[Intro] G D": the heading and its chords on one line */
 var SECTION_LEAD=new RegExp('^(\\s*(?:[\\[(]\\s*('+SECTION_BR+'\\b[^\\]):]*)[\\])]\\s*:?|('+SECTION_WORDS+'\\b[^\\]):|]*):))(\\s*\\S.*)$','i');
 /* header lines only, not lyrics that start with these words */
-var INFO_RE=/^\s*(?:difficulty|artist|album|author|written by|tabbed by|transcribed by|strumming(?: pattern)?)\s*[:=]/i, HEADER_RE=/^\s*(capo|tuning|key|tempo|bpm)\b(\s*[:=]|\s+(on\s+)?(fret\s+)?\d+(st|nd|rd|th)?\b(\s*fret\b)?[^a-z]*$|\s+(of\s+)?[A-G][#b♯♭]?m?\s*$)/i, TUNING_RE=/^\s*(?:[\w-]+\s+){0,2}tuning\b\s*[:=(\-]?\s*(?:[A-G][#b♯♭]?[\s\-]*){4,8}\)?\s*$/i;
+var INFO_RE=/^\s*(?:difficulty|artist|album|author|written by|tabbed by|transcribed by|strum(?:ming)?(?: pattern)?)\s*[:=]/i, HEADER_RE=/^\s*(capo|tuning|key|tempo|bpm)\b(\s*[:=]|\s+(on\s+)?(fret\s+)?\d+(st|nd|rd|th)?\b(\s*fret\b)?[^a-z]*$|\s+(of\s+)?[A-G][#b♯♭]?m?\s*$)/i, TUNING_RE=/^\s*(?:[\w-]+\s+){0,2}tuning\b\s*[:=(\-]?\s*(?:[A-G][#b♯♭]?[\s\-]*){4,8}\)?\s*$/i;
 var REST_TOKEN=/^(?:%|n\.?c\.?)$/i;   /* "same as the last bar" and "no chord" */
 /* charts are read a little better than they used to be. CHART_OLD reads one the old way, so marks made then can be moved to their chords (recMigrate) */
 var CHART_OLD=false, CHORD_TOKEN_OLD=/^\(?[A-G][#b♯♭]?(?:maj7|maj9|maj13|maj|min7|min|m7b5|m\(maj7\)|mmaj7|m9|m11|m13|m7|m6|m|M7|dim7|dim|aug|sus2|sus4|sus|add9|add2|7sus4|13|11|6|7|9|5|\+|°|ø|-)?(?:[#b♯♭+-]?(?:5|9|11|13))*(?:\/[A-G][#b♯♭]?)?\)?$/;
@@ -80,9 +80,17 @@ function headerKey(text){
   var m=/^\s*\{?\s*key\s*(?:[:=]|of\b)\s*([A-G])([#b♯♭]?)\s*(m(?![a-z])|min(?:or)?\b)?(?![a-z0-9]*[a-z])/im.exec(String(text||'').replace(/^(\s*\{?\s*key\s*[:=]\s*[A-G][#b♯♭]?)\s+maj(or)?\b/gim,'$1')); if(!m) return null;
   return m[1].toUpperCase()+(m[2]?(/[#♯]/.test(m[2])?'#':'b'):'')+(m[3]?'m':'');
 }
+/* no key written down: the major or minor scale that holds the most of the chords' notes. Relatives and near ties go to the key whose own
+   chord the song starts on, then ends on, then uses at all */
 function guessKey(seq){
-  var c=seq.length?parseChord(seq[0]):null; if(!c) return null;
-  return (/^[A-G][b♭]/.test(seq[0])?FLAT_NAMES:SHARP_NAMES)[c.root]+(c.q.charAt(0)==='m'&&c.q.indexOf('maj')!==0?'m':'');
+  var cs=seq.map(function(s){ return parseChord(s); }).filter(Boolean),best=null; if(!cs.length) return null;
+  function home(c,r,minor){ return c.root===r&&(c.q==='5'||/^(m(?!aj)|dim)/.test(c.q)===minor); }
+  [false,true].forEach(function(minor){ for(var r=0;r<12;r++){
+    var iv=minor?[0,2,3,5,7,8,10]:[0,2,4,5,7,9,11],n=0,miss=0; cs.forEach(function(c){ c.tones.slice(0,3).forEach(function(p){ n++; if(iv.indexOf((p-r+12)%12)<0) miss++; }); });
+    var v=-miss/n+(home(cs[0],r,minor)?.04:0)+(home(cs[cs.length-1],r,minor)?.02:0)+(cs.some(function(c){ return home(c,r,minor); })?.02:0); if(!best||v>best.v+1e-9) best={v:v,r:r,minor:minor};
+  } });
+  var flat=seq.some(function(s){ return /^[A-G][b♭]/.test(s); })||(!seq.some(function(s){ return /^[A-G][#♯]/.test(s); })&&[1,3,8,10].indexOf(best.r)>-1);
+  return (flat?FLAT_NAMES:SHARP_NAMES)[best.r]+(best.minor?'m':'');
 }
 /* Distinct chords in order of first appearance */
 function uniqueChords(seq){var seen={},out=[]; seq.forEach(function(s){if(!seen[s]){seen[s]=1;out.push(s)}}); return out;}

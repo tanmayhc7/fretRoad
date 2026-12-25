@@ -138,7 +138,7 @@ function coachLinks(){
   if(typeof songsList==='function') songsList().forEach(function(s){ L.push({id:'jam-'+s.id,name:'Your song: '+s.title}); });
   return L;
 }
-function coachSystem(){ var M=coachMem(); return COACH_PROMPT+'\n'+coachContext({plan:CO.plan,takes:CO.takes,calibrated:!!crLat(),links:coachLinks(),facts:M.facts.map(function(f){ return f.t; }),log:M.log.slice(-12),since:CO.prevSeen,week:typeof cxWeekText==='function'?cxWeekText():'',adapt:typeof adCoachText==='function'?adCoachText():''}); }
+function coachSystem(){ var M=coachMem(); if(+M.seen>0&&cxDay(new Date(+M.seen))!==cxDay()) CO.prevSeen=+M.seen;   /* the page was left open since another day */ return COACH_PROMPT+'\n'+coachContext({plan:CO.plan,takes:CO.takes,calibrated:!!crLat(),links:coachLinks(),facts:M.facts.map(function(f){ return f.t; }),log:M.log.slice(-12),since:CO.prevSeen,week:typeof cxWeekText==='function'?cxWeekText():'',adapt:typeof adCoachText==='function'?adCoachText():''}); }
 
 /* ---------- what the coach remembers about the player ---------- */
 /* save.coach = {facts:[{t,d}], log:[take summaries], chat:[...], plan:{...}, seen:time}. Facts written as "topic: value" replace an
@@ -183,7 +183,7 @@ function coachLoadSession(){
   if(Array.isArray(M.chat)) CO.msgs=M.chat.filter(function(m){ return m&&(m.role==='user'||m.role==='assistant')&&typeof m.content==='string'; });
   CO.draft=typeof M.draft==='string'?M.draft:''; delete M.draft;
   while(CO.msgs.length&&CO.msgs[CO.msgs.length-1].role==='user'){ var u=CO.msgs.pop(); if(!CO.draft&&!u.report) CO.draft=u.content; }
-  var p=M.plan; if(p&&typeof p==='object'&&Array.isArray(p.chords)&&p.chords.length&&+p.bpm>0&&+p.target>0) CO.plan=p; else if(CO.msgs.length) CO.plan=coachDefaultPlan();
+  var p=M.plan; if(p&&typeof p==='object'&&Array.isArray(p.chords)&&p.chords.length&&+p.bpm>0&&+p.target>0&&p.chords.every(function(c){ return c&&typeof c==='object'&&typeof c.sym==='string'; })) CO.plan=p; else if(CO.msgs.length) CO.plan=coachDefaultPlan();
 }
 function coachReplay(){ CO.msgs.forEach(function(m){ coachBubble(m.role,m.content,false,m.report?{report:m.report,replay:true}:{replay:true}); }); coachChoicesOnlyLast(); if(CO.draft){ var i=$('#coIn'); if(i&&!i.value) i.value=CO.draft; CO.draft=''; } }
 function coachBubble(role,text,local,extra){
@@ -280,17 +280,21 @@ function coachAsk(onFail){
 function coachSendTake(t){
   if(!aiConfigured()||CO.busy||t.sent) return; t.sent=true; if(CO.shown===t||!CO.shown) $('#coAsk').hidden=true;
   var label='Take '+t.n+' report sent to the coach ('+t.bpm+' bpm)'; CO.msgs.push({role:'user',content:t.summary,report:label}); var rb=coachBubble('user',t.summary,false,{report:label});
-  coachAsk(function(){ t.sent=false; rb.remove(); if(CO.shown===t) $('#coAsk').hidden=false; });
+  coachAsk(function(){ t.sent=false; rb.remove(); if(CO.shown===t||!CO.shown) $('#coAsk').hidden=false; });
 }
 /* ---------- calibration ---------- */
 function coachCalStatus(){ var l=crLat(); $('#coCalMsg').textContent=l?'Audio delay on this device: '+Math.round(l.lat*1000)+' ms (calibrated). Headphones give the cleanest takes.':'Not calibrated yet: press Calibrate once with your speakers on and the guitar quiet, so "ahead or behind the click" is exact. Steadiness is exact either way.'; }
 function coachCalibrate(){
-  if(CO.rec||CO.starting||CO.cal) return; CO.cal=true; var b=$('#coCal'); b.disabled=true; $('#coRec').disabled=true; $('#coCalMsg').textContent='Listening to 8 clicks... keep the guitar quiet.';
-  crCalibrate(function(r){ CO.cal=false; b.disabled=false; $('#coRec').disabled=false; if(r.ok){ coachCalStatus(); toast('Calibrated: '+Math.round(r.lat*1000)+' ms.'); } else $('#coCalMsg').textContent=r.msg; });
+  if(CO.rec||CO.starting||CO.cal) return; if(MT.on) metroStop(); CO.lost=''; CO.cal=true; var b=$('#coCal'); b.disabled=true; $('#coRec').disabled=true; $('#coCalMsg').textContent='Listening to 8 clicks... keep the guitar quiet.';
+  crCalibrate(function(r){ CO.cal=false; b.disabled=false; $('#coRec').disabled=false; if(r.ok){ coachCalStatus(); toast('Calibrated: '+Math.round(r.lat*1000)+' ms.'); } else $('#coCalMsg').textContent=CO.lost||r.msg; });
 }
+document.addEventListener('miclost',function(){
+  if(!CO.rec&&!CO.cal) return; CO.lost='The microphone stopped: it was unplugged or switched off. Connect it and try again.';
+  if(CO.rec) coachStopTake(true); else crAbort(); $('#coCalMsg').textContent=CO.lost;
+});
 /* ---------- recording a take ---------- */
 function coachRecord(){
-  if(CO.cal||CO.starting) return; if(typeof cxHush==='function') cxHush(); if(typeof vcStop==='function') vcStop(); coachPlanFromForm(); var p=CO.plan,sid=CO.sid;
+  if(CO.cal||CO.starting) return; if(MT.on) metroStop(); if(typeof cxHush==='function') cxHush(); if(typeof vcStop==='function') vcStop(); coachPlanFromForm(); var p=CO.plan,sid=CO.sid;
   var btn=$('#coRec'); btn.disabled=true; btn.textContent='Starting the mic...'; CO.starting=true; $('#coCal').disabled=true;
   crStart(function(ok,msg){
     CO.starting=false; btn.disabled=false;
@@ -305,9 +309,11 @@ function coachRecord(){
     /* live beat-by-beat feedback while recording (live.js); the count-in strums are ignored */
     if(typeof lvStart==='function'){ var L0=crLat(); $('#clLive').innerHTML=''; lvStart({beatT0:beatT0,spb:spb,bpb:bpb,nBeats:nBeats,mode:p.guide,lat:L0?L0.lat:crGuessLat(),calibrated:!!L0,t0:CR.t0,strum:p.strum,sub:(CT_METERS[p.timeSig]||{}).sub||0},ac.sampleRate); }
     btn.textContent='Stop'; btn.classList.remove('primary'); $('#coLive').hidden=false; $('#coRes').hidden=true; $('#coCal').disabled=true;
-    cancelAnimationFrame(CO.raf); CO.raf=requestAnimationFrame(coachLiveTick);
+    cancelAnimationFrame(CO.raf); CO.raf=requestAnimationFrame(coachLiveTick); coachEndTimer(CO.rec);
   });
 }
+/* a hidden tab draws nothing: the take still has to end, and the microphone with it */
+function coachEndTimer(R){ setTimeout(function(){ if(CO.rec!==R) return; if(ac.currentTime>=R.end+.6) coachStopTake(false); else coachEndTimer(R); },Math.max(50,(R.end+.65-ac.currentTime)*1000)); }
 function coachLiveTick(){
   var R=CO.rec; if(!R) return; var now=ac.currentTime,p=R.plan,bpb=p.bpb,k=Math.floor((now-R.beatT0)/R.spb);
   if(now>=R.end+.6){ coachStopTake(false); return; }
@@ -325,6 +331,7 @@ function coachStopTake(abort){
   if(abort){ crAbort(); return; }
   var stoppedAt=ac.currentTime; btn.disabled=true; btn.textContent='Measuring...';
   crStop(function(r){
+    if(r&&r.t0!==null){ var keep=Math.max(0,Math.round((R.end+.7-r.t0)*r.sr)); if(r.x.length>keep) r.x=r.x.slice(0,keep); }
     var played=Math.floor((Math.min(stoppedAt,R.end)-R.beatT0)/R.spb), nB=Math.min(R.nBeats,Math.floor(played/R.plan.bpb)*R.plan.bpb);
     if(!r||r.t0===null||nB<R.plan.bpb*2){ btn.disabled=false; btn.textContent='Record a take'; toast('That take was too short to measure. Play at least two bars.'); return; }
     var L=crLat(),lat=L?L.lat:crGuessLat();
