@@ -51,17 +51,23 @@ function ctChordAt(plan,k){
   for(i=0;i<cs.length;i++){ if(r<acc+cs[i].beats){ var prev=cs[(i+cs.length-1)%cs.length].sym; return {sym:cs[i].sym,idx:i,change:r===acc&&prev!==cs[i].sym&&k>0,prev:prev,next:cs[(i+1)%cs.length].sym,left:acc+cs[i].beats-r}; } acc+=cs[i].beats; }
   return null;
 }
-/* read a plan the model put in its answer: a ```json block, or the last {...} that has chords or a tempo */
-function ctPlanFromText(t){
-  t=String(t||'').replace(/```(?:remember|memory|week|chart)[ \t]*\n?[\s\S]*?(?:```|$)/gi,''); var cands=[],m,re=/```(?:json)?\s*([\s\S]*?)```/g;
-  while((m=re.exec(t))) cands.push(m[1]);
-  var a=t.lastIndexOf('{'); while(a>=0){ var b=t.indexOf('}',a); if(b>a){ var s=t.slice(a,b+1); if(/"(chords|bpm|target|timeSig|start|practice)"/.test(s)) cands.push(s); } a=a>0?t.lastIndexOf('{',a-1):-1; }
-  for(var i=0;i<cands.length;i++){ try{ var o=ctPlanObj(JSON.parse(cands[i].trim())); if(o) return o; }catch(e){} }
-  return null;
+/* the setups the model put in its answer: ```json blocks (a trailing comma or a fence left open is forgiven), or else the last {...}
+   that has chords or a tempo */
+var CT_FENCE=/```(?:json|setup)?[ \t]*\n?([\s\S]*?)(?:```|$)/gi;
+function ctLoose(s){
+  s=String(s).trim(); var a=s.search(/[{\[]/),z=Math.max(s.lastIndexOf('}'),s.lastIndexOf(']'))+1; if(a!==0||!z) return null; s=s.slice(0,z);
+  try{ return JSON.parse(s); }catch(e){} try{ return JSON.parse(s.replace(/,(\s*[}\]])/g,'$1')); }catch(e){ return null; }
 }
+function ctPlansFromText(t){
+  t=String(t||'').replace(/```(?:remember|memory|week|chart)[ \t]*\n?[\s\S]*?(?:```|$)/gi,''); var out=[],m,o,re=new RegExp(CT_FENCE.source,'gi');
+  while((m=re.exec(t))){ if(!m[0]) break; o=ctPlanObj(ctLoose(m[1])); if(o) out.push(o); } if(out.length) return out;
+  var a=t.lastIndexOf('{'); while(a>=0){ var b=t.indexOf('}',a); if(b>a){ var s=t.slice(a,b+1); if(/"(chords|bpm|target|timeSig|start|practice)"/.test(s)&&(o=ctPlanObj(ctLoose(s)))) return [o]; } a=a>0?t.lastIndexOf('{',a-1):-1; }
+  return out;
+}
+function ctPlanFromText(t){ return ctPlansFromText(t)[0]||null; }
 function ctPlanObj(o){ if(o&&typeof o==='object'&&o.setup&&typeof o.setup==='object') o=o.setup; return o&&typeof o==='object'&&('chords' in o||'bpm' in o||'target' in o||'timeSig' in o||'practice' in o||'start' in o)?o:null; }
 /* hide the setup block only: other fenced blocks (tab, chord boxes) stay, and the chat shows them as code */
-function ctStripPlan(t){ return String(t||'').replace(/```[a-z]*[ \t]*\n?([\s\S]*?)```/gi,function(all,body){ var o=null; try{ o=JSON.parse(body.trim()); }catch(e){} return ctPlanObj(o)?'':all; }).replace(/\n{3,}/g,'\n\n').trim(); }
+function ctStripPlan(t){ return String(t||'').replace(/```[a-z]*[ \t]*\n?([\s\S]*?)(?:```|$)/gi,function(all,body){ return ctPlanObj(ctLoose(body))?'':all; }).replace(/\n{3,}/g,'\n\n').trim(); }
 
 /* ---------- signal helpers ---------- */
 function ctBiquad(x,type,f,q,sr){
@@ -187,11 +193,13 @@ function ctAnalyze(rec,o,prog){
     if(mode==='click'){ t0=o.beatT0+lat; sub=ctPickSub(strong.filter(function(x){ return x.t>t0-.5*spb&&x.t<t0+(nBeats+.5)*spb; }),t0,spb,meter.sub); }
     else {
       var start=mode==='countin'?o.beatT0+lat:null;
-      if(start===null){ var loud=on.length?ctPct(on.map(function(x){return x.amp}),.5)*.4:0, f=strong.filter(function(x){ return x.amp>=loud; })[0]; start=f?f.t:0; }
+      if(start===null){ var loud=on.length?ctPct(on.map(function(x){return x.amp}),.5)*.4:0, f=strong.filter(function(x){ return x.amp>=loud||x.v>=medV; })[0]   /* the very first strum rises out of silence, so it can measure soft while its attack is sharp */; start=f?f.t:0; }
       var fit=ctFit(strong.filter(function(x){ return x.t>start-.5*spb; }),start,spb,meter.sub); t0=fit.t0; spb=fit.spb; sub=fit.sub;
-      var last=on.length?on[on.length-1].t:t0; var nb=Math.max(1,Math.floor((last-t0)/spb+.5)+1); nBeats=mode==='countin'&&nBeats?Math.min(nBeats,nb+plan.bpb):nb;
+      var last=on.length?on[on.length-1].t:t0; var nb=Math.max(1,Math.floor((last-t0)/spb+.15)+1); nBeats=mode==='countin'&&nBeats?Math.min(nBeats,nb+plan.bpb):nb;
     }
     var S=ctStats(ctAssign(on,t0,spb,sub),{spb:spb,sub:sub,bpb:plan.bpb||meter.bpb,nBeats:nBeats,plan:plan,mode:mode,t0:t0,setBpm:o.setBpm||Math.round(60/o.spb),calibrated:!!o.calibrated,lat:lat,prefSub:meter.sub});
+    /* how much of the take was played: the last strum against the length that was recorded */
+    if(o.nBeats&&on.length) S.played=Math.min(1,(on[on.length-1].t-t0+spb)/(o.nBeats*o.spb));
     /* chords: only where the chart says what should sound, and not on the up-strum just before a change (open strings there are normal) */
     if(plan.chords&&plan.chords.length&&typeof clJudge==='function'){
       var good=S.list.filter(function(x){ return !x.stray&&x.in; }),cr=[];
@@ -242,6 +250,10 @@ function ctStats(a,o){
   var has={}; gAll.forEach(function(x){ if(Math.abs(x.pos-Math.round(x.pos))<1e-6) has[Math.round(x.pos)]=1; });
   /* a beat the strum pattern leaves silent (the "-" in D-DU-UDU) is not a missed beat */
   var pat=String(o.plan&&o.plan.strum||'').toUpperCase().replace(/[^DUX\-]/g,''),per=ctPatPer(pat,bpb,o.prefSub===3),rest=function(k){ return !!per&&pat[((k%bpb)+bpb)%bpb*per]==='-'; };
+  /* no pattern set: a beat (never beat 1) left silent in nearly every bar is part of the pattern being played, as in D-DU-UDU */
+  S.restBeats=[]; if(!per){ var whole=Math.floor(o.nBeats/bpb),on1=0; for(k=0;k<o.nBeats;k++) if(has[k]) on1++;
+    if(whole>=4&&on1/o.nBeats>=.6) for(var rb=1;rb<bpb;rb++){ var sil=0; for(k=0;k<whole;k++) if(!has[k*bpb+rb]) sil++; if(sil>=whole*.85) S.restBeats.push(rb); }
+    if(S.restBeats.length) rest=function(k){ return S.restBeats.indexOf(((k%bpb)+bpb)%bpb)>=0; }; }
   var hit=0,missed=[],due=0; for(k=0;k<o.nBeats;k++){ if(has[k]){ hit++; due++; } else if(!rest(k)){ missed.push(k); due++; } }
   /* stretches (a bar, or as long as the longest chord) with no strum at all: someone who strums once per chord on purpose has none,
      someone who stopped early has many */
@@ -278,6 +290,8 @@ function ctBarList(a){ var s=a.slice(0,8).map(function(b){return b+1}).join(', '
 function ctFindings(S){
   var F=[]; function add(sev,kind,text){ F.push({sev:sev,kind:kind,text:text}); }
   if(S.n<8){ add(3,'quiet','I only heard '+S.n+' clear strums. Play closer to the microphone or a bit louder, and strum on the beats.'); return F; }
+  if(S.played<.6) add(2,'early','You stopped playing after about '+Math.round(S.played*100)+'% of the take, so it does not count towards the next tempo. Play to the end, or pick a shorter take.');
+  if(S.restBeats&&S.restBeats.length) add(0,'rest','You leave out beat '+S.restBeats.map(function(b){ return b+1; }).join(' and ')+' in every bar, so I count that as your strum pattern. If it is not, type the pattern under Strum in the setup.');
   var sd=S.sdLocal*1000;
   if(sd<12) add(0,'steady','Very steady: your strums sit within about ±'+Math.round(sd)+' ms of the beat. That is studio-tight.');
   else if(sd<20) add(0,'steady','Steady: about ±'+Math.round(sd)+' ms around the beat.');
@@ -309,7 +323,7 @@ function ctFindings(S){
 }
 /* good enough to move up the tempo ladder */
 function ctClean(S){
-  if(S.n<8) return false; if(S.coverage<.6&&(S.patSet||S.gaps>S.gapMax)) return false;   /* most of the take was not played */
+  if(S.n<8||S.played<.6) return false; if(S.coverage<.6&&(S.patSet||S.gaps>S.gapMax)) return false;   /* most of the take was not played */
   var ok=S.sdLocal<=.028&&S.missed.length<=Math.max(1,S.nBeats*.05)&&S.strays.length<=Math.max(1,(S.n+S.strays.length)*.08);
   if(S.mode==='click'){ ok=ok&&Math.abs(S.drift)<=.04&&(!S.calibrated||Math.abs(S.mean)<=.03); }
   else ok=ok&&(!S.tempoStart||Math.abs(S.tempoEnd/S.tempoStart-1)<=.04);
@@ -328,6 +342,7 @@ function ctSummaryText(S,plan,take,prev,next){
   L.push('Take '+take+' of "'+(plan.title||'untitled')+'": '+plan.timeSig+', chords '+(ctChordsText(plan.chords,plan.bpc)||'none given')+(plan.capo?', capo '+plan.capo:'')+'.');
   L.push('Practice tempo '+plan.bpm+' bpm (song tempo '+plan.target+', ladder from '+plan.start+' in steps of '+plan.step+'). Guide: '+({click:'click all the way',countin:'count-in only, then no click',free:'no click at all'})[S.mode]+'. Take length '+Math.round(S.dur)+' s, '+S.nBeats+' beats.');
   L.push('Strums counted: '+S.n+', strays: '+S.strays.length+', beats with a strum: '+Math.round(S.coverage*100)+'%. Grid: '+({1:'quarter notes',2:'eighth notes',3:'triplets (shuffle)',4:'sixteenth notes'})[S.sub]+'.');
+  if(S.n<8){ L.push('Too few strums to measure any timing, so there is none to report.','Findings from the app: '+S.findings.map(function(x){ return x.text; }).join(' ')); if(next) L.push('Tempo ladder decision: '+next.msg); return L.join('\n'); }
   if(S.mode==='click') L.push('Against the click: average '+f(S.mean)+' (negative = ahead/rushing, positive = behind/dragging)'+(S.calibrated?'':' (device delay not calibrated, so treat the average as approximate)')+', spread ±'+Math.round(S.sd*1000)+' ms (beats ±'+Math.round(S.sdLocal*1000)+' ms and off-beats ±'+Math.round(S.sdOff*1000)+' ms once the drift is taken out), drift over the take '+f(S.drift)+'.');
   else L.push('No click: played at '+Math.round(S.playedBpm)+' bpm overall, '+(S.tempoStart?'from about '+Math.round(S.tempoStart)+' to '+Math.round(S.tempoEnd)+' bpm':'tempo curve too short')+'; spread around their own grid ±'+Math.round(S.sdLocal*1000)+' ms.');
   if(S.sub===2) L.push('Down-beats average '+f(S.downMean)+' ('+S.downN+'), off-beats '+f(S.offMean)+' ('+S.offN+').');
@@ -338,7 +353,7 @@ function ctSummaryText(S,plan,take,prev,next){
   if(S.chords) L.push('Chords sounded right on '+Math.round(S.chords.ok*100)+'% of strums'+(S.chords.wrongBars.length?'; wrong in '+S.chords.wrongBars.slice(0,6).map(function(w){ return 'bar '+(w.bar+1)+' ('+w.exp+', heard '+w.heard+')'; }).join(', '):'')+'.');
   var tt=typeof ctToneText==='function'?ctToneText(S.tone):''; if(tt) L.push(tt);
   if(S.dyn) L.push('Volume: variation '+Math.round(S.dyn.cv*100)+'%, beat 1 vs other beats x'+S.dyn.accent.toFixed(2)+'.');
-  if(prev) L.push('Previous take ('+prev.bpm+' bpm): spread ±'+Math.round(prev.sdLocal*1000)+' ms'+(prev.mode==='click'?', average '+f(prev.mean):'')+'.');
+  if(prev&&!(prev.n2<8)) L.push('Previous take ('+prev.bpm+' bpm): spread ±'+Math.round(prev.sdLocal*1000)+' ms'+(prev.mode==='click'?', average '+f(prev.mean):'')+'.');
   L.push('Findings from the app: '+S.findings.map(function(x){ return '['+['good','subtle','audible','clear problem'][x.sev]+'] '+x.text; }).join(' '));
   if(next) L.push('Tempo ladder decision: '+next.msg);
   return L.join('\n');

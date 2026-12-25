@@ -1,7 +1,7 @@
 /* Players: several profiles on one device, each with its own progress (also what the TV shows when casting).
    Registry in localStorage 'fretroad-profiles'; each save lives under profileKey(id). Switching reloads the page so every screen starts clean. */
 var PROFILE_COLORS=['#e6b95f','#5fd0c0','#f2708f','#8fa8ff','#b58cf0','#7fd36b'];
-function profilesStore(){ try{ localStorage.setItem('fretroad-profiles',JSON.stringify(PROFILES)); }catch(e){} }
+function profilesStore(){ try{ localStorage.setItem('fretroad-profiles',JSON.stringify(PROFILES)); return true; }catch(e){ storeWarn(); return false; } }
 /* another tab may have added, renamed or removed a player since this page loaded: start every change from the stored list */
 function profilesFresh(){
   try{ var r=JSON.parse(localStorage.getItem('fretroad-profiles')); if(!r||!Array.isArray(r.list)||!r.list.length) return; var me=profileActive();
@@ -20,7 +20,7 @@ function profileSummaries(){ return PROFILES.list.map(profileSummary); }
 function profileSwitch(id){ profilesFresh(); if(!profileById(id)||id===PROFILES.active) return; try{ persist(); }catch(e){} PROFILES.active=id; profilesStore(); location.hash='map'; location.reload(); }
 function profileAdd(name){
   name=String(name||'').trim().slice(0,24); if(!name) return null; profilesFresh();
-  var id='p'+Date.now().toString(36)+Math.floor(Math.random()*100).toString(36); PROFILES.list.push({id:id,name:name,color:PROFILES.list.length%PROFILE_COLORS.length}); profilesStore(); return id;
+  var id='p'+Date.now().toString(36)+Math.floor(Math.random()*100).toString(36); PROFILES.list.push({id:id,name:name,color:PROFILES.list.length%PROFILE_COLORS.length}); if(!profilesStore()){ PROFILES.list.pop(); return null; } return id;
 }
 function profileRename(id,name){ profilesFresh(); var p=profileById(id); name=String(name||'').trim().slice(0,24); if(!p||!name) return false; p.name=name; profilesStore(); return true; }
 function profileRemove(id){

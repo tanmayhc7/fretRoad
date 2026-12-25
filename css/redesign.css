@@ -181,3 +181,16 @@ body[data-world="delhi"]{background:#0a0418}
 .fbfoot .dedication span{color:#e63946;margin-left:2px}
 
 .faq[hidden]{display:none}
+
+/* ===== the metronome panel sits under the header, outside the scrolling menu, so a phone never clips it ===== */
+@media (max-width:720px){.metro{position:fixed;left:12px;right:12px;top:calc(62px + env(safe-area-inset-top,0px));width:auto;max-height:calc(100% - 86px - env(safe-area-inset-top,0px));overflow:auto}}
+
+/* ===== light theme: surfaces that were still painted for the dark one ===== */
+html.light{color-scheme:light}
+html.light .toast{background:#fffdf7;box-shadow:0 12px 40px rgba(28,32,51,.25)}
+html.light .reveal{background:rgba(255,255,255,.92)}
+html.light .storycard{background:rgba(28,32,51,.04)}
+html.light .storycard .who,html.light .where,html.light .who.mentor,html.light #qStep,html.light .kc-now,html.light .fbfoot a,html.light .overlay .sub a{color:#80570c}
+html.light .fbfoot{background:linear-gradient(180deg,transparent,rgba(255,255,255,.55))}
+html.light .co-in textarea{background:rgba(255,255,255,.8)}
+html.light .co-form select{background-color:rgba(255,255,255,.8)}html.light .co-form select option{background:#fff;color:#1c2033}

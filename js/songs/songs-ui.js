@@ -46,7 +46,7 @@ function showSongs(){
 /* ---- importer ---- */
 var IMP={editId:null,tok:0};   /* tok: which open editor a slow file read belongs to */
 function openImport(song){
-  IMP.tok++; IMP.editId=song?song.id:null; IMP.audio=null; $('#impTitle').value=song?song.title:''; $('#impText').value=song?song.text:''; $('#impHint').textContent=''; impPreview();
+  IMP.tok++; IMP.editId=song?song.id:null; IMP.audio=null; $('#impTitle').value=song?song.title:''; $('#impText').value=song?song.text:''; $('#impHint').textContent=''; $('#impTitle').placeholder='Song title'; impPreview();
   $('#songAdd').hidden=false; $('#songAdd').scrollIntoView({behavior:'smooth',block:'start'});
 }
 function impPreview(){

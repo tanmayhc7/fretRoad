@@ -41,6 +41,7 @@ var AD_TOPICS=[[/^rhythmEar$|^timeSig$/,'time signatures'],[/^bEarDir$/,'higher 
   [/fifth/i,'fifths'],[/third/i,'thirds'],[/octave/i,'octaves'],[/semis/i,'counting semitones'],
   [/^barre|bFret|bRootString|bSame/,'barre shapes'],[/bQual|Quality|Minor(Name)?$/,'major or minor'],[/^m(Name|Parent|Diff|Spell|Deg)/,'the modes'],
   [/Spell|spell|Tones/,'spelling chords and scales'],[/Deg|deg|Formula/,'scale degrees'],[/Box|box|Click|click/,'finding notes in the box'],
+  [/sharedFret/i,'matching notes across strings'],
   [/shape/i,'naming chord shapes'],[/noteAt|findNote|NoteLow|Nat/,'note names on the neck'],[/Str|Thick/,'the strings'],[/Tune|tune/,'tuning'],
   [/Finger|Fret/,'frets and fingers'],[/Letter|Sharp|Flat|Between/,'the musical alphabet'],[/Rel/,'relative keys']];
 function adTopic(key){ for(var i=0;i<AD_TOPICS.length;i++) if(AD_TOPICS[i][0].test(key)) return AD_TOPICS[i][1]; return null; }
@@ -76,7 +77,7 @@ function adShowDetour(again){
 }
 function adDetourResult(rv){
   var ok=Q.first>=Math.max(1,Q.total-1),A=adData(); A.det.n=(A.det.n||0)+1; A.det.last=Date.now();
-  if(ok){ (Q.adWeak||[]).forEach(function(key){ var e=A.k[key]; if(e&&Array.isArray(e.r)){ e.r=e.r.slice(-3).concat([1,1]); } }); }
+  if(ok){ (Q.adWeak||[]).forEach(function(key){ var e=A.k[key]; if(e&&Array.isArray(e.r)){ e.r=e.r.slice(-3).concat([1,1]); while(e.r.length>2&&adRate(e)>=AD_WEAK) e.r.shift();   /* passed: this topic is no longer weak */ } }); }
   persist();
   rv.innerHTML='<h3></h3><p></p><div class="acts" id="qra"></div>';
   rv.querySelector('h3').textContent=ok?'The road straightens':Q.first+' of '+Q.total+' on the side road';

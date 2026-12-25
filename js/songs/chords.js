@@ -9,22 +9,30 @@ function pcFromName(s){
   var pc=NOTE_PC[m[1].toUpperCase()]; if(m[2]==='#'||m[2]==='♯') pc++; else if(m[2]) pc--; return (pc+12)%12;
 }
 function normQuality(q){
-  q=q.replace(/^maj$/i,'').replace(/^M$/,'').replace(/^min$|^-$/,'m').replace(/^M7$|^Maj7$|^maj7$|^Δ7?$/,'maj7').replace(/^min7$|^-7$/,'m7').replace(/^dom7$/,'7')
-    .replace(/^sus$/,'sus4').replace(/^\+$/,'aug').replace(/^°$/,'dim').replace(/^ø$/,'m7b5').replace(/^2$/,'sus2').replace(/^4$/,'sus4').replace(/^7sus$/,'7sus4').replace(/^add2$/,'add9');
+  q=q.replace(/[()]/g,'').replace(/^maj$/i,'').replace(/^M$/,'').replace(/^min$|^-$/,'m').replace(/^M7$|^Maj7$|^maj7$|^Δ7?$/,'maj7').replace(/^min7$|^-7$/,'m7').replace(/^dom7$/,'7')
+    .replace(/^sus$/,'sus4').replace(/^\+$/,'aug').replace(/^°$/,'dim').replace(/^ø$/,'m7b5').replace(/^2$/,'sus2').replace(/^4$/,'sus4').replace(/^7sus$/,'7sus4').replace(/^add2$/,'add9').replace(/^min(6|9)$/,'m$1').replace(/^°7$/,'dim7').replace(/^ø7$/,'m7b5');
   if(CHORD_Q.hasOwnProperty(q)) return q;
   return null;
 }
+/* a chord we have no shape for is shown as the nearest one inside it: E7#9 as E7, Cmaj9 as Cmaj7, C6/9 as C6 */
+function nearQuality(q){
+  q=q.replace(/[()]/g,'').replace(/^min/,'m').replace(/^-/,'m');
+  if(/^m6/.test(q)) return 'm6'; if(/^m(7|9|11|13)/.test(q)) return 'm7'; if(/^m(?!aj)/.test(q)) return 'm';
+  if(/^(maj|M)(7|9|11|13)/.test(q)) return 'maj7'; if(/^(maj6|6)/.test(q)) return '6';
+  if(/^(7|9|11|13)sus/.test(q)) return '7sus4'; if(/^(7|9|13)(\+|#5)|^aug|^\+/.test(q)) return 'aug'; if(/^(7|9|11|13)/.test(q)) return '7';
+  if(/^dim/.test(q)) return 'dim'; if(/^sus2/.test(q)) return 'sus2'; if(/^sus/.test(q)) return 'sus4'; return '';
+}
 /* parseChord('F#m7/C#') -> {sym,root,q,bass,tones} or null. */
 function parseChord(sym){
-  var m=/^([A-G][#b♯♭]?)([^\/]*)(?:\/([A-G][#b♯♭]?))?$/.exec(sym.trim()); if(!m) return null;
+  var m=/^([A-G][#b♯♭]?)([^\/]*)(?:\/([A-G][#b♯♭]?))?$/.exec(sym.trim().replace('6/9','69')); if(!m) return null;
   var root=pcFromName(m[1]); if(root===null) return null;
-  var q=normQuality(m[2]); if(q===null){ var base=/^(m(?!aj)|maj7|M7|dim|aug|sus[24]?)/.exec(m[2]); q=base?normQuality(base[1]):''; if(q===null) q=''; }
+  var q=normQuality(m[2]); if(q===null) q=nearQuality(m[2]);
   var bass=m[3]?pcFromName(m[3]):null;
   return {sym:sym.trim(),root:root,q:q,bass:bass,tones:CHORD_Q[q].map(function(i){return (root+i)%12}),exact:normQuality(m[2])!==null};
 }
 function chordSym(c,flats){var N=flats?FLAT_NAMES:SHARP_NAMES; return N[c.root]+c.q+(c.bass!==null?'/'+N[c.bass]:'');}
 function transposeChord(sym,semis,flats){var c=parseChord(sym); if(!c) return sym; var N=flats?FLAT_NAMES:SHARP_NAMES; c.root=(c.root+semis+120)%12; if(c.bass!==null) c.bass=(c.bass+semis+120)%12;
-  if(!c.exact){ var m=/^[A-G][#b♯♭]?([^\/]*)/.exec(sym.trim()); return N[c.root]+(m?m[1]:c.q)+(c.bass!==null?'/'+N[c.bass]:''); } /* keep extensions we have no shape for (7b9, maj9, 13...) */
+  if(!c.exact){ var m=/^[A-G][#b♯♭]?(m?6\/9|[^\/]*)/.exec(sym.trim()); return N[c.root]+(m?m[1]:c.q)+(c.bass!==null?'/'+N[c.bass]:''); } /* keep extensions we have no shape for (7b9, maj9, 13...) */
   return chordSym(c,flats);}
 /* Open shapes: 6 digits low to high, x = muted */
 var OPEN_SHAPES={
@@ -44,7 +52,7 @@ var E_SHAPES_X={'aug':[0,3,2,1,1,0],'add9':[0,2,4,1,0,0],'9':[0,2,0,1,0,2],'m9':
 function shapeFromOffsets(off,r){return off.map(function(o){return o===null?-1:r+o});}
 function offsetsFit(off,r){return off.every(function(o){return o===null||r+o>=0});}  /* a shape that dips below its root fret cannot start at the nut */
 /* Slash chords people meet most, low to high; anything else is worked out by slashShape */
-var SLASH_SHAPES={'G/B':'x20003','D/F#':'200232','C/E':'032010','Am/G':'302210','C/G':'332010','D/A':'x00232','A/E':'002220','F/C':'x33211','A/C#':'x42220','E/G#':'422100','C/B':'x22010','Em/D':'xx0000','G/D':'xx0003','G/F#':'2x0003'};
+var SLASH_SHAPES={'G/B':'x20003','D/F#':'200232','C/E':'032010','Am/G':'302210','C/G':'332010','D/A':'x00232','A/E':'002220','F/C':'x33211','A/C#':'x42220','E/G#':'422100','C/B':'x22010','Em/D':'xx0000','G/D':'xx0003','G/F#':'2x0003','F/G':'3x3211','G#/C':'x31114','A7/C#':'x42223'};
 /* put the named bass note on a low string under one of the chord's own shapes; null when no hand could reach it */
 function slashShape(c){
   var t=SLASH_SHAPES[SHARP_NAMES[c.root]+c.q+'/'+SHARP_NAMES[c.bass]]; if(t) return t.split('').map(function(ch){return ch==='x'?-1:+ch});

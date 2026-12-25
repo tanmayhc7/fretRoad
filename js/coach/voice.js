@@ -20,6 +20,7 @@ function vcAttach(){
 function vcStart(){
   if(VC.on) return; if(CO.rec||(typeof CR!=='undefined'&&CR.on)){ toast('Finish the take first: the mic is busy.'); return; }
   var R=window.SpeechRecognition||window.webkitSpeechRecognition,r; try{ r=new R(); }catch(e){ toast('Voice input is not available in this browser.'); return; }
+  if(typeof cxHush==='function') cxHush();   /* the coach's own voice must not end up in the message */
   var box=$('#coIn'); VC.base=box.value.replace(/\s+$/,''); VC.rec=r; VC.on=true; VC.mute=false; vcUi();
   r.lang=(document.documentElement.lang&&document.documentElement.lang!=='en'?document.documentElement.lang:navigator.language)||'en-US';
   r.interimResults=true; r.continuous=true; r.maxAlternatives=1;

@@ -42,7 +42,7 @@ function cqBuild(o){
       explain:(f?'Fret '+f+' is '+f+' semitones above the open '+NAMES[pcOf(s,0)]+', which makes it '+NAMES[p]+'.':'The open '+SNAME[s]+' string is '+NAMES[p]+'.')}; }
   else if(type==='find'){ s=cqStr(o.string); p=cqPc(o.note); if(s===null||p===null) return null; var fr=[]; for(f=0;f<=FRETS;f++) if(pcOf(s,f)===p) fr.push(f);
     q={kind:'click',prompt:'Click a '+NAMES[p]+' on the '+SNAME[s]+' string.',click:{s:s,pc:p},after:fr.map(function(x){ return {s:s,f:x,kind:'found',label:NAMES[p]}; }),explain:NAMES[p]+' is at '+fretWords(fr)+' on the '+SNAME[s]+' string.'}; }
-  else if(type==='chordtone'){ var c=typeof o.chord==='string'?parseChord(o.chord.replace(/♯/g,'#').replace(/♭/g,'b')):null,ti=CQ_TONES[String(o.tone||'').toLowerCase()]; if(!c||ti===undefined) return null;
+  else if(type==='chordtone'){ var c=typeof o.chord==='string'?parseChord(o.chord.replace(/♯/g,'#').replace(/♭/g,'b').replace(/\s*\bminor\b\s*/i,'m').replace(/\s*\bmajor\b\s*(?=\d)/i,'maj').replace(/\s*\bmajor\b\s*/i,'')):null,ti=CQ_TONES[String(o.tone||'').toLowerCase()]; if(!c||!c.exact||ti===undefined) return null;   /* a chord fretRoad only half knows could mark a wrong answer right */
     p=cqTone(c,ti); if(p===null) return null; q={prompt:'What is the '+String(o.tone).toLowerCase()+' of '+c.sym+'?',choices:noteChoices(p),explain:c.sym+' is spelled '+c.tones.map(function(x){ return NAMES[x]; }).join(' ')+', so its '+String(o.tone).toLowerCase()+' is '+NAMES[p]+'.'}; }
   else if(type==='interval'){ var a=cqPc(o.from),b=cqPc(o.to); if(a===null||b===null||a===b) return null; var n=(b-a+12)%12,set=[n];
     shuffle([1,2,3,4,5,6,7,8,9,10,11].filter(function(x){ return x!==n&&Math.abs(x-n)<=3; })).slice(0,3).forEach(function(x){ set.push(x); });

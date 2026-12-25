@@ -12,7 +12,11 @@ function meterSpec(num,den){
   return {levels:base,sub:1,unit:'quarter note',count:num+' quarter notes'+(num===5?' as 3+2':'')};
 }
 var MT={bpm:92,num:4,den:4,subdiv:1,vol:.7,on:false,next:0,idx:0,timer:null,q:[],clicks:[],seg:[],raf:0,taps:[]};
-if(save.metro){['bpm','num','den','subdiv'].forEach(function(k){if(typeof save.metro[k]==='number') MT[k]=save.metro[k]})}
+if(save.metro){
+  if(save.metro.bpm>0) MT.bpm=Math.max(30,Math.min(240,Math.round(save.metro.bpm)));
+  if(SIGS.some(function(s){return s[0]===save.metro.num&&s[1]===save.metro.den})){ MT.num=save.metro.num; MT.den=save.metro.den; }
+  if([1,2,3,4].indexOf(save.metro.subdiv)>-1) MT.subdiv=save.metro.subdiv;
+}
 if(window.__FRETROAD_TEST) {window.__FRETROAD_TEST.MT=MT; window.__FRETROAD_TEST.ticks=[];}
 function clickAt(t,level){
   var o=ac.createOscillator(),g=ac.createGain();
@@ -26,6 +30,7 @@ function clicksCancel(list){ var now=ac?ac.currentTime:0; list.forEach(function(
 function metroSubdiv(spec){return spec.sub>1?(MT.subdiv>1?3:1):MT.subdiv}
 function metroSchedule(){
   var spec=meterSpec(MT.num,MT.den),spb=60/MT.bpm,n=spec.levels.length;
+  if(MT.next<ac.currentTime-.15){ var gone=Math.ceil((ac.currentTime-MT.next)/spb); MT.next+=gone*spb; MT.idx+=gone; }   /* the page was frozen: carry on in time, without the missed clicks all at once */
   while(MT.next<ac.currentTime+.14){
     var lvl=spec.levels[MT.idx%n], sd=spec.sub>1?(MT.subdiv>1?3:1):MT.subdiv;
     while(MT.clicks.length&&MT.clicks[0].t<ac.currentTime-.1) MT.clicks.shift();
@@ -57,7 +62,7 @@ function metroShow(){
   MT.raf=requestAnimationFrame(metroShow);
 }
 function metroStart(at){
-  initAudio(); if(!ac) return; if(ac.state==='suspended') ac.resume();
+  initAudio(); if(!ac) return; audioWake();
   if(MT.on) return; MT.on=true; MT.idx=0; MT.next=at||ac.currentTime+.06; MT.q=[]; MT.seg=[];
   metroSchedule(); MT.timer=setInterval(metroSchedule,25); MT.raf=requestAnimationFrame(metroShow);
   $('#mGo').textContent='Stop'; $('#mGo').classList.add('primary'); metroLabel();
@@ -77,10 +82,10 @@ function metroSet(k,v){
   if(k!=='bpm'&&window.faTempo) faTempo();
 }
 function metroBar(sig,bpm,bars){
-  initAudio(); if(!ac) return; if(ac.state==='suspended') ac.resume();
+  initAudio(); if(!ac) return; audioWake();
   var spec=meterSpec(sig[0],sig[1]),spb=60/bpm,t=ac.currentTime+.1,n=spec.levels.length;
   for(var b=0;b<bars;b++)for(var i=0;i<n;i++){
-    clickAt(t,spec.levels[i]); if(spec.sub>1){clickAt(t+spb/3,-1); clickAt(t+2*spb/3,-1);} t+=spb;
+    cue(clickAt(t,spec.levels[i])); if(spec.sub>1){cue(clickAt(t+spb/3,-1)); cue(clickAt(t+2*spb/3,-1));} t+=spb;
   }
 }
 (function metroUI(){

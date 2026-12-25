@@ -23,9 +23,9 @@ QB.bStrNum=function(){
 };
 QB.bOpenClick=function(){
   var s=rnd(6),p=pcOf(s,0);
-  return {lesson:[20,2],kind:'click',prompt:'Click the open '+SNAME[s]+' string, at the left end of the neck.',click:{s:s,pc:p,f:0},
+  return {lesson:[20,2],kind:'click',prompt:'Click the open '+SNAME[s]+' string, at the nut, before the first fret.',click:{s:s,pc:p,f:0},
     after:[{s:s,f:0,kind:'found',label:NAMES[p]}],
-    explain:'The open string is the spot at the left end of the neck. The '+SNAME[s]+' string is tuned to '+NAMES[p]+'.'};
+    explain:'The open string is the spot at the nut, before the first fret. The '+SNAME[s]+' string is tuned to '+NAMES[p]+'.'};
 };
 QB.bThick=function(){
   var a=rnd(6),b=rnd(6); while(b===a) b=rnd(6);

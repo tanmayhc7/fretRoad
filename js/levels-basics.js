@@ -23,8 +23,8 @@ var FS_OPEN6=[[5,0],[4,0],[3,0],[2,0],[1,0],[0,0]];
 
 LEVELS.push(
 makeLevel({id:20,title:'Meet the Strings',desc:'Pluck all six open strings.',frets:[0,0],goal:[4,9,2,7,11],unit:'open strings found',
-  want:'We want an open string.',outMsg:'Click the open strings, the spots at the left end of the neck.',chime:[40,45,50,55,59,64],
-  pre:'Now pluck all six open strings. Click the spot at the left end of each string, just before the first fret.',
+  want:'We want an open string.',outMsg:'Click the open strings, the spots at the nut, before the first fret.',chime:[40,45,50,55,59,64],
+  pre:'Now pluck all six open strings. Click the spot at the end of each string, just before the first fret.',
   post:'Six strings, five different names. The low E and the high E share a name because they sound two octaves apart: one thick and low, one thin and high.',
   lesson:[
    {title:'Parts of the guitar',text:'The strings run from the tuning pegs on the headstock, over the nut, down the neck and over the frets, to the bridge on the body. The frets are the metal bars across the neck, and the numbers under the board count them from the headstock. You will spend most of your time between the nut and the twelfth fret.',

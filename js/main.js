@@ -11,6 +11,11 @@ $('#goSandbox').addEventListener('click',function(){location.hash='sandbox'});
 $('#replay').addEventListener('click',function(){startTalk(storyIntro(),null,S().startBtn)});
 $('#storyBtn').addEventListener('click',function(){showStoryPicker(false)});
 $('#storyClose').addEventListener('click',function(){$('#storyOverlay').hidden=true});
+/* Escape closes these like their Close button does (the first story choice has none: it has to be made) */
+document.addEventListener('keydown',function(e){
+  if(e.key!=='Escape'||e.defaultPrevented) return;
+  [['#prefOverlay','#prefClose'],['#fbOverlay','#fbClose'],['#storyOverlay','#storyClose']].some(function(x){ var o=$(x[0]),b=$(x[1]); if(!o||o.hidden||!b||b.hidden) return false; b.click(); return true; });
+});
 var resetArm=null;
 $('#reset').addEventListener('click',function(){
   var b=this;
