@@ -7,11 +7,11 @@ var STR_LONG=['high E','B','G','D','A','low E'];
 function playSetFb(msg,kind){var f=$('#pFb'); f.textContent=msg||''; f.className='fb'+(kind?' '+kind:'');}
 function micUI(on,msg){
   $('#micBtn').textContent=on?'Mic is on':'Turn on the mic'; $('#micBtn').disabled=false; $('#micBtn').classList.toggle('primary',!on);
-  $('#micState').textContent=msg||(on?'Listening. Play near the mic, one note at a time.':'Off. You can still tap "I played it" to check yourself.');
+  $('#micState').textContent=msg||(on?'Listening. Play near the mic, one note at a time.':(PL.mod&&PL.mod.kind==='call'?'Off. You can still click the notes on the neck.':(PL.mod&&PL.mod.kind==='bend'?'Off. You can still compare your bend with the target by ear.':'Off. You can still tap "I played it" to check yourself.')));
 }
 function showPlay(M0){
   leavePlay(); PL.mod=M0; showView('play'); updateStat();
-  if(!boardP) boardP=createBoard($('#boardP'),function(s,f){pluck(OPEN[s]+f); boardP.vib(s)});
+  if(!boardP) boardP=createBoard($('#boardP'),function(s,f){pluck(OPEN[s]+f); boardP.vib(s); if(typeof ecClick==='function') ecClick(s,f)});
   $('#pWhere').textContent='Practice · '+M0.tier; $('#pTitle').textContent=M0.name;
   $('#pResult').hidden=true; $('#pMain').hidden=false;
   $('#pCfg').hidden=(M0.kind!=='scale'); if(M0.kind==='scale') cfgScaleUI();
@@ -27,7 +27,7 @@ function renderPrimer(M0,mainEl,resEl,go){
   mkBtn(pa,'Start','primary',function(){mainEl.hidden=false; resEl.hidden=true; go()});
   mkBtn(pa,'Back to the map','',function(){location.hash='map'});
 }
-function leavePlay(){clearTimeout(PL.nt); clearInterval(PL.timer); PL.timer=null; PL.state='idle'; if(window.clStop) clStop(); if(window.rhythmStop) rhythmStop(); if(Mic.on||Mic.pending){micStop(); micUI(false);}}
+function leavePlay(){clearTimeout(PL.nt); clearInterval(PL.timer); PL.timer=null; PL.state='idle'; if(window.clStop) clStop(); if(window.rhythmStop) rhythmStop(); if(window.ecStop) ecStop(); if(window.bnStop) bnStop(); if(Mic.on||Mic.pending){micStop(); micUI(false);}}
 function scaleRun(root,k,dir){
   var pcs=scpcs(root,k).concat([root]), up=pcs, down=pcs.slice(0,-1).reverse();
   if(dir==='down') return pcs.slice().reverse();
@@ -54,6 +54,8 @@ function startPlay(){
   $('#pResult').hidden=true; $('#pMain').hidden=false;
   PL.even=[];
   if(M0.kind==='rhythm'){ rhythmStart(M0); return; }
+  if(M0.kind==='call'){ ecStart(M0); return; }
+  if(M0.kind==='bend'){ bnStart(M0); return; }
   if(M0.kind==='scale') onsStart();
   if(M0.kind==='tune'){PL.state='tuner'; $('#pStep').textContent='Tuner'; $('#pPrompt').textContent='Pluck a string'; playSetFb(''); typeInto($('#pBubble'),'Pluck one string at a time. The needle shows how far you are from the nearest note. Tune each string to '+TUNINGS[tuningId()].names.join(' ').toUpperCase()+'.'); boardP.clearOrbs(); return;}
   if(M0.kind==='note'){var last=-1; for(var i=0;i<M0.rounds;i++){var p; do{p=rnd(12)}while(p===last); last=p; PL.items.push({type:'seq',title:'Play any '+NAMES[p],notes:[p],labels:[NAMES[p]],midi:[48+((p-0+12)%12)]});}}
@@ -135,7 +137,7 @@ function showPlayResult(){
   PL.state='done'; $('#pMain').hidden=true; var rv=$('#pResult'); rv.hidden=false;
   var M0=PL.mod,total=PL.items.length,prev=save.best[M0.id],isBest=(prev===undefined||PL.clean>prev);
   if(isBest){save.best[M0.id]=PL.clean; persist();}
-  rv.innerHTML='<h3>'+PL.clean+' of '+total+' clean</h3><p>'+(PL.even&&PL.even.length?'Average timing wobble '+Math.round(PL.even.reduce(function(a,x){return a+x},0)/PL.even.length)+'% of the gap between notes (best ever '+save.evenBest+'%). ':'')+(total-PL.clean>0?(total-PL.clean)+' needed a skip or a wrong note first. ':'')+(isBest?'New best score.':'Best so far: '+prev+' of '+total+'.')+'</p><div class="acts" id="pra"></div>';
+  rv.innerHTML='<h3>'+PL.clean+' of '+total+' clean</h3><p>'+(PL.even&&PL.even.length?'Average timing wobble '+Math.round(PL.even.reduce(function(a,x){return a+x},0)/PL.even.length)+'% of the gap between notes (best ever '+save.evenBest+'%). ':'')+(total-PL.clean>0?(total-PL.clean)+(M0.kind==='bend'?' needed more than one try or a skip. ':(M0.kind==='call'?' had a wrong note, a hint or a skip. ':' needed a skip or a wrong note first. ')):'')+(M0.kind==='call'?ecNote():(M0.kind==='bend'?bnText():''))+(isBest?'New best score.':'Best so far: '+prev+' of '+total+'.')+'</p><div class="acts" id="pra"></div>';
   mkBtn($('#pra'),'Go again','primary',function(){startPlay()});
   mkBtn($('#pra'),'Back to the map','',function(){location.hash='map'});
 }
