@@ -22,7 +22,7 @@ def until(fn, secs=60):
         time.sleep(1)
 class Page:
     """The app's page. Connects again when the app was restarted."""
-    def __init__(self): self.ws = None; self.n = 0
+    def __init__(self): self.ws = None; self.n = 0; self.lost = 0
     def connect(self):
         pid = until(lambda: sh('pidof ' + APP))
         adb('forward', 'tcp:9333', 'localabstract:webview_devtools_remote_' + pid.split()[0])
@@ -32,6 +32,13 @@ class Page:
         p = until(find, 120)
         self.ws = websocket.create_connection(p['webSocketDebuggerUrl'], timeout=60, suppress_origin=True)
     def js(self, code, gesture=True):
+        try: return self.run(code, gesture)
+        except (websocket.WebSocketException, OSError) as e:
+            # Say why: the app or its page may have died, which is a bug, or the emulator dropped the connection, which is not
+            log = [l for l in adb('logcat', '-d', '-b', 'all', check=False).splitlines() if re.search(r'FATAL|Fatal signal|enderer process|am_proc_died|am_kill|am_anr|lowmemorykiller|ANR in|has died', l)]
+            print('NOTE lost the page (%s), app %s\n  ' % (e, sh('pidof ' + APP) or 'NOT RUNNING') + '\n  '.join(log[-25:]), flush=True)
+            self.lost += 1; adb('reconnect', check=False); adb('wait-for-device'); self.connect(); return self.run(code, gesture)
+    def run(self, code, gesture):
         self.n += 1
         self.ws.send(json.dumps({'id': self.n, 'method': 'Runtime.evaluate', 'params': {'expression': code, 'awaitPromise': True, 'returnByValue': True, 'userGesture': gesture}}))
         while True:
