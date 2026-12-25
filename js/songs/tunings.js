@@ -45,6 +45,8 @@ function tuneVoicings(c){
   found.sort(function(a,b){ return b.score-a.score; });
   return (TUNE_CACHE[key]=found);
 }
+/* the same chord's shape in standard tuning, whatever tuning is chosen */
+function chordShapeStd(sym){ var id=save.tuning; if(tuningId()==='std') return chordShape(sym); save.tuning='std'; applyTuning(); try{ return chordShape(sym); } finally{ save.tuning=id; applyTuning(); } }
 function tuneShapeFor(c){ var v=tuneVoicings(c); return v.length?mkShape(v[0].frets,c):null; }
 (function(){
   var baseShape=chordShape, baseOpts=chordShapeOptions;

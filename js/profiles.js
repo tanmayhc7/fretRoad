@@ -17,13 +17,15 @@ function profileSummary(p){
   return {id:p.id,name:p.name,color:PROFILE_COLORS[p.color%PROFILE_COLORS.length],cleared:(raw.passed||[]).length,total:LEVELS.length,passed:(raw.passed||[]).length,streak:profileStreak(w),level:w.level||'',practisedToday:!!(w.days&&w.days.hasOwnProperty(tk)),active:p.id===PROFILES.active,songs:(raw.songs||[]).length};
 }
 function profileSummaries(){ return PROFILES.list.map(profileSummary); }
-function profileSwitch(id){ profilesFresh(); if(!profileById(id)||id===PROFILES.active) return; try{ persist(); }catch(e){} PROFILES.active=id; profilesStore(); location.hash='map'; location.reload(); }
+/* the tester build keeps one save of its own, and leaves the real players alone */
+function profileSwitch(id){ if(TESTER) return; profilesFresh(); if(!profileById(id)||id===PROFILES.active) return; try{ persist(); }catch(e){} PROFILES.active=id; profilesStore(); location.hash='map'; location.reload(); }
 function profileAdd(name){
   name=String(name||'').trim().slice(0,24); if(!name) return null; profilesFresh();
   var id='p'+Date.now().toString(36)+Math.floor(Math.random()*100).toString(36); PROFILES.list.push({id:id,name:name,color:PROFILES.list.length%PROFILE_COLORS.length}); if(!profilesStore()){ PROFILES.list.pop(); return null; } return id;
 }
 function profileRename(id,name){ profilesFresh(); var p=profileById(id); name=String(name||'').trim().slice(0,24); if(!p||!name) return false; p.name=name; profilesStore(); return true; }
 function profileRemove(id){
+  if(TESTER) return false;
   profilesFresh();
   if(PROFILES.list.length<2||id===aiMainId()) return false; var p=profileById(id); if(!p) return false;   /* the first player is always the main one */
   try{ localStorage.removeItem(profileKey(id)); }catch(e){} aiShareForget(id);
@@ -32,7 +34,7 @@ function profileRemove(id){
 }
 /* the Players section of Settings */
 function profilesRender(){
-  var host=document.getElementById('prefPlayers'); if(!host) return; host.innerHTML=''; profilesFresh();
+  var host=document.getElementById('prefPlayers'); if(!host) return; host.innerHTML=''; if(TESTER){ host.textContent='The tester build has one player of its own. Your real players are untouched.'; return; } profilesFresh();
   profileSummaries().forEach(function(s){
     var row=document.createElement('div'); row.className='plrow';
     var dot=document.createElement('i'); dot.className='pldot'; dot.style.background=s.color; row.appendChild(dot);

@@ -6,7 +6,7 @@ ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PAGE='file://'+os.environ.get('FR_PAGE',ROOT+'/index.html')
 COACH={'facts':[{'t':'level: intermediate','d':1},{'t':'goal: solo over blues','d':2}],'log':[{'bpm':80,'ok':True}],
        'chat':[{'role':'user','content':'Make me a plan'},{'role':'assistant','content':'Here is your plan.'}],
-       'plan':{'title':'Blues in A','chords':'A D E','bpm':70,'target':110},'week':{'days':[{'d':'Mon','t':'Shuffle'}]},'tip':{'day':'2026-12-20','t':'Mute with the palm'},
+       'plan':{'title':'Blues in A','chords':'A D E','bpm':70,'target':110},'week':{'days':[{'d':'Mon','t':'Shuffle','steps':['5 min: shuffle']}]},'tip':{'day':'2026-12-20','t':'Mute with the palm'},
        'routine':{'items':['warm up','shuffle']}}
 S=json.dumps({'done':[1,2,3],'passed':[1,2,3],'best':{'1':4},'intro':True,'story':'heer','chSeen':[1],'coach':COACH})
 AIC=json.dumps({'provider':'anthropic','vals':{'anthropic':{'base':'https://api.anthropic.com','model':'claude-sonnet-5-5','key':'sk-SECRET-123'}}})

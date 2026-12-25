@@ -74,7 +74,7 @@ function drTickSecond(){
   if(DR.day!==cxDay()||!drToday()){ drTimerStop(); drRefresh(); return; }
   DR.left-=drElapsed(DR); if(DR.left>0){ drPill(); drLive(); return; }
   var k=DR.idx,t=drToday(); clearInterval(DR.timer); DR.timer=0; DR.idx=-1;
-  try{ strum([64,67,72,76],.09); }catch(e){} if(navigator.vibrate) try{ navigator.vibrate(200); }catch(e){}
+  try{ niMute(1500,[64,67,72,76]); strum([64,67,72,76],.09); }catch(e){} if(navigator.vibrate) try{ navigator.vibrate(200); }catch(e){}
   var all=drTick(k,true),st=t?drSteps(t.day):[],next=-1,a=t?drTicks(t):[];
   for(var j=k+1;j<st.length;j++) if(a.indexOf(j)<0){ next=j; break; }
   toast(all?'Routine done for today. Nice work.':(next>=0?'Time. Next: '+drPlain(st[next].text).slice(0,60):'Time. Part done.'));

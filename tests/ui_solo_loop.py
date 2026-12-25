@@ -16,7 +16,7 @@ def page(b,w=1280,h=1000,save=SAVE):
     ctx.add_init_script("window.__FRETROAD_TEST={};try{ if(!localStorage.getItem('fretroad-v1')) localStorage.setItem('fretroad-v1',%s)}catch(e){}"%json.dumps(json.dumps(save)))
     pg=ctx.new_page(); pg.on('pageerror',lambda e:errs.append(str(e))); pg.goto(URL); pg.wait_for_selector('#v-map:not([hidden])')
     pg.evaluate("""()=>{ window.micStart=function(cb){ Mic.on=true; Mic.an=null; Mic.gate=.01; cb(true); }; window.micStop=function(){ Mic.on=false; Mic.an=null; };
-      window.hear=function(pc,ago,m){ m=m||(60+(pc%12)); soHeard({midi:m,pc:m%12,name:NAMES[m%12],t:performance.now()-(ago||0)}); };
+      window.hear=function(pc,ago,m){ m=m||(60+(pc%12)); soHeard({midi:m,pc:m%12,name:NAMES[m%12],t:performance.now()-(ago||0)+SO_LAG}); };
       window.idxs=[]; var js=jamShow; jamShow=function(i,b){ if(b===0) idxs.push(i); return js.apply(this,arguments); }; }""")
     return pg
 def song(pg,h):
@@ -68,7 +68,7 @@ with sync_playwright() as p:
     ev("location.hash='map'"); pg.wait_for_selector('#v-map:not([hidden])'); check('leaving stops it all',ev("!SO.on&&!J.running&&!NI.timer&&!Mic.on"))
     ev("save.solo=[null,5,{n:3},{n:'x'}]"); check('damaged solo history is ignored',ev("soCoachText()")=='')
     song(pg,'j:pop:7'); pg.click('#jSolo'); pg.click('#jGo'); ev("location.hash='jam-j:blues:9'"); pg.wait_for_function("/blues/.test(J.title)"); check('going straight to another song stops the band and the coach',ev("!J.running&&!BK.on&&!SO.on"))
-    ev("window.micStart=function(cb){ cb(false,window.micMsg); }; micMsg='The microphone is blocked for this page. Allow it in your browser, or tap \"I played it\" to check yourself.'"); pg.click('#jSolo'); a1=pg.inner_text('#soNow'); ev("micMsg='No microphone was found. You can still tap \"I played it\".'"); pg.click('#jSolo'); a2=pg.inner_text('#soNow'); ev("micMsg='Audio is not available in this browser.'"); pg.click('#jSolo')
+    ev("window.micStart=function(cb){ cb(false,window.micMsg); }; micMsg='The microphone is blocked for this page. Allow it in your browser.'"); pg.click('#jSolo'); a1=pg.inner_text('#soNow'); ev("micMsg='No microphone was found.'"); pg.click('#jSolo'); a2=pg.inner_text('#soNow'); ev("micMsg='Audio is not available in this browser.'"); pg.click('#jSolo')
     check('mic trouble is told without the drill button',(a1,a2,pg.inner_text('#soNow'))==('The microphone is blocked for this page. Allow it in your browser.','No microphone was found.','Audio is not available in this browser.'),(a1,a2,pg.inner_text('#soNow')))
     # a phone
     ph=page(b,390,844); song(ph,'j:dorian:2'); ph.click('#jSolo'); ph.evaluate("J.count=false"); ph.click('#jGo'); ph.wait_for_function("SO.ch.length>0"); ph.evaluate("hear(5)"); check('phone: no sideways page scroll',ph.evaluate("document.documentElement.scrollWidth<=390"),ph.evaluate("document.documentElement.scrollWidth"))

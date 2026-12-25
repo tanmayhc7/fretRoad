@@ -1,6 +1,8 @@
 /* Shared constants, helpers, saved progress */
 /* Shown in Settings. Change it with: python3 tools/version.py bump */
-var APP_VERSION='0.3.0', APP_BUILD=8;
+/* inside the iPhone app ('ios') or the Android app ('android'); '' on the web */
+var IN_APP=location.protocol==='fretroad:'?'ios':(window.FretRoadAndroid?'android':'');
+var APP_VERSION='0.3.0', APP_BUILD=9;
 var $=function(s,r){return (r||document).querySelector(s)};
 var RM=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
 var NAMES=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
@@ -29,7 +31,7 @@ function saveClean(o){
   if(o.neck!==undefined&&!obj(o.neck)) delete o.neck;
   if(o.songs!==undefined) o.songs=Array.isArray(o.songs)?o.songs.filter(obj):[];
   var w=obj(o.coach)&&o.coach.week; if(w&&Array.isArray(w.days)){ w.days=w.days.map(function(d){ d=obj(d)?d:{focus:'Practice'}; if(d.focus!==undefined&&typeof d.focus!=='string') d.focus='Practice';
-    var st=Array.isArray(d.steps)?d.steps:(typeof d.steps==='string'?[d.steps]:[]); if((d.steps!==undefined&&!Array.isArray(d.steps))||st.some(function(s){ return typeof s!=='string'; })){ d.steps=st.filter(function(s){ return typeof s==='string'; }); delete d.demos; } return d; }); }
+    var st=Array.isArray(d.steps)?d.steps:(typeof d.steps==='string'?[d.steps]:[]); if(!Array.isArray(d.steps)||st.some(function(s){ return typeof s!=='string'; })){ d.steps=st.filter(function(s){ return typeof s==='string'; }); delete d.demos; } return d; }); }
   return o;
 }
 function profileKey(id){ return id==='p1'?'fretroad-v1':'fretroad-v1-'+id; }
@@ -38,7 +40,23 @@ try{var raw=localStorage.getItem(KEY); if(raw){var o=JSON.parse(raw); if(o&&type
 if(TESTER&&!save.done.length){ var allIds=[]; for(var ti=1;ti<=19;ti++) allIds.push(ti); for(var tj=20;tj<=25;tj++) allIds.push(tj); save={done:allIds.slice(),passed:allIds.slice(),best:{},intro:true,story:'road',chSeen:[1,2,3,4],tour:1,warm:null}; }
 if(!save.passed) save.passed=[];
 if(!save.best) save.best={};
-function persist(){try{localStorage.setItem(KEY,JSON.stringify(save)); return true;}catch(e){ storeWarn(); return false; }}
+var SAVE_RAW=null; try{ SAVE_RAW=localStorage.getItem(KEY); }catch(e){}   /* what this page last read or wrote */
+function persist(){try{var s=JSON.stringify(save); localStorage.setItem(KEY,s); SAVE_RAW=s; return true;}catch(e){ storeWarn(); return false; }}
+/* the same player open in another tab saved something: take it over, or the next save here would undo it */
+function saveAdopt(){
+  var raw,o; try{ raw=localStorage.getItem(KEY); if(!raw||raw===SAVE_RAW) return false; o=JSON.parse(raw); }catch(e){ return false; }
+  if(!o||typeof o!=='object'||Array.isArray(o)||!o.done) return false;
+  var was=save; SAVE_RAW=raw; save=saveClean(o); if(!save.passed) save.passed=[]; if(!save.best) save.best={};
+  if(typeof CO!=='undefined'&&CO.saveRef===was) CO.saveRef=CO.busy||CO.rec||!$('#v-coach').hidden?save:null;   /* a coach session in use here goes on; one that is not is read again */
+  if(typeof applyPrefs==='function'){ applyPrefs(); syncLefty(); } redrawOpen(); return true;
+}
+addEventListener('storage',function(e){ if(e.key===KEY) saveAdopt(); });
+document.addEventListener('visibilitychange',function(){ if(!document.hidden) saveAdopt(); });   /* a sleeping tab may have missed the news */
+/* the screens that only list what is saved, drawn again after the save was replaced */
+function redrawOpen(){
+  if(typeof views==='undefined') return; var v=function(k){ var e=$('#v-'+k); return !!e&&!e.hidden; };
+  if(v('map')) drawMap(); if(v('neck')) nkShow(); if(v('songs')) showSongs(); updateStat();
+}
 /* storage is full or switched off: say so, once a visit, instead of losing the progress without a word */
 var STORE_WARNED=false;
 function storeWarn(){ if(STORE_WARNED) return; STORE_WARNED=true; setTimeout(function(){ toast('This browser could not save your progress: its storage is full or switched off. Use Download progress in Settings to keep a copy.',9000); },600); }

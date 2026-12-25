@@ -33,7 +33,7 @@ with sync_playwright() as p:
     # tester build
     g=page('p1',{**share({'state':'asked'}),'fretroad-ai-p2':M('ana')}); g.goto(URL+'?tester=1'); g.wait_for_timeout(400); g.evaluate("openPrefs()")
     check('4c tester has no Review button',g.locator('#prefPlayers .btn:has-text("Review")').count()==0); g.evaluate("profileRemove('p2')")
-    check('4d removing a player in the tester removes their key',g.evaluate("localStorage.getItem('fretroad-ai-p2')") is None); g.context.close()
+    check('4d the tester cannot remove a real player or their key',g.evaluate("localStorage.getItem('fretroad-ai-p2')") is not None and g.evaluate("PROFILES.list.some(p=>p.id==='p2')")); g.context.close()
     # 5 Escape
     g=page('p2'); g.keyboard.press('Escape'); check('5 Escape closes the new player\'s question',g.evaluate("document.querySelector('#aiAskOverlay').hidden")); g.context.close()
     # 6 brand new player: question first, story picker still there afterwards

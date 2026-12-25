@@ -38,9 +38,9 @@ function ctPlan(o,base){
   p.step=ctNum(o.step!==undefined?o.step:(targetChanged||base.step===undefined?ctLadderStep(p.start,p.target):base.step),1,30,4);
   p.bpm=ctNum(o.practice!==undefined?o.practice:(targetChanged||o.start!==undefined||base.bpm===undefined?p.start:base.bpm),30,p.target,p.start);
   p.secs=ctNum(o.takeSeconds!==undefined?o.takeSeconds:base.secs,15,180,60);
-  p.strum=String(o.strum!==undefined?o.strum:(base.strum||'')).slice(0,24);
+  p.strum=String(o.strum!==undefined&&o.strum!==null?o.strum:(base.strum||'')).slice(0,24);
   p.guide=/^(click|countin|free)$/.test(o.guide)?o.guide:(base.guide||'click');
-  p.notes=String(o.notes!==undefined?o.notes:(base.notes||'')).slice(0,400);
+  p.notes=String(o.notes!==undefined&&o.notes!==null?o.notes:(base.notes||'')).slice(0,400);
   return p;
 }
 /* the chord that sounds at beat k (the chord list loops) and whether beat k is a chord change */
