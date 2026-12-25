@@ -21,7 +21,9 @@ function easyHardness(frets){
   var lo=Math.min.apply(null,fr.map(function(x){return x.f})), hi=Math.max.apply(null,fr.map(function(x){return x.f}));
   var atLo=fr.filter(function(x){return x.f===lo}), a=atLo[0].i, z=atLo[atLo.length-1].i, barreLen=0;
   var openInside=false; for(var i=a;i<=z;i++) if(frets[i]===0) openInside=true;
-  if(atLo.length>=2&&!openInside) barreLen=z-a+1;   /* one finger can lie flat over lo from string a to z */
+  if(atLo.length>=2&&!openInside) barreLen=z-a+1;
+  if(barreLen>=3&&fr.length<=4&&frets.indexOf(0)>-1) barreLen=0;   /* D, A, Dmaj7: open strings ring and there is a finger for every note */
+  /* one finger can lie flat over lo from string a to z */
   var fingers=barreLen?fr.length-atLo.length+1:fr.length;
   var span=hi-lo, barre=barreLen>=3, stretch=span>=4;
   return {barre:barre,barreLen:barreLen,stretch:stretch,span:span,fingers:fingers,hard:barre||stretch||fingers>4};

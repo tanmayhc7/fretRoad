@@ -43,7 +43,7 @@ function warmPickEx(lvl,track){
   });
 }
 function warmPool(lvl,track){ return FINGER_EX[lvl].concat(warmPickEx(lvl,track||warmTrack()||'finger')); }
-function warmLevel(){ var l=warmData().level; return FINGER_EX[l]?l:null; }
+function warmLevel(){ var l=warmData().level; return Object.prototype.hasOwnProperty.call(FINGER_EX,l)?l:null; }
 function warmFind(id){ var f=null; Object.keys(FINGER_EX).forEach(function(k){ ['strum','finger'].forEach(function(t){ warmPool(k,t).forEach(function(x){ if(x.id===id) f=x; }); }); }); return f||WARM_DO.filter(function(x){return x.id===id})[0]||null; }
 function exerciseFor(d,bump){
   var pool=warmPool(warmLevel()||'beginner'), L=pool.length, n=dayIndex(d), cyc=Math.floor(n/L), pos=((n%L)+L)%L, order=sshuffle(pool.map(function(_,i){return i}),srand(cyc*2654435761+1));
@@ -180,7 +180,7 @@ function warmRender(){
   var pk=ex.pick; if(pk) phrases=[]; var anim=phrases.length||pk;
   if(bpm&&anim) metroSet('bpm',bpm);
   if(pk) pkMount(card.querySelector('#wAnim'),mslot,{id:ex.id,kind:pk.kind,chords:pk.chords,pattern:pk.pattern,per:pk.per,noPlay:true,tip:WARM_TIP[pk.kind==='strum'?'strum':'finger'],legend:WARM_KEY[pk.kind==='strum'?'strum':'finger']});
-  else if(phrases.length) faMount(card.querySelector('#wAnim'),mslot,{id:ex.id,phrases:phrases,per:ex.per||1,loop:true,noPlay:true,tip:ex.cue||''});
+  else if(phrases.length) faMount(card.querySelector('#wAnim'),mslot,{id:ex.id,phrases:phrases,per:ex.per||1,loop:true,noPlay:true,slow:!bpm,tip:ex.cue||''});
   var go=mkBtn(row,'Start the timer','primary',function(){
     if(W.timer){ warmStop(); go.textContent='Resume'; return; }
     /* one exercise sounds at a time */

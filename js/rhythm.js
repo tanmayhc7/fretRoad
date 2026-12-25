@@ -88,7 +88,8 @@ RH.tap=function(){rhythmTap()};
 function rhythmTap(){ if(RH.running) rhOnset(performance.now()); else { initAudio(); pluck(52,0,.5); } }
 function rhOnset(t){ if(RH.running&&t>=RH.win[0]&&t<=RH.win[1]) RH.onsets.push(t); }
 function rhythmGo(){
-  var it=RH.item; initAudio(); if(!ac) return; if(ac.state==='suspended') ac.resume();
+  var it=RH.item; initAudio(); if(!ac) return; audioWake();
+  if(MT.on) metroStop();   /* the round brings its own click */
   it.fresh=false; var sd=it.slotMs/1000,n=it.slots.length,start=ac.currentTime+.45,tp=start+n*sd*(it.dummy?2:1),off=performance.now()-ac.currentTime*1000;
   clicksCancel(RH_CLICKS); var click=function(t,l){ RH_CLICKS.push(clickAt(t,l)); };
   RH.cin=[]; for(var ci=0;ci<n;ci++) if(it.beat[ci]) RH.cin.push((start+ci*sd)*1000+off);

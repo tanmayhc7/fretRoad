@@ -13,7 +13,8 @@ function bkUrlClean(v){
 function bkSlug(s){ return String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,24); }
 function bkAiOut(){
   if(typeof aiCfg!=='function') return null; var c=aiOwnCfg(); if(!c||!c.provider) return null;   /* never another player's model */
-  var o={provider:c.provider,vals:{}}; Object.keys(c.vals||{}).forEach(function(p){ var v=c.vals[p]||{},w={};
+  var o={provider:c.provider,vals:{}}; Object.keys(c.vals||{}).forEach(function(p){ if(!Object.prototype.hasOwnProperty.call(AI.providers,p)) return;   /* a provider this page does not know: there is no telling which of its fields is the key */
+    var v=c.vals[p]||{},w={};
     Object.keys(v).forEach(function(k){ var f=typeof AI!=='undefined'&&AI.providers[p]?AI.providers[p].fields.filter(function(x){return x.key===k})[0]:null;
       if(!BK_SECRET.test(k)&&!(f&&f.secret)) w[k]=bkUrlClean(v[k]); }); o.vals[p]=w; });
   return o;
@@ -33,7 +34,10 @@ function bkAiIn(o){
       cur[k]=v[k]; });
     if(moved) known[p].fields.forEach(function(f){ if((f.secret||BK_SECRET.test(f.key))&&cur[f.key]){ delete cur[f.key]; if(p===(c.provider||o.provider)) BK_DROPPED=true; } }); });
   var had=has.call(known,c.provider||'')&&known[c.provider].fields.every(function(f){ return f.optional||!!String(((c.vals[c.provider]||{})[f.key]!==undefined?c.vals[c.provider][f.key]:f.def)||'').trim(); });
-  if(!had) c.provider=o.provider;
+  if(!had){ c.provider=o.provider;
+    /* an OpenAI-compatible server may work without a key, but hardly one out on the internet: ask for it instead of failing at the first question */
+    var v=aiValues(c.provider,c),F=known[c.provider].fields,at=F.filter(function(f){ return /^(base|url)$/i.test(f.key); })[0],sec=F.filter(function(f){ return f.secret; })[0];
+    if(at&&sec&&!String(v[sec.key]||'').trim()&&!aiUrlOk(String(v[at.key]||'').trim().replace(/^https/i,'http'))) c.needKey=c.provider; }
   aiSaveCfg(c); return true;
 }
 function bkCoachCount(c){ c=c&&typeof c==='object'?c:{}; return {facts:Array.isArray(c.facts)?c.facts.length:0,chat:Array.isArray(c.chat)?c.chat.length:0,takes:Array.isArray(c.log)?c.log.length:0,plan:!!c.plan,week:!!c.week}; }
@@ -57,13 +61,16 @@ function importProgress(file){
     p.passed=Array.isArray(p.passed)?p.passed:[]; p.best=p.best&&typeof p.best==='object'?p.best:{}; p.chSeen=Array.isArray(p.chSeen)?p.chSeen:[];
     if(p.coach!==undefined&&(!p.coach||typeof p.coach!=='object'||Array.isArray(p.coach))) delete p.coach;
     if(typeof CO!=='undefined'&&CO.rec&&typeof coachStopTake==='function') coachStopTake(true);
+    /* a practice timer belongs to the plan being replaced */
+    if(typeof drTimerStop==='function') drTimerStop(); if(typeof warmStop==='function') warmStop(); if(typeof drPill==='function') drPill();
     save=saveClean(p); save.intro=true; persist(); viewCh=-1; var ai=bkAiIn(o.ai);
-    if(typeof applyPrefs==='function') applyPrefs();
+    if(typeof applyPrefs==='function'){ applyPrefs(); syncLefty(); }
     if(window.applyStory) applyStory(); drawMap(); updateStat();
     /* drop the old coach session now, so a reply still on its way cannot write into the new save; if the coach is open, reopen it */
     if(typeof CO!=='undefined'&&CO.loaded&&typeof coachLoadSession==='function'){ coachLoadSession(); CO.saveRef=null; }
     if(typeof coachRefreshAI==='function'&&typeof CO!=='undefined'&&CO.built) coachRefreshAI();
     if(typeof showCoach==='function'&&$('#v-coach')&&!$('#v-coach').hidden) showCoach();
+    if(typeof showWarm==='function'&&$('#v-warm')&&!$('#v-warm').hidden) showWarm();
     if(typeof prefsSync==='function'&&$('#prefOverlay')&&!$('#prefOverlay').hidden) prefsSync();
     var n=bkCoachCount(save.coach),bits=[save.done.length+' stops cleared'];
     if(n.facts) bits.push(n.facts+' coach note'+(n.facts===1?'':'s'));

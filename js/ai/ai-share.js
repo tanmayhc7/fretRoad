@@ -112,7 +112,7 @@ function aiShareStart(){
 var AI_NEWS=0;
 function aiShareNews(){
   if(TESTER||AI_NEWS||(aiIsMain()?!aiSharePending().length:!(aiShareRec(aiMeId())||{}).state)) return;
-  AI_NEWS=setInterval(function(){ if(document.querySelector('.overlay:not([hidden])')||(typeof TR!=='undefined'&&TR.on)||(typeof CO!=='undefined'&&(CO.rec||CO.starting))||(typeof W!=='undefined'&&W.timer)) return;
+  AI_NEWS=setInterval(function(){ if(document.querySelector('.overlay:not([hidden])')||(typeof TR!=='undefined'&&TR.on)||(typeof CO!=='undefined'&&(CO.rec||CO.starting))||(typeof W!=='undefined'&&W.timer)||(typeof DR!=='undefined'&&DR.timer)) return;
     clearInterval(AI_NEWS); AI_NEWS=0; aiShareTell(); aiReviewRequests(); },400);
 }
 /* another tab changed a request or a model */

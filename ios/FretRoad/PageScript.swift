@@ -11,11 +11,14 @@ enum PageScript {
       if (session) {
         session.type = 'playback';
         if (media && media.getUserMedia) {
-          var original = media.getUserMedia.bind(media), live = 0;
-          var release = function () { if (live === 0) session.type = 'playback'; };
+          var original = media.getUserMedia.bind(media), live = 0, pending = 0;
+          // An older stream may be let go while a new one is still opening: only the last one out turns recording off.
+          var release = function () { if (live === 0 && pending === 0) session.type = 'playback'; };
           media.getUserMedia = function (constraints) {
+            pending++;
             session.type = 'play-and-record';
             return original(constraints).then(function (stream) {
+              pending--;
               stream.getTracks().forEach(function (track) {
                 var stop = track.stop.bind(track), stopped = false;
                 live++;
@@ -25,7 +28,7 @@ enum PageScript {
                 };
               });
               return stream;
-            }, function (error) { release(); throw error; });
+            }, function (error) { pending--; release(); throw error; });
           };
         }
       }

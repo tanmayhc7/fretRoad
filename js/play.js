@@ -10,7 +10,7 @@ function micUI(on,msg){
   $('#micState').textContent=msg||(on?'Listening. Play near the mic, one note at a time.':'Off. You can still tap "I played it" to check yourself.');
 }
 function showPlay(M0){
-  PL.mod=M0; showView('play'); updateStat();
+  leavePlay(); PL.mod=M0; showView('play'); updateStat();
   if(!boardP) boardP=createBoard($('#boardP'),function(s,f){pluck(OPEN[s]+f); boardP.vib(s)});
   $('#pWhere').textContent='Practice · '+M0.tier; $('#pTitle').textContent=M0.name;
   $('#pResult').hidden=true; $('#pMain').hidden=false;
@@ -55,7 +55,7 @@ function startPlay(){
   PL.even=[];
   if(M0.kind==='rhythm'){ rhythmStart(M0); return; }
   if(M0.kind==='scale') onsStart();
-  if(M0.kind==='tune'){PL.state='tuner'; $('#pStep').textContent='Tuner'; $('#pPrompt').textContent='Pluck a string'; playSetFb(''); typeInto($('#pBubble'),'Pluck one string at a time. The needle shows how far you are from the nearest note. Tune each string to E A D G B E.'); boardP.clearOrbs(); return;}
+  if(M0.kind==='tune'){PL.state='tuner'; $('#pStep').textContent='Tuner'; $('#pPrompt').textContent='Pluck a string'; playSetFb(''); typeInto($('#pBubble'),'Pluck one string at a time. The needle shows how far you are from the nearest note. Tune each string to '+TUNINGS[tuningId()].names.join(' ').toUpperCase()+'.'); boardP.clearOrbs(); return;}
   if(M0.kind==='note'){var last=-1; for(var i=0;i<M0.rounds;i++){var p; do{p=rnd(12)}while(p===last); last=p; PL.items.push({type:'seq',title:'Play any '+NAMES[p],notes:[p],labels:[NAMES[p]],midi:[48+((p-0+12)%12)]});}}
   else if(M0.kind==='chord'){
     for(var j=0;j<M0.rounds;j++){var sh=shapeBy(pick(M0.pool)), strs=[];
@@ -135,7 +135,7 @@ function showPlayResult(){
   PL.state='done'; $('#pMain').hidden=true; var rv=$('#pResult'); rv.hidden=false;
   var M0=PL.mod,total=PL.items.length,prev=save.best[M0.id],isBest=(prev===undefined||PL.clean>prev);
   if(isBest){save.best[M0.id]=PL.clean; persist();}
-  rv.innerHTML='<h3>'+PL.clean+' of '+total+' clean</h3><p>'+(PL.even&&PL.even.length?'Average timing wobble '+Math.round(PL.even.reduce(function(a,x){return a+x},0)/PL.even.length)+'% of the gap between notes (best ever '+save.evenBest+'%). ':'')+(PL.done-PL.clean>0?(PL.done-PL.clean)+' needed a skip or a wrong note first. ':'')+(isBest?'New best score.':'Best so far: '+prev+' of '+total+'.')+'</p><div class="acts" id="pra"></div>';
+  rv.innerHTML='<h3>'+PL.clean+' of '+total+' clean</h3><p>'+(PL.even&&PL.even.length?'Average timing wobble '+Math.round(PL.even.reduce(function(a,x){return a+x},0)/PL.even.length)+'% of the gap between notes (best ever '+save.evenBest+'%). ':'')+(total-PL.clean>0?(total-PL.clean)+' needed a skip or a wrong note first. ':'')+(isBest?'New best score.':'Best so far: '+prev+' of '+total+'.')+'</p><div class="acts" id="pra"></div>';
   mkBtn($('#pra'),'Go again','primary',function(){startPlay()});
   mkBtn($('#pra'),'Back to the map','',function(){location.hash='map'});
 }
@@ -150,7 +150,7 @@ function playTick(){
   $('#tNeedle').style.left=n?(50+Math.max(-50,Math.min(50,n.cents))*0.9)+'%':'50%';
   $('#tNeedle').classList.toggle('in',!!n&&Math.abs(n.cents)<=8);
   if(PL.mod&&PL.mod.kind==='tune'){
-    if(n){var best=0,bd=99; [40,45,50,55,59,64].forEach(function(m,i){var d=Math.abs(n.midi-m); if(d<bd){bd=d;best=m}}); $('#tNear').textContent=bd<=1?('Closest string: '+octName(best)):'';}
+    if(n){var best=0,bd=99; TUNINGS[tuningId()].open.forEach(function(m,i){var d=Math.abs(n.midi-m); if(d<bd){bd=d;best=m}}); $('#tNear').textContent=bd<=1?('Closest string: '+octName(best)):'';}
     return;
   }
   if(PL.state!=='listen'||now<PL.muteUntil) return;
@@ -178,5 +178,6 @@ $('#micBtn').addEventListener('click',function(){
   this.disabled=true; $('#micState').textContent='Asking for the microphone… stay quiet for a second.';
   micStart(function(ok,msg){ if(ok) micUI(true); else micUI(false,msg); });
 });
+document.addEventListener('miclost',function(){ if(!$('#v-play').hidden) micUI(false,'The microphone stopped: it was unplugged or switched off. Turn it on again to go on.'); });
 $('#pBack').addEventListener('click',function(){location.hash='map'});
 

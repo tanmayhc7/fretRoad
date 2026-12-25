@@ -22,6 +22,7 @@ function tourBuild(){
   $('#tNext').addEventListener('click',function(){ if(TR.i>=TOUR_STEPS.length-1) tourEnd(); else {TR.i++; tourShow();} });
   document.addEventListener('keydown',function(e){ if(!TR.on) return; if(e.key==='Escape') tourEnd(); else if(e.key==='ArrowRight') $('#tNext').click(); else if(e.key==='ArrowLeft') $('#tBack').click(); });
   addEventListener('resize',function(){ if(TR.on) tourShow(true); });
+  addEventListener('hashchange',function(){ var h=location.hash.slice(1); if(TR.on&&h&&h!=='map') tourEnd(); });   /* the browser's Back left the map this tour is about */
 }
 function tourStart(){
   tourBuild(); if(location.hash.slice(1)&&location.hash.slice(1)!=='map') location.hash='map';
@@ -52,6 +53,6 @@ function tourEnd(){
   var t=setInterval(function(){
     if(save.tour){clearInterval(t); return;}
     var busy=document.querySelector('.overlay:not([hidden])'); var h=location.hash.slice(1); if(busy||(h&&h!=='map')) return;
-    clearInterval(t); setTimeout(function(){ if(!save.tour&&!document.querySelector('.overlay:not([hidden])')) tourStart(); },500);
+    clearInterval(t); setTimeout(function(){ var h2=location.hash.slice(1); if(h2&&h2!=='map') return; /* already on the way somewhere */ if(!save.tour&&!document.querySelector('.overlay:not([hidden])')) tourStart(); },500);
   },700);
 })();

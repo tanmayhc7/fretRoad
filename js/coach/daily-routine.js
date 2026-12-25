@@ -13,7 +13,7 @@ function drToday(){
 }
 /* "5 min: do this" -> {mins:5, text:'do this'} (also "5 minutes -", "5m ·") */
 function drStep(s){
-  var m=/^\s*(\d{1,3})\s*(?:min(?:ute)?s?|m)\b\.?\s*[:\-–—·]?\s*/i.exec(s);
+  var m=/^\s*\**\s*(?:(?:about|around|approx\.?|~)\s*)?(\d{1,3})(?:\s*(?:-|–|to)\s*\d{1,3})?\s*(?:min(?:ute)?s?|m)\b\.?\s*\**\s*[:\-–—·]?\s*(?:\*\*(?=\s)\s*)?/i.exec(s);
   return m?{mins:Math.min(120,+m[1]),text:s.slice(m[0].length)}:{mins:0,text:s};
 }
 function drSteps(day){
@@ -34,7 +34,9 @@ function drElapsed(o){ var now=Date.now(),n=Math.round((now-o.last)/1000); if(!o
 /* Daily left open past midnight: show the new day (not in the middle of a warm-up timer or while something is being typed) */
 function drNewDay(){
   if(!drOnDaily()||!W.day||W.day===dayKey()||W.timer) return false; var f=document.activeElement; if(f&&/^(TEXTAREA|INPUT)$/.test(f.tagName)&&$('#v-warm').contains(f)&&f.value) return false;
-  if(DR.idx>=0&&DR.day!==cxDay()) drTimerStop(); sdStop(); W.bump=0; warmRender(); return true;
+  if(DR.idx>=0&&DR.day!==cxDay()) drTimerStop(); sdStop(); W.bump=0;
+  if(W.month&&ymd(W.month).slice(0,7)===String(W.day).slice(0,7)){ W.month=new Date(); W.month.setDate(1); }   /* the calendar was on this month: turn its page too */
+  warmRender(); return true;
 }
 setInterval(drNewDay,20000);
 document.addEventListener('visibilitychange',function(){ if(!document.hidden) drNewDay(); });
@@ -101,7 +103,7 @@ function drRefresh(){ var c=$('#drCard'); if(c&&c.parentNode){ c.parentNode.repl
 
 /* ---------- the card on the Daily screen ---------- */
 function drLinkify(host,text){
-  var ok={}; if(typeof coachLinks==='function') coachLinks().forEach(function(l){ ok[l.id]=l.name; });
+  var ok=Object.create(null); if(typeof coachLinks==='function') coachLinks().forEach(function(l){ ok[l.id]=l.name; });
   var re=/\[\[open:([^\]|]+)(?:\|([^\]]*))?\]\]/g,last=0,m,s=String(text).replace(/\*\*/g,'');
   while((m=re.exec(s))){ host.appendChild(document.createTextNode(s.slice(last,m.index))); var id=m[1].trim(),lab=(m[2]||ok[id]||id).trim();
     if(id==='warmup'&&warmCoached()) host.appendChild(document.createTextNode(lab)); /* the exercise is spelled out in the step itself */
@@ -196,12 +198,13 @@ function rcPick(v){
 }
 function rcDayParse(txt){ var o=cxBlock(txt,'day'); if(!o) return null; var r=cxWeekParse('```week\n'+JSON.stringify({days:[o]})+'\n```'); return r&&r.days[0]; }
 function rcAdjust(t,v){
-  var w=t.w,j=(t.i+1)%t.len,old=w.days[j],key=t.key,ref=save; RC.busy=key; RC.fail=''; drRefresh();
+  /* a second answer on the same day (a mis-tap) starts from the day as it was planned, not from the first adjustment */
+  var w=t.w,j=(t.i+1)%t.len,a=w.adj,old=a&&a.day===t.key&&a.j===j&&a.was&&a.made===w.days[j].made?a.was:w.days[j],key=t.key,ref=save; RC.busy=key; RC.fail=''; drRefresh();
   var today=drSteps(t.day).map(function(s){ return (s.mins?s.mins+' min: ':'')+drPlain(s.text); }).join('; ');
   var u='Today (day '+(t.i+1)+' of my plan) was "'+t.day.focus+'": '+today+'.\nIt felt '+RC_FEEL[v]+'.\nTomorrow is day '+(j+1)+', "'+old.focus+'"'+(old.minutes?' ('+old.minutes+' min)':'')+': '+sdFull(old).join('; ')+'.\nAdjust tomorrow.';
   cxAsk('checkin',u,CX_CHECK).then(function(txt){
     if(ref!==save) return; var d=rcDayParse(txt),W2=cxWeek(); if(!d||W2!==w) throw new Error('no plan');
-    d.made=Date.now(); w.days[j]=d; w.adj={day:key,j:j,line:cxClean(String(txt).replace(/```day[\s\S]*?(?:```|$)/gi,'')).replace(/\s+/g,' ').slice(0,200)}; persist();
+    d.made=Date.now(); w.days[j]=d; w.adj={day:key,j:j,was:old,made:d.made,line:cxClean(String(txt).replace(/```day[\s\S]*?(?:```|$)/gi,'')).replace(/\s+/g,' ').slice(0,200)}; persist();
   }).catch(function(){ if(ref===save) RC.fail=key; })
   .then(function(){ RC.busy=''; if(ref===save) drRefresh(); });
 }

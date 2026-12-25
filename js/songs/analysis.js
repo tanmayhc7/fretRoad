@@ -24,11 +24,13 @@ function anOnsetEnv(x,sr,prog){
   });
 }
 function anTempo(env,fr,hint){
+  /* the peak of a lag that falls between two frames is split over both: smooth first, so a tempo and its half are compared fairly */
+  var e0=env; env=new Float32Array(e0.length); for(var z=0;z<e0.length;z++) env[z]=.25*(e0[z-1]||0)+.5*e0[z]+.25*(e0[z+1]||0);
   var n=env.length,lo=Math.floor(fr*60/200),hi=Math.ceil(fr*60/50),cache={};
   function ac(L){ if(cache[L]!==undefined) return cache[L]; var s=0,c=0; for(var t=0;t+L<n;t++){ s+=env[t]*env[t+L]; c++; } return cache[L]=c?s/c:0; }
   function sc(L){ return ac(L)+.5*ac(2*L)+.25*ac(4*L); }
   var best=-1,bl=lo,i;
-  for(i=lo;i<=hi;i++){ var bpm=60*fr/i, pr=hint?Math.exp(-.5*Math.pow(Math.log(bpm/hint)/Math.LN2/.07,2)):Math.exp(-.5*Math.pow(Math.log(bpm/105)/Math.LN2/.85,2)); var v=sc(i)*pr; if(v>best){best=v;bl=i;} }
+  for(i=lo;i<=hi;i++){ var bpm=60*fr/i, pr=hint?Math.exp(-.5*Math.pow(Math.log(bpm/hint)/Math.LN2/.07,2)):Math.exp(-.5*Math.pow(Math.log(bpm/105)/Math.LN2/.55,2)); var v=sc(i)*pr; if(v>best){best=v;bl=i;} }
   var a=sc(bl-1),b=sc(bl),c=sc(bl+1),den=a-2*b+c, off=den<0?.5*(a-c)/den:0; if(Math.abs(off)>1) off=0;
   return 60*fr/(bl+off);
 }

@@ -41,6 +41,7 @@ python3 ui_coach_extras_qa.py  # AI coach extras: regression checks for the PR 3
 python3 ui_coach_here.py    # coach anywhere: ask box on Sandbox/Songs/Daily, sandbox prompts and positions, routine check-in, coach quiz, streak nudge
 python3 ui_coach_here_qa.py # coach anywhere: regression checks for the review and QA findings
 python3 ui_whole_hunt_qa.py  # whole app: regression checks for the bug hunt of 2026-12-24
+python3 ui_whole_hunt2_qa.py # whole app: regression checks for the bug hunt of 2026-12-25
 python3 ui_recording.py     # play along with an audio file: mark changes, follow, reload
 python3 ui_ocr.py           # picture import: word boxes -> chords-over-lyrics text (synthetic)
 python3 ui_strum.py         # strum check fed a C chord and a wrong chord
