@@ -50,7 +50,7 @@ function recBuild(){
      '<button class="btn quiet" id="jRecClear">Clear marks</button><label class="btn quiet" for="jRecFile">Change file</label></div>'+
     '<button class="btn primary big" id="jRecTap" hidden>Chord changes NOW</button>'+
    '</div>';
-  var ch=$('#jChart'); ch.parentNode.insertBefore(d,ch); if(typeof riffBuild==='function') riffBuild(d);
+  var ch=$('#jLoopRow')||$('#jChart'); ch.parentNode.insertBefore(d,ch); if(typeof riffBuild==='function') riffBuild(d);
   $('#jRecFile').addEventListener('change',function(){ if(this.files[0]) recAttach(this.files[0],this.files[0].name,true); this.value=''; });
   $('#jRecPlay').addEventListener('click',function(){ REC.audio&&REC.audio.paused?recPlay():recPause(); });
   $('#jRecSeek').addEventListener('input',function(){ if(REC.audio&&REC.audio.duration) REC.audio.currentTime=this.value/1000*REC.audio.duration; recFrame(true); });
@@ -80,7 +80,7 @@ function recDetach(){ if(REC.audio){ REC.audio.pause(); REC.audio.removeAttribut
 function recAttach(blob,name,fresh){
   recDetach(); recFresh(); REC.pcm=null; REC.an=null; REC.name=name||REC.name; if(fresh&&REC.songId){ recPut(REC.songId,blob); REC.marks=[]; recSave(); }
   REC.url=URL.createObjectURL(blob); var a=new Audio(); a.src=REC.url; a.preload='auto'; a.preservesPitch=true; a.webkitPreservesPitch=true; a.playbackRate=+$('#jRecRate').value; REC.audio=a;
-  a.addEventListener('ended',function(){ recPause(); }); a.addEventListener('loadedmetadata',recRender);
+  a.addEventListener('ended',function(){ if(lpSpan()&&!REC.tapping){ lpRec(true); recPlay(); return; } soEnd(); recPause(); }); a.addEventListener('loadedmetadata',recRender);
   a.addEventListener('error',function(){ $('#jRecMsg').textContent='This browser could not play that file. Try an mp3 or m4a.'; });
   recRender(); if(fresh) return recAutoRun();
 }
@@ -98,7 +98,7 @@ function recRender(){
 }
 function recBeginTap(){
   if(!REC.audio) return; if(REC.busy){ toast('Still listening to the recording. One moment.'); return; } if(J.running) jamStop(); if(J.drill) jamEndDrill();   /* the marks are for the song, not for the two chords being drilled */
-  REC.marks=[]; REC.tapping=true; REC.audio.currentTime=0; jamShow(0); recPlay(); recRender();
+  if(J.loop||LP.pick) lpSet(null); REC.marks=[]; REC.tapping=true; REC.audio.currentTime=0; jamShow(0); recPlay(); recRender();
 }
 function recTap(){
   if(!REC.tapping||!REC.audio) return; var last=REC.marks.length?REC.marks[REC.marks.length-1]:-1;
@@ -115,20 +115,21 @@ function recPlay(){
   if(!REC.audio) return; if(J.running) jamStop(); if(J.drill) jamEndDrill();
   if(typeof initAudio==='function') initAudio();
   var p=REC.audio.play(); if(p&&p.catch) p.catch(function(){ $('#jRecMsg').textContent='Tap Play again: the browser wants a tap before it plays sound.'; });
+  if(!REC.tapping) lpRec(recIndexAt(REC.marks,REC.audio.currentTime)<(J.loop?J.loop.a:0)); SO.ch=[]; REC.idx=-2;
   cancelAnimationFrame(REC.raf); REC.raf=requestAnimationFrame(recTickLoop); recRender();
 }
-function recPause(){ if(REC.audio) REC.audio.pause(); cancelAnimationFrame(REC.raf); document.querySelectorAll('#jChart .seg.soon').forEach(function(s){s.classList.remove('soon')}); if(REC.built&&$('#jRecPlay')) recRender(); }
+function recPause(){ var was=recPlaying(); if(REC.audio) REC.audio.pause(); if(was&&!J.running) soEnd(); cancelAnimationFrame(REC.raf); document.querySelectorAll('#jChart .seg.soon').forEach(function(s){s.classList.remove('soon')}); if(REC.built&&$('#jRecPlay')) recRender(); }
 function recLeave(){ REC.tapping=false; recPause(); }
 function recTickLoop(){ recFrame(false); if(recPlaying()) REC.raf=requestAnimationFrame(recTickLoop); }
 function recFrame(force){
   var a=REC.audio; if(!a) return; var t=a.currentTime;
   $('#jRecTime').textContent=recFmt(t)+' / '+recFmt(a.duration); if(a.duration) $('#jRecSeek').value=Math.round(t/a.duration*1000);
-  if(REC.tapping||!REC.marks.length) return;
+  if(REC.tapping||!REC.marks.length) return; if(recPlaying()){ lpRec(); t=a.currentTime; }
   var i=recIndexAt(REC.marks,t);
   if(i!==REC.idx||force){
     if(typeof jamFinishSlot==='function'&&REC.idx>=0) jamFinishSlot();
     REC.idx=i;
-    if(i>=0){ jamShow(i);
+    if(i>=0){ jamShow(i); if(recPlaying()) soChord(i,performance.now()-(t-REC.marks[i])/Math.max(.25,a.playbackRate)*1000);
       if(J.listening&&typeof ac!=='undefined'&&ac) J.cur={slot:i,idx:i,sym:J.snd[i],start:ac.currentTime,run:0,runStart:null,done:false,prev:J.seq[(i+J.seq.length-1)%J.seq.length],shown:J.seq[i]}; }
     document.querySelectorAll('#jChart .seg.soon').forEach(function(s){s.classList.remove('soon')});
   }

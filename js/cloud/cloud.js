@@ -46,6 +46,7 @@ function cloudMerge(a,b){
   if(a.adapt&&b.adapt){ var ad=copy(O(a.adapt)); ['k','stop'].forEach(function(p){ var x=O(ad[p]),y=O(O(b.adapt)[p]); Object.keys(y).forEach(function(i){ if(i!=='__proto__'&&(!has.call(x,i)||(O(y[i]).t||0)>(O(x[i]).t||0))) x[i]=copy(y[i]); }); ad[p]=x; }); o.adapt=ad; }
   /* neck memory: for each place on the neck, the answer given last */
   if(a.neck&&b.neck){ var nx=O(O(a.neck).c),ny=O(O(b.neck).c),nc=copy(nx); Object.keys(ny).forEach(function(i){ if(i!=='__proto__'&&(!has.call(nx,i)||(O(ny[i]).t||0)>(O(nx[i]).t||0))) nc[i]=copy(ny[i]); }); o.neck=Object.assign(copy(O(b.neck)),copy(O(a.neck)),{c:nc}); }
+  if(Array.isArray(a.solo)&&Array.isArray(b.solo)){ var sd={}; b.solo.concat(a.solo).forEach(function(x){ if(x&&typeof x==='object') sd[x.d]=x; }); o.solo=copy(Object.keys(sd).map(function(k){ return sd[k]; }).sort(function(x,y){ return x.d-y.d; }).slice(-10)); }
   /* the coach's chat and plan belong together: keep the ones used last, with every take and note from both */
   if(a.coach&&b.coach){ var ca=O(a.coach),cb=O(b.coach),nb=(cb.seen||0)>(ca.seen||0),c=copy(nb?cb:ca),z=nb?ca:cb,key=function(t){ var m=/^([^:\n]{1,32}):\s*\S/.exec(t); return m?m[1].trim().toLowerCase():String(t).toLowerCase(); };
     var facts=Array.isArray(c.facts)?c.facts:[],fk=facts.map(function(f){ return key(f&&f.t); }); (Array.isArray(z.facts)?z.facts:[]).forEach(function(f){ if(f&&fk.indexOf(key(f.t))<0) facts.push(copy(f)); }); c.facts=facts.slice(0,60);

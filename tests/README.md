@@ -39,6 +39,7 @@ python3 ui_step_demo.py     # play-along for each routine step (notation, readin
 python3 ui_step_demo_qa.py  # play-along steps: regression checks for the QA findings
 python3 ui_step_demo_review.py # play-along, tempo and coach-led Daily: regression checks for the PR review findings
 python3 ui_neck.py          # neck memory: review schedule, map, review quiz; answering quizzes by playing the note
+python3 ui_solo_loop.py     # looping a part of a song (band and recording), and the solo coach over jam tracks
 python3 ui_ear_bend.py      # Call and Response, Bend Check, and synthetic notes and bends through the real pitch detector
 python3 ui_adapt.py         # Adaptive story (detours, carry-over questions), song picks by genre, take comparison, voice input
 python3 ui_coach_extras_qa.py  # AI coach extras: regression checks for the PR 39 QA findings

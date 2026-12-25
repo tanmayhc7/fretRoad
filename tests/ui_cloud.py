@@ -59,6 +59,7 @@ with sync_playwright() as p:
     sync(B); A.evaluate("cloudSync()"); A.wait_for_function("!CLD.running"); sync(B)
     for n,x in (('A',A),('B',B)): check('both changed, %s has everything'%n,x.evaluate("[4,5,6].every(i=>save.done.indexOf(i)>=0)&&save.best.open===9&&save.songs.length===2"),x.evaluate("JSON.stringify(save)"))
     check('both changed: neck memory keeps the latest answer for each note',A.evaluate("(function(){ var m=cloudMerge({done:[],neck:{c:{'0,1':{b:3,t:5},'0,2':{b:1,t:9}}}},{done:[],neck:{c:{'0,1':{b:0,t:8},'0,2':{b:4,t:2},'1,1':{b:2,t:1}}}}).neck.c; return m['0,1'].b===0&&m['0,2'].b===1&&m['1,1'].b===2; })()"))
+    check('both changed: the last ten solos come from both',A.evaluate("cloudMerge({done:[],solo:[{d:1},{d:4}]},{done:[],solo:[{d:4},{d:3}]}).solo.map(x=>x.d).join()")=='1,3,4')
     # offline
     B.context.set_offline(True); B.evaluate("save.done.push(7); persist(); 0"); B.evaluate("cloudSync(true)"); check('offline: says it will sync later',state(B,'waiting') and 'Offline' in B.evaluate("CLD.note")); 
     B.context.set_offline(False); check('back online: syncs by itself',state(B,'synced')); sync(A); check('and the change arrives',A.evaluate("save.done.indexOf(7)>=0"))
