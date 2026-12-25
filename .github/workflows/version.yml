@@ -1,0 +1,17 @@
+name: Version
+on:
+  pull_request:
+    paths: ['ios/**', 'index.html', 'css/**', 'js/**', 'fonts/**', 'assets/**']
+permissions:
+  contents: read
+jobs:
+  raised:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check this pull request raises the build number
+        env:
+          BASE: ${{ github.base_ref }}
+        run: |
+          git fetch --depth=1 origin "+refs/heads/$BASE:refs/remotes/origin/$BASE"
+          python3 tools/version.py check "origin/$BASE"

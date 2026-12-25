@@ -1,5 +1,5 @@
 """Warm-up, settings (theme, left-handed)."""
-import os, sys, json
+import os, subprocess, sys, json
 HERE=os.path.dirname(os.path.abspath(__file__)); ROOT=os.path.dirname(HERE); OUT=HERE+'/out/'; os.makedirs(OUT,exist_ok=True)
 from playwright.sync_api import sync_playwright
 URL='file://'+os.environ.get('FR_PAGE',ROOT+'/index.html')
@@ -13,7 +13,8 @@ with sync_playwright() as p:
     pg=ctx.new_page(); pg.on('pageerror',lambda e:errors.append(str(e)))
     pg.on('console',lambda m:errors.append(m.text) if m.type=='error' and 'ERR_' not in m.text and 'fonts' not in m.text.lower() else None)
     pg.goto(URL); pg.wait_for_selector('#v-map:not([hidden])')
-    pg.locator('#prefBtn').click(); pg.locator('#prefTheme [data-v=light]').click()
+    pg.locator('#prefBtn').click(); v=pg.locator('#appVersion').inner_text(); want=subprocess.run([sys.executable,ROOT+'/tools/version.py','check'],capture_output=True,text=True).stdout.strip(); check('settings shows the version, the same one everywhere',v and v==want,(v,want))
+    pg.locator('#prefTheme [data-v=light]').click()
     check('light class set',pg.evaluate("document.documentElement.classList.contains('light')"))
     pg.locator('#prefLefty').check(); check('lefty class set',pg.evaluate("document.documentElement.classList.contains('lefty')"))
     pg.locator('#prefClose').click(); pg.screenshot(path=OUT+'shot_light_map.png')
