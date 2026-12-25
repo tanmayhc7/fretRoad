@@ -10,7 +10,8 @@
 var CLD={sdk:'../vendor/firebase-13.5.1/',schema:1,max:900000,wait:30000,state:'idle',note:'',mod:null,auth:null,ready:null,running:null,timer:null,last:0,pick:null,meta:null,gen:0,hold:false};
 function cloudCfg(){ return window.__FRETROAD_CLOUD||CLOUD_CONFIG; }
 function cloudNative(){ var w=window.webkit; return !!((location.protocol==='fretroad:'||cloudCfg().fakeApp)&&w&&w.messageHandlers&&w.messageHandlers.signIn); }
-function cloudOn(){ var c=cloudCfg(); return !!(c.projectId&&c.apiKey)&&!TESTER&&(/^https?:$/.test(location.protocol)||cloudNative()); }
+/* not in the Android app yet: it needs its own way out of the web view for Google's sign-in, as the iPhone app has */
+function cloudOn(){ var c=cloudCfg(); return !!(c.projectId&&c.apiKey)&&!TESTER&&!window.FretRoadAndroid&&(/^https?:$/.test(location.protocol)||cloudNative()); }
 function cloudKey(id){ return 'fretroad-cloud-'+(id||PROFILES.active); }
 function cloudStored(id){ try{ var m=JSON.parse(localStorage.getItem(cloudKey(id))); return m&&typeof m.uid==='string'?m:null; }catch(e){ return null; } }
 /* for the player on screen, t and h describe the save in this tab: another tab may have moved the stored ones ahead, and using those

@@ -42,6 +42,7 @@ with sync_playwright() as p:
     if not off.evaluate("CLOUD_CONFIG.projectId"):
         off.evaluate("openPrefs()"); check('no Firebase project: Account is hidden',not off.is_visible('#prefAccountRow')); 
     check('signed out: nothing is loaded from or sent to Firebase before Settings opens',not [u for u in seen if 'vendor' in u or 'googleapis' in u],seen); off.close()
+    N=device(b,cfg=CFG+'window.FretRoadAndroid={};'); settings(N); check('Android app: Account is hidden, sign-in cannot work there yet',not N.is_visible('#prefAccountRow')); N.context.close()
     # first sign-in uploads
     A=device(b,sv(done=[1,2,3],passed=[1,2],best={'open':5},songs=[{'id':'s1','title':'One'}]))
     enter(A,'cancel','idle'); check('closing the sign-in window changes nothing',A.evaluate("CLD.note===''&&!cloudMeta()"))

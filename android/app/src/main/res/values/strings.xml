@@ -1,0 +1,8 @@
+<resources>
+    <string name="app_name">fretRoad</string>
+    <string name="ok">OK</string>
+    <string name="cancel">Cancel</string>
+    <string name="cannot_open">No app on this phone can open that.</string>
+    <string name="cannot_save">The file could not be saved.</string>
+    <string name="mic_blocked">To use the microphone, allow it for fretRoad in Android\'s Settings, under Apps.</string>
+</resources>

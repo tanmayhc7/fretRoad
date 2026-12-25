@@ -1,7 +1,7 @@
 name: Version
 on:
   pull_request:
-    paths: ['ios/**', 'index.html', 'css/**', 'js/**', 'fonts/**', 'assets/**']
+    paths: ['ios/**', 'android/**', 'index.html', 'css/**', 'js/**', 'fonts/**', 'assets/**']
 permissions:
   contents: read
 jobs:
