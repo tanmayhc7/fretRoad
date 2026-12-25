@@ -1,6 +1,6 @@
 /* Shared constants, helpers, saved progress */
 /* Shown in Settings. Change it with: python3 tools/version.py bump */
-var APP_VERSION='0.2.0', APP_BUILD=6;
+var APP_VERSION='0.3.0', APP_BUILD=7;
 var $=function(s,r){return (r||document).querySelector(s)};
 var RM=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
 var NAMES=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
@@ -26,6 +26,7 @@ function saveClean(o){
   if(o.evenBest!==undefined&&(typeof o.evenBest!=='number'||!isFinite(o.evenBest))) delete o.evenBest;
   var obj=function(x){ return !!x&&typeof x==='object'&&!Array.isArray(x); };
   if(o.warm&&!obj(o.warm)) delete o.warm; if(o.warm&&o.warm.days&&!obj(o.warm.days)) delete o.warm.days;
+  if(o.neck!==undefined&&!obj(o.neck)) delete o.neck;
   if(o.songs!==undefined) o.songs=Array.isArray(o.songs)?o.songs.filter(obj):[];
   var w=obj(o.coach)&&o.coach.week; if(w&&Array.isArray(w.days)){ w.days=w.days.map(function(d){ d=obj(d)?d:{focus:'Practice'}; if(d.focus!==undefined&&typeof d.focus!=='string') d.focus='Practice';
     var st=Array.isArray(d.steps)?d.steps:(typeof d.steps==='string'?[d.steps]:[]); if((d.steps!==undefined&&!Array.isArray(d.steps))||st.some(function(s){ return typeof s!=='string'; })){ d.steps=st.filter(function(s){ return typeof s==='string'; }); delete d.demos; } return d; }); }

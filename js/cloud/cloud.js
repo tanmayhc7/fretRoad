@@ -26,7 +26,7 @@ function cloudDirty(){ var m=cloudMeta(); return !!m&&cloudHash(JSON.stringify(s
 
 /* ---------- combining two saves ---------- */
 function cloudBlank(s){ var c=s.coach||{},n=function(o){ return o&&typeof o==='object'?Object.keys(o).length:0; };
-  return !((s.done||[]).length||(s.passed||[]).length||(s.songs||[]).length||n(s.best)||n(s.pathRuns)||n(s.tempo)||n(s.warm&&s.warm.days)||(c.facts||[]).length||(c.chat||[]).length||(c.log||[]).length); }
+  return !((s.done||[]).length||(s.passed||[]).length||(s.songs||[]).length||n(s.best)||n(s.pathRuns)||n(s.tempo)||n(s.warm&&s.warm.days)||n(s.neck&&s.neck.c)||(c.facts||[]).length||(c.chat||[]).length||(c.log||[]).length); }
 /* a = the save on this device, b = the other copy. Progress adds up and the better score wins; settings follow this device. */
 function cloudMerge(a,b){
   var O=function(x){ return x&&typeof x==='object'&&!Array.isArray(x)?x:{}; }, copy=function(x){ return JSON.parse(JSON.stringify(x)); },has=Object.prototype.hasOwnProperty;
@@ -44,6 +44,8 @@ function cloudMerge(a,b){
   if(a.warm||b.warm){ var wa=O(a.warm),wb=O(b.warm),w=copy(wb); Object.keys(wa).forEach(function(k){ w[k]=copy(wa[k]); }); w.days=Object.assign({},O(wb.days),O(wa.days)); if(wa.start&&wb.start) w.start=wa.start<wb.start?wa.start:wb.start; o.warm=w; }
   if(Array.isArray(a.songs)||Array.isArray(b.songs)){ var sa=Array.isArray(a.songs)?a.songs:[],ids=sa.map(function(s){ return s&&s.id; }); o.songs=copy(sa.concat((Array.isArray(b.songs)?b.songs:[]).filter(function(s){ return s&&ids.indexOf(s.id)<0; }))); }
   if(a.adapt&&b.adapt){ var ad=copy(O(a.adapt)); ['k','stop'].forEach(function(p){ var x=O(ad[p]),y=O(O(b.adapt)[p]); Object.keys(y).forEach(function(i){ if(i!=='__proto__'&&(!has.call(x,i)||(O(y[i]).t||0)>(O(x[i]).t||0))) x[i]=copy(y[i]); }); ad[p]=x; }); o.adapt=ad; }
+  /* neck memory: for each place on the neck, the answer given last */
+  if(a.neck&&b.neck){ var nx=O(O(a.neck).c),ny=O(O(b.neck).c),nc=copy(nx); Object.keys(ny).forEach(function(i){ if(i!=='__proto__'&&(!has.call(nx,i)||(O(ny[i]).t||0)>(O(nx[i]).t||0))) nc[i]=copy(ny[i]); }); o.neck=Object.assign(copy(O(b.neck)),copy(O(a.neck)),{c:nc}); }
   /* the coach's chat and plan belong together: keep the ones used last, with every take and note from both */
   if(a.coach&&b.coach){ var ca=O(a.coach),cb=O(b.coach),nb=(cb.seen||0)>(ca.seen||0),c=copy(nb?cb:ca),z=nb?ca:cb,key=function(t){ var m=/^([^:\n]{1,32}):\s*\S/.exec(t); return m?m[1].trim().toLowerCase():String(t).toLowerCase(); };
     var facts=Array.isArray(c.facts)?c.facts:[],fk=facts.map(function(f){ return key(f&&f.t); }); (Array.isArray(z.facts)?z.facts:[]).forEach(function(f){ if(f&&fk.indexOf(key(f.t))<0) facts.push(copy(f)); }); c.facts=facts.slice(0,60);

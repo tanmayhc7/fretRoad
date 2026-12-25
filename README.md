@@ -157,6 +157,20 @@ Only text goes to the model (the chat and timing numbers), never your audio. A p
 <tr>
 <td width="50%" valign="top">
 
+### 🧠 It knows what you know
+**Your neck** lights up every note you know by heart, string by string. A short review brings each one back just before you would forget it, along with older quiz topics.
+
+</td>
+<td width="50%" valign="top">
+
+### 🎸 Answer on your guitar
+Turn on the mic in a quiz and play the answer instead of clicking: find the note, name the fifth, or play back a melody.
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
 ### 🎤 It listens to you
 Turn on the mic and fretRoad checks you are really playing the right notes. **Chords are built one string at a time**, so a buzzing finger shows up straight away. A built-in tuner shows how many cents off you are.
 

@@ -9,9 +9,9 @@
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/bricolage-grotesque-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/albert-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/style.css?v=6">
-<link rel="stylesheet" href="css/songs.css?v=6">
-<link rel="stylesheet" href="css/redesign.css?v=6">
+<link rel="stylesheet" href="css/style.css?v=7">
+<link rel="stylesheet" href="css/songs.css?v=7">
+<link rel="stylesheet" href="css/redesign.css?v=7">
 </head>
 <!-- fretRoad. Copyright (C) 2026 Tanmay Chandavarkar. Free software under the GNU AGPL-3.0; source: https://github.com/tanmayhc7/FretRoad -->
 <body><a class="skip" href="#stoplist">Skip to the content</a><div id="skybg"><canvas id="sky"></canvas></div>
@@ -107,6 +107,7 @@
     <div class="practice">
       <h2>Practice</h2>
       <p style="color:var(--haze);margin-top:6px">Drills from first steps to advanced theory. Most open when you clear the stop that teaches them. Cards tagged no guitar needed are open from the start. Cards marked with the mic listen to you play.</p>
+      <div id="nkCard" class="nk-card" hidden></div>
       <div id="mods"></div>
     </div>
     <section class="faq" id="faq" aria-labelledby="faqH" hidden>
@@ -177,6 +178,7 @@
           <div class="lesson-meta"><span id="qStep"></span><span class="dots" id="qDots"></span></div>
           <h2 class="ltitle" id="qPrompt"></h2>
           <div class="acts" id="qAudio"></div>
+          <div class="qmic" id="qMic" hidden><button class="btn" type="button" aria-pressed="false">Answer on my guitar</button><span aria-live="polite"></span></div>
           <div class="choices" id="qChoices"></div>
           <div class="fb" id="qFb" aria-live="polite"></div>
           <div class="acts" id="qActs"></div>
@@ -186,6 +188,18 @@
       <div class="board-wrap" id="boardQ"></div>
     </div>
     <div class="reveal" id="qResult" hidden></div>
+  </section>
+
+  <!-- NECK MEMORY -->
+  <section id="v-neck" hidden>
+    <div class="lv-head"><button class="btn" id="nkBack">Back to the map</button></div>
+    <h1>Your neck</h1>
+    <p class="nk-sum"><b id="nkKnown">0</b><span id="nkOf"></span></p>
+    <p class="jsub" id="nkLead"></p>
+    <div class="acts nk-acts" id="nkActs"></div>
+    <div class="nk-key" id="nkKey"><span class="nk-known"><i></i>Known <b></b></span><span class="nk-learn"><i></i>Learning <b></b></span><span class="nk-due"><i></i>Ready to review <b></b></span><span class="nk-new"><i></i>Not asked yet <b></b></span></div>
+    <div class="board-wrap" id="boardN"></div>
+    <p class="nk-say" id="nkSay" aria-live="polite"></p>
   </section>
 
   <!-- PLAY -->
@@ -330,91 +344,94 @@
 </div>
 <div id="toastHost" aria-live="polite"></div>
 
-<script src="js/core.js?v=6"></script>
-<script src="js/prefs.js?v=6"></script>
-<script src="js/audio.js?v=6"></script>
-<script src="js/fretboard.js?v=6"></script>
-<script src="js/story-core.js?v=6"></script>
-<script src="js/world/world-core.js?v=6"></script>
-<script src="js/world/dawn.js?v=6"></script>
-<script src="js/world/detail.js?v=6"></script>
-<script src="js/world/atmos.js?v=6"></script>
-<script src="js/world/delhi.js?v=6"></script>
-<script src="js/world/valley.js?v=6"></script>
-<script src="js/stories/jordan.js?v=6"></script>
-<script src="js/stories/heer.js?v=6"></script>
-<script src="js/levels-ch1.js?v=6"></script>
-<script src="js/level-tools.js?v=6"></script>
-<script src="js/levels-ch2.js?v=6"></script>
-<script src="js/levels-ch3.js?v=6"></script>
-<script src="js/levels-ch4.js?v=6"></script>
-<script src="js/levels-basics.js?v=6"></script>
-<script src="js/chapters.js?v=6"></script>
-<script src="js/quiz-bank.js?v=6"></script>
-<script src="js/quiz-bank-2.js?v=6"></script>
-<script src="js/quiz-ui.js?v=6"></script>
-<script src="js/views.js?v=6"></script>
-<script src="js/theory.js?v=6"></script>
-<script src="js/quiz-basics.js?v=6"></script>
-<script src="js/drills.js?v=6"></script>
-<script src="js/drills-more.js?v=6"></script>
-<script src="js/drills-extra.js?v=6"></script>
-<script src="js/drills-noguitar.js?v=6"></script>
-<script src="js/drills-paths.js?v=6"></script>
-<script src="js/drills-pick.js?v=6"></script>
-<script src="js/elec-tone.js?v=6"></script>
-<script src="js/rhythm.js?v=6"></script>
-<script src="js/metronome.js?v=6"></script>
-<script src="js/fret-anim.js?v=6"></script>
-<script src="js/pick-anim.js?v=6"></script>
-<script src="js/mic.js?v=6"></script>
-<script src="js/songs/chords.js?v=6"></script>
-<script src="js/songs/easy-chords.js?v=6"></script>
-<script src="js/songs/chart.js?v=6"></script>
-<script src="js/songs/ocr.js?v=6"></script>
-<script src="js/songs/diagram.js?v=6"></script>
-<script src="js/songs/backing.js?v=6"></script>
-<script src="js/songs/listen.js?v=6"></script>
-<script src="js/songs/songs-ui.js?v=6"></script>
-<script src="js/songs/song-picks.js?v=6"></script>
-<script src="js/songs/jam-ui.js?v=6"></script>
-<script src="js/songs/analysis.js?v=6"></script>
-<script src="js/songs/recording.js?v=6"></script>
-<script src="js/ai/ai.js?v=6"></script>
-<script src="js/ai/riff.js?v=6"></script>
-<script src="js/key-chords.js?v=6"></script>
-<script src="js/finder.js?v=6"></script>
-<script src="js/songs/tunings.js?v=6"></script>
-<script src="js/ai/ai-ui.js?v=6"></script>
-<script src="js/ai/ai-share.js?v=6"></script>
-<script src="js/coach/take.js?v=6"></script>
-<script src="js/coach/tone.js?v=6"></script>
-<script src="js/coach/rec.js?v=6"></script>
-<script src="js/coach/live.js?v=6"></script>
-<script src="js/coach/coach-prompt.js?v=6"></script>
-<script src="js/coach/coach-ui.js?v=6"></script>
-<script src="js/coach/coach-extras.js?v=6"></script>
-<script src="js/coach/daily-routine.js?v=6"></script>
-<script src="js/coach/tempo-log.js?v=6"></script>
-<script src="js/coach/step-demo.js?v=6"></script>
-<script src="js/coach/coach-here.js?v=6"></script>
-<script src="js/coach/coach-quiz.js?v=6"></script>
-<script src="js/coach/take-compare.js?v=6"></script>
-<script src="js/coach/voice.js?v=6"></script>
-<script src="js/adapt.js?v=6"></script>
-<script src="js/play.js?v=6"></script>
-<script src="js/finger-ex.js?v=6"></script>
-<script src="js/profiles.js?v=6"></script>
-<script src="js/warmup.js?v=6"></script>
-<script src="js/tour.js?v=6"></script>
-<script src="js/tester.js?v=6"></script>
-<script src="js/feedback.js?v=6"></script>
-<script src="js/backup.js?v=6"></script>
-<script src="js/cloud/cloud-config.js?v=6"></script>
-<script src="js/cloud/cloud.js?v=6"></script>
-<script src="js/cloud/cloud-ui.js?v=6"></script>
-<script src="js/cast.js?v=6"></script>
-<script src="js/landing.js?v=6"></script>
-<script src="js/main.js?v=6"></script>
+<script src="js/core.js?v=7"></script>
+<script src="js/prefs.js?v=7"></script>
+<script src="js/audio.js?v=7"></script>
+<script src="js/fretboard.js?v=7"></script>
+<script src="js/story-core.js?v=7"></script>
+<script src="js/world/world-core.js?v=7"></script>
+<script src="js/world/dawn.js?v=7"></script>
+<script src="js/world/detail.js?v=7"></script>
+<script src="js/world/atmos.js?v=7"></script>
+<script src="js/world/delhi.js?v=7"></script>
+<script src="js/world/valley.js?v=7"></script>
+<script src="js/stories/jordan.js?v=7"></script>
+<script src="js/stories/heer.js?v=7"></script>
+<script src="js/levels-ch1.js?v=7"></script>
+<script src="js/level-tools.js?v=7"></script>
+<script src="js/levels-ch2.js?v=7"></script>
+<script src="js/levels-ch3.js?v=7"></script>
+<script src="js/levels-ch4.js?v=7"></script>
+<script src="js/levels-basics.js?v=7"></script>
+<script src="js/chapters.js?v=7"></script>
+<script src="js/quiz-bank.js?v=7"></script>
+<script src="js/quiz-bank-2.js?v=7"></script>
+<script src="js/quiz-ui.js?v=7"></script>
+<script src="js/views.js?v=7"></script>
+<script src="js/theory.js?v=7"></script>
+<script src="js/quiz-basics.js?v=7"></script>
+<script src="js/drills.js?v=7"></script>
+<script src="js/drills-more.js?v=7"></script>
+<script src="js/drills-extra.js?v=7"></script>
+<script src="js/drills-noguitar.js?v=7"></script>
+<script src="js/drills-paths.js?v=7"></script>
+<script src="js/drills-pick.js?v=7"></script>
+<script src="js/elec-tone.js?v=7"></script>
+<script src="js/rhythm.js?v=7"></script>
+<script src="js/metronome.js?v=7"></script>
+<script src="js/fret-anim.js?v=7"></script>
+<script src="js/pick-anim.js?v=7"></script>
+<script src="js/mic.js?v=7"></script>
+<script src="js/note-in.js?v=7"></script>
+<script src="js/quiz-mic.js?v=7"></script>
+<script src="js/songs/chords.js?v=7"></script>
+<script src="js/songs/easy-chords.js?v=7"></script>
+<script src="js/songs/chart.js?v=7"></script>
+<script src="js/songs/ocr.js?v=7"></script>
+<script src="js/songs/diagram.js?v=7"></script>
+<script src="js/songs/backing.js?v=7"></script>
+<script src="js/songs/listen.js?v=7"></script>
+<script src="js/songs/songs-ui.js?v=7"></script>
+<script src="js/songs/song-picks.js?v=7"></script>
+<script src="js/songs/jam-ui.js?v=7"></script>
+<script src="js/songs/analysis.js?v=7"></script>
+<script src="js/songs/recording.js?v=7"></script>
+<script src="js/ai/ai.js?v=7"></script>
+<script src="js/ai/riff.js?v=7"></script>
+<script src="js/key-chords.js?v=7"></script>
+<script src="js/finder.js?v=7"></script>
+<script src="js/songs/tunings.js?v=7"></script>
+<script src="js/ai/ai-ui.js?v=7"></script>
+<script src="js/ai/ai-share.js?v=7"></script>
+<script src="js/coach/take.js?v=7"></script>
+<script src="js/coach/tone.js?v=7"></script>
+<script src="js/coach/rec.js?v=7"></script>
+<script src="js/coach/live.js?v=7"></script>
+<script src="js/coach/coach-prompt.js?v=7"></script>
+<script src="js/coach/coach-ui.js?v=7"></script>
+<script src="js/coach/coach-extras.js?v=7"></script>
+<script src="js/coach/daily-routine.js?v=7"></script>
+<script src="js/coach/tempo-log.js?v=7"></script>
+<script src="js/coach/step-demo.js?v=7"></script>
+<script src="js/coach/coach-here.js?v=7"></script>
+<script src="js/coach/coach-quiz.js?v=7"></script>
+<script src="js/coach/take-compare.js?v=7"></script>
+<script src="js/coach/voice.js?v=7"></script>
+<script src="js/adapt.js?v=7"></script>
+<script src="js/neck.js?v=7"></script>
+<script src="js/play.js?v=7"></script>
+<script src="js/finger-ex.js?v=7"></script>
+<script src="js/profiles.js?v=7"></script>
+<script src="js/warmup.js?v=7"></script>
+<script src="js/tour.js?v=7"></script>
+<script src="js/tester.js?v=7"></script>
+<script src="js/feedback.js?v=7"></script>
+<script src="js/backup.js?v=7"></script>
+<script src="js/cloud/cloud-config.js?v=7"></script>
+<script src="js/cloud/cloud.js?v=7"></script>
+<script src="js/cloud/cloud-ui.js?v=7"></script>
+<script src="js/cast.js?v=7"></script>
+<script src="js/landing.js?v=7"></script>
+<script src="js/main.js?v=7"></script>
 </body>
 </html>
