@@ -156,7 +156,7 @@ function pkTick(){
       if(PK.spec&&PK.spec.onRound) PK.spec.onRound();
       if(PK.loop){ PK.i=-1; PK.drawnBar=-1; } else { pkPause(); $('#pkNow').textContent='Round complete'; $('#pkSub').textContent='Press Play again, or raise the tempo a few bpm if it was clean.'; return; }
     }
-    PK.i++; pkStep(PK.i,PK.tNext); PK.tNext+=pkGap();
+    PK.i++; if(PK.tNext>now-.25) pkStep(PK.i,PK.tNext); PK.tNext+=pkGap();
   }
 }
 /* move the block out of the way (called by faPark) */

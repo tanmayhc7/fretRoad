@@ -165,7 +165,7 @@ button{font:inherit;color:inherit}
 .chk input{accent-color:var(--brass);width:18px;height:18px}
 
 /* dialogue overlay */
-.overlay{position:fixed;inset:0;z-index:20;display:flex;align-items:flex-end;justify-content:center;background:linear-gradient(180deg,rgba(10,15,43,0) 30%,rgba(10,15,43,.82) 100%);padding:16px max(16px,env(safe-area-inset-left,0px)) calc(24px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.overlay{position:fixed;inset:0;z-index:20;display:flex;align-items:flex-end;justify-content:center;background:linear-gradient(180deg,rgba(10,15,43,0) 30%,rgba(10,15,43,.82) 100%);padding:calc(16px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-left,0px)) calc(24px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
 .talkbox{display:flex;gap:16px;align-items:flex-start;max-width:760px;width:100%;background:rgba(17,25,69,.96);border:1px solid rgba(230,185,95,.4);border-radius:22px;padding:18px 20px;box-shadow:0 20px 70px rgba(0,0,0,.6);animation:rise .35s ease-out}
 .talkbox .avatar{width:64px;height:64px}
 .talkbox .col{flex:1;min-width:0}
@@ -173,7 +173,7 @@ button{font:inherit;color:inherit}
 .talkbox p{font-size:1.1rem;min-height:4.6em;margin-top:2px}
 .talkbox p.narr{font-style:italic;color:var(--haze)}
 .talkbox .row{display:flex;justify-content:flex-end;margin-top:8px}
-.toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:30;background:#1c2457;border:1px solid var(--line);border-radius:12px;padding:10px 16px;font-size:.95rem;max-width:min(92vw,420px);box-shadow:0 12px 40px rgba(0,0,0,.5);animation:rise .25s ease-out}
+.toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:30;background:#1c2457;border:1px solid var(--line);border-radius:12px;padding:10px 16px;font-size:.95rem;width:max-content;max-width:min(92vw,420px);box-shadow:0 12px 40px rgba(0,0,0,.5);animation:rise .25s ease-out}
 
 @keyframes pop{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
 @keyframes beat{0%,100%{opacity:.15}50%{opacity:.55}}
@@ -191,7 +191,7 @@ button{font:inherit;color:inherit}
 /* metronome + play */
 #metroBtn.beat{background:var(--brass);color:#22160a}
 .tools{position:relative}
-.metro{position:absolute;right:0;top:calc(100% + 10px);z-index:40;width:min(92vw,360px);padding:16px;border-radius:16px;border:1px solid rgba(230,185,95,.4);background:#0b1033;box-shadow:0 24px 60px rgba(0,0,0,.6)}
+.metro{position:absolute;right:max(16px,calc(50vw - 600px));top:calc(100% - 10px);z-index:40;width:min(92vw,360px);padding:16px;border-radius:16px;border:1px solid rgba(230,185,95,.4);background:#0b1033;box-shadow:0 24px 60px rgba(0,0,0,.6)}
 .metro h3{font-size:1.3rem;display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
 .metro label{display:grid;gap:4px;font-size:.88rem;color:var(--haze)}
 .metro .row{display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin-top:12px}
@@ -233,7 +233,7 @@ select option{background:#111945;color:var(--moon)}
 .chtab.done:not(.on){border-color:var(--glass);color:var(--glass)}
 .chtab:disabled{opacity:.4;cursor:not-allowed}
 .chtab:focus-visible,.storycard:focus-visible{outline:3px solid var(--glass);outline-offset:2px}
-.storybox{background:var(--night);border:1px solid var(--line);border-radius:20px;padding:26px;max-width:880px;width:calc(100% - 32px);max-height:calc(100vh - 32px);overflow:auto}
+.storybox{background:var(--night);border:1px solid var(--line);border-radius:20px;padding:26px;max-width:880px;width:calc(100% - 32px);max-height:100%;overflow:auto}
 .storybox h2{margin:0 0 6px}
 .storycards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:18px 0}
 .storycard{display:flex;flex-direction:column;gap:8px;text-align:left;padding:14px;border-radius:16px;border:2px solid var(--line);background:rgba(17,25,69,.6);color:var(--moon);font:inherit;cursor:pointer}

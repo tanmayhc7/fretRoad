@@ -54,7 +54,7 @@
 /* settings */
 .prefrow{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;padding:12px 0;border-top:1px solid var(--line)}.seg3{display:flex;gap:6px;flex-wrap:wrap}.prefrow .chk{display:flex;gap:8px;align-items:center}
 /* left-handed: mirror boards, keep labels readable */
-.lefty .board-wrap svg{transform:scaleX(-1)}
+.lefty .board-wrap{direction:rtl}.lefty .board-wrap svg{transform:scaleX(-1);direction:ltr} /* right to left, so a neck wider than the screen opens at the nut */
 .lefty .board-wrap svg text{transform-box:fill-box;transform-origin:center;transform:scaleX(-1)}
 /* light theme */
 html.light body,html.light body[data-world],html.light body[data-story]{--ink:#f4f1ea;--night:#e9e4d8;--dusk:#ddd6c6;--moon:#1c2033;--haze:#566079;--panel:rgba(255,255,255,.82);--line:rgba(28,32,51,.16);--brass:#c58a1d;--glass:#0f8f7d;--rose:#c63e63;background:#f4f1ea;color:#1c2033}
@@ -493,7 +493,7 @@ html.light .dr-tick{border-color:rgba(0,0,0,.35)!important}
 .rc-q{margin:0 0 8px;font-weight:600}.rc-row{gap:8px}.rc-note{margin:8px 0 0}
 .cq-row{margin-top:12px}.cq-row .lab{display:block;margin-bottom:4px}.cq-row p{margin:0 0 6px}
 .cx-nudge{border-color:rgba(230,185,95,.5)}
-@media (max-width:600px){.ch-in,.sp-in{flex-wrap:wrap}.ch-in .btn,.sp-in .btn{flex:1 0 auto}}
+@media (max-width:600px){.ch-in,.sp-in{flex-wrap:wrap}.ch-in input,.sp-in input{flex:1 1 100%}.ch-in .btn,.sp-in .btn{flex:0 0 auto}}
 .sp-in,.ch-in{align-items:center}
 .sp-in input,.ch-in input{background:rgba(0,0,0,.25);color:inherit;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:inherit;min-height:44px}
 .sp-in input:focus-visible,.ch-in input:focus-visible{outline:2px solid var(--brass);outline-offset:1px}

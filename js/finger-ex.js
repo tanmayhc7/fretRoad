@@ -14,7 +14,7 @@ beginner:[
   plan:['Minute 1 to 2: low E string, very slowly, one note per click.','Minute 3 to 4: repeat on the A string, then the D string.','Minute 5: your choice of string. Aim for every note to ring clearly with no buzz.']},
  {id:'b-spider',anim:'E1 E2 E3 E4 | A1 A2 A3 A4 | D1 D2 D3 D4 | G1 G2 G3 G4 | B1 B2 B3 B4 | e1 e2 e3 e4 | B1 B2 B3 B4 | G1 G2 G3 G4 | D1 D2 D3 D4 | A1 A2 A3 A4',name:'Spider walk',bpm:50,
   text:'Play frets 1-2-3-4 on the low E string, then the same four frets on the A string, and keep going string by string up to the high E. One finger per fret, and keep each finger down a moment after it plays so the shape stays in place.',
-  tab:['e|-------------------------1-2-3-4-','B|-------------------1-2-3-4-------','G|-------------1-2-3-4-------------','D|-------1-2-3-4-------------------','A|-1-2-3-4---------------------------'],
+  tab:['e|-----------------------------------------1-2-3-4-','B|---------------------------------1-2-3-4---------','G|-------------------------1-2-3-4-----------------','D|-----------------1-2-3-4-------------------------','A|---------1-2-3-4---------------------------------','E|-1-2-3-4-----------------------------------------'],
   plan:['Minute 1 to 2: climb from the low E to the high E, then come back down.','Minute 3 to 4: same, a little cleaner and a little lighter.','Minute 5: do it with your eyes on the fingers, then once with eyes closed.']},
  {id:'b-shift',anim:'B1 B2 B3 B4 | B2 B3 B4 B5 | B3 B4 B5 B6 | B4 B5 B6 B7 | B5 B6 B7 B8 | B6 B7 B8 B9 | B5 B6 B7 B8 | B4 B5 B6 B7 | B3 B4 B5 B6 | B2 B3 B4 B5',name:'Climb the neck',bpm:50,
   text:'Play 1-2-3-4 on the B string at frets 1 to 4. Then slide your whole hand up one fret and play frets 2 to 5, then 3 to 6, and so on up to the 9th fret. Come back down the same way. Your hand is learning to move as a block.',
@@ -76,7 +76,7 @@ intermediate:[
   plan:['Minute 1 to 2: 1-3-4-2 on the G string at the 5th fret.','Minute 3 to 4: 1-4-2-3, then back to 1-3-4-2.','Minute 5: choose both patterns on a different string at the 7th fret.']},
  {id:'i-skip',anim:'E1 E2 E3 E4 | D1 D2 D3 D4 | B1 B2 B3 B4 | A1 A2 A3 A4 | G1 G2 G3 G4 | e1 e2 e3 e4',name:'String skipping spider',bpm:60,
   text:'Play the spider pattern, but skip a string each time: low E, then D, then B on frets 1 to 4, and in the other direction A, G, high E. Your picking hand has to aim, and your fretting hand has to reach over the skipped string cleanly.',
-  tab:['B|-----------1-2-3-4-','G|-------------------','D|---1-2-3-4---------','A|-------------------','E|-1-2-3-4-----------'],
+  tab:['B|-----------------1-2-3-4-','G|-------------------------','D|---------1-2-3-4---------','A|-------------------------','E|-1-2-3-4-----------------'],
   plan:['Minute 1 to 2: E, D, B strings, alternate picking.','Minute 3 to 4: A, G, high E strings.','Minute 5: move it up to frets 5 to 8 and try again.']},
  {id:'i-boxlegato',anim:'e5 e8h e5p | B5 B8h B5p | G5 G7h G5p | D5 D7h D5p | A5 A7h A5p | E5 E8h E5p',name:'Pentatonic box with legato',bpm:66,
   text:'Take the A minor pentatonic box (frets 5 to 8) and play every pair of notes on a string with a hammer-on up and a pull-off down, picking only the first note of each string. Then go back down the box.',
@@ -128,8 +128,8 @@ advanced:[
   text:'Play three notes of a scale in one position with hammer-ons, slide the ring finger up to the next position, and play the next three notes with hammer-ons. Cross strings the same way. Do it up the neck, and back down with pull-offs and slides.',
   tab:['B|-4h6h7/9h11h12-'],
   plan:['Minute 1 to 2: one string, slide between two positions.','Minute 3 to 4: add a second string.','Minute 5: do a full run up and down the neck.']},
- {id:'a-ladder',anim:'e5 e6 e7 e8 | e5 e6 e7 e8 | e5 e6 e7 e8 | e5 e6 e7 e8',per:2,cue:"Sixteenth notes: two notes per click. Raise the tempo only while it stays clean.",name:'Speed burst ladder',bpm:80,
-  text:'A chromatic four-note pattern (1-2-3-4) in sixteenth notes: four bars at a slow tempo, rest for a bar, then four bars at +8 bpm. When it breaks down, go back and clean it up at the lower tempo. It trains your fingers to accelerate cleanly.',
+ {id:'a-ladder',anim:'e5 e6 e7 e8 | e5 e6 e7 e8 | e5 e6 e7 e8 | e5 e6 e7 e8',per:2,cue:"Eighth notes: two notes per click. Raise the tempo only while it stays clean.",name:'Speed burst ladder',bpm:80,
+  text:'A chromatic four-note pattern (1-2-3-4) in eighth notes: four bars at a slow tempo, rest for a bar, then four bars at +8 bpm. When it breaks down, go back and clean it up at the lower tempo. It trains your fingers to accelerate cleanly.',
   tab:['e|-5-6-7-8-5-6-7-8-5-6-7-8-5-6-7-8-'],
   plan:['Minute 1 to 2: four bars at 80 bpm, one bar of rest.','Minute 3 to 4: go up in steps of 8 bpm until it breaks, then stay one step below.','Minute 5: your best clean tempo, three times in a row.']}
 ]

@@ -7,9 +7,9 @@ var INVN=['root position','first inversion','second inversion'];
 /* the closest fret shape (low string first) that spells the triad in this inversion on three adjacent strings */
 function triadFrets(strs,r,t,inv){
   var p=cpcs(r,t), seq=[p[inv],p[(inv+1)%3],p[(inv+2)%3]], best=null;
-  for(var a=0;a<=14;a++){ if(pcOf(strs[0],a)!==seq[0]) continue;
-    for(var b=0;b<=14;b++){ if(pcOf(strs[1],b)!==seq[1]||Math.abs(b-a)>4) continue;
-      for(var c=0;c<=14;c++){ if(pcOf(strs[2],c)!==seq[2]||Math.abs(c-b)>4) continue;
+  for(var a=0;a<=FRETS;a++){ if(pcOf(strs[0],a)!==seq[0]) continue;
+    for(var b=0;b<=FRETS;b++){ if(pcOf(strs[1],b)!==seq[1]||Math.abs(b-a)>4) continue;
+      for(var c=0;c<=FRETS;c++){ if(pcOf(strs[2],c)!==seq[2]||Math.abs(c-b)>4) continue;
         var lo=Math.min(a,b,c),hi=Math.max(a,b,c),sc=(hi-lo)*100+hi;
         if(hi-lo<=4&&(!best||sc<best.sc)) best={f:[a,b,c],sc:sc}; } } }
   return best?best.f:null;

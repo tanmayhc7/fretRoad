@@ -13,10 +13,11 @@ function aiCfgAt(key){ try{ var o=JSON.parse(localStorage.getItem(key)||'{}'); r
 /* aiCfg is the model in use, which can be the main player's (js/ai/ai-share.js). Settings and backups only touch the player's own */
 function aiCfg(){ return aiCfgAt(aiUseKey()); }
 function aiOwnCfg(){ return aiCfgAt(aiKeyOf(aiMeId())); }
-function aiSaveCfg(c){ try{ localStorage.setItem(aiKeyOf(aiMeId()),JSON.stringify(c)); }catch(e){} }
+function aiSaveCfg(c){ try{ localStorage.setItem(aiKeyOf(aiMeId()),JSON.stringify(c)); return true; }catch(e){ storeWarn(); return false; } }
 function aiValues(id,cfg){ var c=cfg||aiCfg(),p=AI.providers[id]; if(!p) return {}; var v=(c.vals&&c.vals[id])||{},o={}; p.fields.forEach(function(f){ o[f.key]=v[f.key]!==undefined?v[f.key]:(f.def||''); }); return o; }
 function aiConfigured(){ return aiCfgDone(aiCfg()); }
-function aiCfgDone(c){ var p=AI.providers[c.provider]; if(!p) return false; var v=aiValues(c.provider,c); return p.fields.every(function(f){ return f.optional||!!String(v[f.key]||'').trim(); }); }
+/* needKey: the setup came out of a progress file, which never holds the key, and its server needs one (js/backup.js) */
+function aiCfgDone(c){ var p=AI.providers[c.provider]; if(!p||(c.needKey&&c.needKey===c.provider)) return false; var v=aiValues(c.provider,c); return p.fields.every(function(f){ return f.optional||!!String(v[f.key]||'').trim(); }); }
 /* has the model that is set up now ever answered? Saved settings alone do not say so: the address may be wrong. Never holds a key */
 function aiSig(){ var c=aiCfg(),p=AI.providers[c.provider]; if(!p) return ''; var v=aiValues(c.provider); return JSON.stringify([c.provider].concat(p.fields.filter(function(f){ return !f.secret; }).map(function(f){ return String(v[f.key]).trim(); }))); }
 function aiAnswered(sig,key){ try{ localStorage.setItem((key||aiUseKey())+'-ok',sig||aiSig()); }catch(e){} }

@@ -115,7 +115,7 @@ function coachContext(o){
   o=o||{}; var L=['','FRETROAD RIGHT NOW'];
   L.push('Today is '+new Date().toDateString()+'.');
   if(o.plan){ var p=o.plan; L.push('Current session setup: '+(p.title?'"'+p.title+'", ':'')+p.timeSig+', chords '+(typeof ctChordsText==='function'?ctChordsText(p.chords,p.bpc):'')+(p.capo?', capo '+p.capo:'')+'; song tempo '+p.target+' bpm, tempo ladder from '+p.start+' in steps of '+p.step+', next take at '+p.bpm+' bpm, takes of '+p.secs+' s, guide: '+p.guide+(p.strum?', strum '+p.strum:'')+(p.notes?'. Focus: '+p.notes:'')+'.'); }
-  if(o.takes&&o.takes.length) L.push('Takes so far this session: '+o.takes.map(function(t,i){ return (i+1)+') '+t.bpm+' bpm, spread ±'+Math.round(t.sdLocal*1000)+' ms'+(t.mode==='click'?', average '+(t.mean<0?'':'+')+Math.round(t.mean*1000)+' ms':'')+(t.clean?', clean':''); }).join('; ')+'.');
+  if(o.takes&&o.takes.length) L.push('Takes so far this session: '+o.takes.map(function(t,i){ return (i+1)+') '+t.bpm+' bpm, '+(t.n2<8?'too few strums heard to measure':'spread ±'+Math.round(t.sdLocal*1000)+' ms'+(t.mode==='click'?', average '+(t.mean<0?'':'+')+Math.round(t.mean*1000)+' ms':''))+(t.clean?', clean':''); }).join('; ')+'.');
   L.push('');
   L.push('WHAT YOU KNOW ABOUT THIS PLAYER (your saved notes)');
   if(o.facts&&o.facts.length) o.facts.forEach(function(f){ L.push('- '+f); }); else L.push('- Nothing yet: this is a new player, or they cleared your notes.');

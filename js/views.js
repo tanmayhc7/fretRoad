@@ -1,7 +1,7 @@
 /* Map, dialogue, lesson/puzzle and sandbox views */
 /* ---------- views ---------- */
 var views={map:$('#v-map'),level:$('#v-level'),quiz:$('#v-quiz'),sand:$('#v-sand'),play:$('#v-play'),songs:$('#v-songs'),jam:$('#v-jam'),coach:$('#v-coach'),warm:$('#v-warm'),path:$('#v-path'),elec:$('#v-elec')};
-function showView(n){clearLater(); if(n!=='play') leavePlay(); if(typeof faUnmount==='function') faUnmount(); if(n!=='warm'&&typeof warmStop==='function') warmStop(); if(n!=='elec'&&typeof elStop==='function') elStop(); if(n!=='jam'&&typeof leaveJam==='function') leaveJam(); if(n!=='coach'&&typeof coachLeave==='function') coachLeave(); Object.keys(views).forEach(function(k){views[k].hidden=(k!==n)}); window.scrollTo({top:0,behavior:'instant'});}
+function showView(n){clearLater(); clicksCancel(CUED); if(n!=='play') leavePlay(); if(typeof faUnmount==='function') faUnmount(); if(n!=='warm'&&typeof warmStop==='function') warmStop(); if(n!=='elec'&&typeof elStop==='function') elStop(); if(n!=='jam'&&typeof leaveJam==='function') leaveJam(); if(n!=='coach'&&typeof coachLeave==='function') coachLeave(); Object.keys(views).forEach(function(k){views[k].hidden=(k!==n)}); window.scrollTo({top:0,behavior:'instant'});}
 function updateStat(){
   var n=save.passed.length, ch=CHAPTERS[(typeof viewCh==='number'&&viewCh>=0)?viewCh:currentChapterIx()], m=ch.levels.length;
   var k=ch.levels.filter(isPassed).length, t2=Math.max(2,Math.ceil(m*.6));
@@ -189,17 +189,17 @@ function finishLevel(){
     rv.innerHTML='<h3>Stop cleared</h3><p>The A on the open A string, the A on fret 12 of that string, and five more. Notice how few of them share a fret.</p>'+acts;
   } else if(cur.id===2){
     rv.innerHTML='<h3>The shape behind the power chord</h3><p>From each gold A, the E is one string up and two frets over. Press the button to hear two of them.</p>'+acts;
-    [[[5,5],[4,7]],[[4,0],[3,2]],[[3,7],[2,9]]].forEach(function(p,i){setTimeout(function(){boardL.link(p[0],p[1],i===0?'+1 string, +2 frets':'')},350+i*450)});
+    [[[5,5],[4,7]],[[4,0],[3,2]],[[3,7],[2,9]]].forEach(function(p,i){later(function(){boardL.link(p[0],p[1],i===0?'+1 string, +2 frets':'')},350+i*450)});
   } else if(cur.id===3){
     rv.innerHTML='<h3>One shape, every major chord</h3><p>These three strings are tuned so that a straight line of frets always spells a major chord. Drag the slider.</p><div class="slider"><label for="slide">Fret <b id="fnum">2</b></label><input type="range" id="slide" min="0" max="12" value="2"><span class="chord" id="cname"></span></div>'+acts;
-    setTimeout(function(){drawShape(2,false)},300);
+    later(function(){drawShape(2,false)},300);
     var sl=$('#slide'); sl.addEventListener('input',function(){drawShape(+sl.value,false)}); sl.addEventListener('change',function(){drawShape(+sl.value,true)});
   } else if(cur.id===4){
     rv.innerHTML='<h3>One finger moves</h3><p>Only the note on the B string changed. Fret 2 is C♯, which makes the chord major. Fret 1 is C, which makes it minor. Switch between them and listen.</p><div class="slider"><span class="chord" id="cname"></span></div>'+acts;
-    setTimeout(function(){drawQuality(true,false)},300);
+    later(function(){drawQuality(true,false)},300);
   } else if(cur.id===5){
     rv.innerHTML='<h3>Two strings up, two frets over</h3><p>Every octave on this part of the neck follows that rule. Crossing from the G string to the B string adds one fret, because those two strings are tuned four semitones apart instead of five.</p>'+acts;
-    [[[5,5],[3,7],'+2 strings, +2 frets'],[[4,0],[2,2],''],[[2,2],[0,5],'G to B gap: +3 frets']].forEach(function(p,i){setTimeout(function(){boardL.link(p[0],p[1],p[2])},350+i*450)});
+    [[[5,5],[3,7],'+2 strings, +2 frets'],[[4,0],[2,2],''],[[2,2],[0,5],'G to B gap: +3 frets']].forEach(function(p,i){later(function(){boardL.link(p[0],p[1],p[2])},350+i*450)});
   }
   var ra=$('#ra');
   function btn(t,cls,fn){var b=document.createElement('button'); b.className='btn '+(cls||''); b.textContent=t; b.addEventListener('click',fn); ra.appendChild(b); return b;}

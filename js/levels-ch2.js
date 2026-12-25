@@ -14,7 +14,7 @@ makeLevel({id:6,title:'Five Notes, Twelve Places',desc:'Find the A minor pentato
     actions:[{label:'Play the box upward',fn:function(b){hearScale(scaleCells(9,'minor pentatonic',5,8))}}]}
   ],
   quiz:['pSpell','pDeg','pBoxCount','pBoxRoot','pClick'],
-  reveal:{title:'Box one',text:'Two notes per string, twelve in all. The low E and the high E strings hold the same two notes, an octave and a bit apart. Press the button to hear it climb.',
+  reveal:{title:'Box one',text:'Two notes per string, twelve in all. The low E and the high E strings hold the same two notes, two octaves apart. Press the button to hear it climb.',
     hear:function(){hearScale(scaleCells(9,'minor pentatonic',5,8),230)}}}),
 makeLevel({id:7,title:'What Each Note Does',desc:'Find the minor third inside the box.',frets:[5,8],goal:[0],roots:[9],unit:'minor thirds found',
   want:'We want a C, the minor third of A.',chime:[57,60,64],
@@ -45,7 +45,7 @@ makeLevel({id:8,title:'Box Two',desc:'Slide up and fill the next box, frets 7 to
   ],
   quiz:['pSpell','pBoxRoot','pClick','pFormula','pBoxCount'],
   reveal:{title:'Boxes link up',text:'Five boxes cover the whole neck, each starting where the last one ends. Press the button to hear box one, then box two.',
-    hear:function(){hearScale(scaleCells(9,'minor pentatonic',5,8),200); setTimeout(function(){hearScale(scaleCells(9,'minor pentatonic',7,10),200)},3000)}}}),
+    hear:function(){hearScale(scaleCells(9,'minor pentatonic',5,8),200); later(function(){hearScale(scaleCells(9,'minor pentatonic',7,10),200)},3000)}}}),
 makeLevel({id:9,title:'The Blue Note',desc:'Find the ♭5 that turns the box into the blues scale.',frets:[4,9],goal:[3],roots:[9],unit:'blue notes found',
   want:'We want a D♯, the ♭5 of A.',chime:[57,63,64],
   pre:'One extra note makes the blues. It is D♯, the ♭5 of A, sitting between the D and the E. Find it between frets 4 and 9.',

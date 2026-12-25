@@ -25,10 +25,12 @@ function tpNewer(x,since){ return !!(x&&since&&since>(+x.t||0)&&(x.t||tpDay(sinc
 function tpDay(t){ return ymd(new Date(t)); }
 /* where to start today: a little above a comfortable tempo, a little below one that was too fast; def when there is no history */
 function tpStart(key,def,since){ var x=tpBefore(key); return x&&def&&!tpNewer(x,since)?tpClamp(x.b+({fast:-6,ok:4,easy:8}[x.f]||0)):def; }
+/* "60 bpm", "60-80 bpm", "from 60 up to 80 bpm", "start at 60 and build up to 100 bpm": the first number is where to start */
+var TP_BPM=/(\d{2,3})(?:\s*(?:bpm)?,?\s*(?:-|–|(?:(?:and|then)\s+)?(?:(?:build|work|go|move)(?:ing)?\s+)?(?:up\s+)?to)\s*\d{2,3})?\s*bpm/i;
 /* a routine step's {key, name, bpm}, or null when it has no tempo; def = the tempo of its demo, for a step that names none */
 function tpStep(s,def){
-  var t=drPlain(s.text),m=/(\d{2,3})(?:\s*(?:-|–|to)\s*\d{2,3})?\s*bpm/i.exec(t); if(!m&&!def) return null;
-  var n=t.replace(/[\s,(]*\b(?:at|from|to|up to|around|about|start(?:ing)? at)?\s*\d{2,3}(?:\s*(?:-|–|to)\s*\d{2,3})?\s*bpm\)?/ig,'').replace(/\s+/g,' ').replace(/[\s,.;:]+$/,'').trim();
+  var t=drPlain(s.text),m=TP_BPM.exec(t); if(!m&&!def) return null;
+  var n=t.replace(new RegExp('[\\s,(]*\\b(?:at|from|to|up to|around|about|start(?:ing)? at)?\\s*'+TP_BPM.source+'\\)?','ig'),'').replace(/\s+/g,' ').replace(/[\s,.;:]+$/,'').trim();
   var k=n.toLowerCase().replace(/[^a-z0-9#♯♭ ]+/g,' ').replace(/\s+/g,' ').trim().slice(0,300); return k?{key:'s:'+k,name:n,bpm:m?+m[1]:def}:null;
 }
 function tpHint(key,since,def){

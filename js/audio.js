@@ -11,6 +11,12 @@ function initAudio(){
   var conv=ac.createConvolver(); conv.buffer=ir; var wg=ac.createGain(); wg.gain.value=.2;
   master.connect(conv); conv.connect(wg); wg.connect(comp);
 }
+/* sound can be paused by the browser ("suspended") or, on an iPhone, by a call or another app ("interrupted"): wake it either way */
+function audioWake(){ if(!ac||ac.state==='running'||ac.state==='closed') return; try{ var p=ac.resume(); if(p&&p.catch) p.catch(function(){}); }catch(e){} }
+document.addEventListener('visibilitychange',function(){ if(!document.hidden&&ac&&ac.state==='interrupted') audioWake(); });
+/* notes and clicks handed to the audio clock for later, so that leaving a screen can take back the ones that have not sounded */
+var CUED=[];
+function cue(n){ if(CUED.length>200) CUED=CUED.filter(function(c){ return c.t>ac.currentTime; }); CUED.push(n); return n; }
 function pluckBuf(m){
   if(bufs[m]) return bufs[m];
   var sr=ac.sampleRate, f=440*Math.pow(2,(m-69)/12), N=Math.max(2,Math.round(sr/f)), len=Math.floor(sr*2.6);
@@ -23,11 +29,12 @@ function pluckBuf(m){
 }
 function pluck(m,delay,vel){
   if(!soundOn) return; initAudio(); if(!ac) return;
-  if(ac.state==='suspended') ac.resume();
+  audioWake();
   var s=ac.createBufferSource(); s.buffer=pluckBuf(m);
   var g=ac.createGain(); g.gain.value=vel||.8;
   var lp=ac.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=3800;
   s.connect(lp); lp.connect(g); g.connect(master); s.start(ac.currentTime+(delay||0));
+  if(delay>.2) cue({t:ac.currentTime+delay,o:s,g:g});
 }
 function strum(list,gap){list.forEach(function(m,i){pluck(m,i*(gap||.06),.7)})}
 

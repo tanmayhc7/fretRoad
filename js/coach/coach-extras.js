@@ -241,11 +241,11 @@ function cxChartCard(host,c){
   var text=cxChartText(c),row=document.createElement('div'); row.className='row'; box.appendChild(row);
   function inSongs(){ return songsList().filter(function(s){ return s.title===c.title&&s.text===text; })[0]||null; }
   var sv=mkBtn(row,'Save to my Songs','primary',function(){ var s=inSongs(); if(s){ location.hash='jam-'+s.id; return; }
-    s={id:newId(),title:c.title,text:text,an:{bpm:c.tempo||undefined,bpb:CT_METERS[c.timeSig].bpb,bpc:c.bpc,capo:c.capo}}; if(c.strum) s.strum=c.strum;
+    s={id:newId(),title:c.title,text:text,an:{bpm:c.tempo||undefined,bpb:CT_METERS[c.timeSig].bpb,bpc:c.bpc,capo:c.capo}}; s.timeSig=c.timeSig; if(c.strum) s.strum=c.strum;
     songsList().unshift(s); persist(); sv.textContent='Play along'; toast('Saved to your Songs.'); if(CO.built) coachFormFromPlan(); });
   if(inSongs()) sv.textContent='Play along';
   mkBtn(row,'Practise it here','',function(){ var all=[]; c.sections.forEach(function(s){ all=all.concat(s.chords); });
-    CO.plan=ctPlan({title:c.title,chords:all,timeSig:c.timeSig,beatsPerChord:c.bpc,capo:c.capo,bpm:c.tempo||CO.plan.target,strum:c.strum,notes:c.strum?'Strum '+c.strum:''},CO.plan); coachFormFromPlan(); toast('Practice setup updated.'); });
+    CO.plan=ctPlan({title:c.title,chords:all,timeSig:c.timeSig,beatsPerChord:c.bpc,capo:c.capo,bpm:c.tempo||CO.plan.target,strum:c.strum,notes:c.strum?'Strum '+c.strum:''},coachFreshPlan({})); coachFormFromPlan(); toast('Practice setup updated.'); });
   mkBtn(row,'Edit before saving','quiet',function(){ var go=function(){ removeEventListener('hashchange',go); setTimeout(function(){ openImport({id:null,title:c.title,text:text}); },0); };
     if(location.hash==='#songs'){ openImport({id:null,title:c.title,text:text}); return; } addEventListener('hashchange',go); location.hash='songs'; });
   host.appendChild(box);
@@ -297,13 +297,13 @@ function cxSpeakOn(){ return !!coachMem().speak&&cxCanSpeak(); }
 function cxHush(){ if(!cxCanSpeak()) return; var S=window.speechSynthesis; try{ if(S.speaking||S.pending) S.cancel(); }catch(e){} }
 function cxSpeechText(t){
   var names={}; coachLinks().forEach(function(l){ names[l.id]=l.name.replace(/\s*\(.*\)$/,''); });
-  t=String(t||'').replace(/\[\[open:([^\]|]*)\]\]/g,function(a,id){ id=id.trim(); return names[id]||''; });
+  t=String(t||'').replace(/\[\[demo:[^\]]*\]\]/gi,' ').replace(/\[\[open:([^\]|]*)\]\]/g,function(a,id){ id=id.trim(); return names[id]||''; });
   return cxClean(String(t||'').replace(/\[\[choices\+?:([^\]]*)\]\]/gi,function(a,o){ var x=o.split('|').map(function(s){ return s.trim(); }).filter(Boolean); return x.length?'\nYou can answer: '+x.join(', ')+'.\n':''; }))
     .replace(/```[\s\S]*?```/g,' (see the screen for this part) ').replace(/\[\[open:[^\]|]*\|?([^\]]*)\]\]/g,'$1').replace(/\*\*|__|`/g,'').replace(/^#{1,6}\s+/gm,'').replace(/^\s*[-*•]\s+/gm,'')
     .replace(/(\d)\s*ms\b/g,'$1 milliseconds').replace(/\bbpm\b/gi,'beats per minute').replace(/±/g,'plus or minus ').replace(/→/g,' to ').replace(/\s+/g,' ').trim();
 }
 function cxSay(t){
-  if(!cxSpeakOn()||CO.rec||CO.starting||$('#v-coach').hidden) return;  /* not over a take, and not after leaving the coach */ var s=cxSpeechText(t); if(!s) return; cxHush();
+  if(!cxSpeakOn()||(typeof VC!=='undefined'&&VC.on)||CO.rec||CO.starting||$('#v-coach').hidden) return;  /* not over a take, and not after leaving the coach */ var s=cxSpeechText(t); if(!s) return; cxHush();
   /* long utterances get cut off in some browsers, so speak sentence by sentence */
   var parts=s.match(/[^.!?]+[.!?]*\s*/g)||[s],chunk='',out=[]; parts.forEach(function(p){ if((chunk+p).length>220&&chunk){ out.push(chunk); chunk=''; } chunk+=p; }); if(chunk.trim()) out.push(chunk);
   out.forEach(function(c){ var u=new SpeechSynthesisUtterance(c.trim()); u.lang=document.documentElement.lang||'en'; try{ window.speechSynthesis.speak(u); }catch(e){} });

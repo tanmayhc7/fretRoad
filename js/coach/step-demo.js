@@ -53,7 +53,7 @@ var SD_KEY='([A-G])(#|♯|b|♭| ?-?sharp| ?-?flat)?';
 function sdPc(l,a){ return pcFromName(l+(!a?'':(/#|♯|sharp/.test(a)?'#':'b'))); }
 /* {demo: notation, note: what was assumed} or null */
 function sdInfer(text){
-  var raw=drPlain(text).replace(/[’`]/g,"'"),bm=/(\d{2,3})(?:\s*(?:-|–|(?:up\s+)?to)\s*\d{2,3})?\s*bpm/i.exec(raw),bpm=bm?Math.max(40,Math.min(160,+bm[1])):0;
+  var raw=drPlain(text).replace(/[’`]/g,"'"),bm=TP_BPM.exec(raw),bpm=bm?Math.max(40,Math.min(160,+bm[1])):0;
   raw=raw.replace(/\b(?:no|without)\s+(?:any\s+)?(?:bend(?:s|ing)?|vibrato|slid(?:es|ing))\b/gi,' ');
   raw=raw.replace(/\b(?:Major|Minor|Pentatonic|Blues|Natural|Harmonic|Melodic|Dorian|Mixolydian|Phrygian|Lydian|Locrian|Scale|Box|Mode)\b/g,function(x){ return x.toLowerCase(); });
   /* palm muting is not a dead strum, and neither is one string kept quiet */
@@ -106,19 +106,28 @@ function sdInfer(text){
     out=(bpm||60)+' bpm; '+P.join(' | ');
   }
   else if(kind){
-    var run=sdScale(root,kind,box); if(!run) return null;
-    var seq=run.concat(run.slice(0,-1).reverse()).map(function(x){ return SD_LET[x.s]+x.f+(/quarter[- ]notes?|(?:one|1) note (?:per|a|each|every) (?:beat|click)/.test(t)?'*1':(/sixteenth|16th/.test(t)?'*.25':'*.5')); }).join(' '),nm=NAMES[root]+' '+kind+(/pentatonic|blues/.test(kind)?', box '+box:'');
+    /* "in open position": one octave inside the first four frets */
+    var low=/\b(?:open|first|1st) position\b/.test(t)&&!/\bbox\b/.test(t),run=low?sdLowScale(root,kind):sdScale(root,kind,box); if(!run) return null;
+    var seq=run.concat(run.slice(0,-1).reverse()).map(function(x){ return SD_LET[x.s]+x.f+(/quarter[- ]notes?|(?:one|1) note (?:per|a|each|every) (?:beat|click)/.test(t)?'*1':(/sixteenth|16th/.test(t)?'*.25':'*.5')); }).join(' '),nm=NAMES[root]+' '+kind+(low?', open position':/pentatonic|blues/.test(kind)?', box '+box:'');
     out=(bpm||72)+' bpm; '+nm+', up and down: '+seq;
     if(/solo|improvis|lick|phras|jam/.test(t)&&/^(minor pentatonic|blues)$/.test(kind)){ var o=(root-4+12)%12; if(o+3<=SD_MAXF) out+=' | One example phrase: B'+o+'*.5 B'+(o+3)+'*.5 B'+o+'*.5 G'+(o+2)+'*.5 G'+o+'*.5 G'+(o+2)+'*.5 D'+(o+2)+'~*3'; }
+  }
+  else if(/\bopen strings\b/.test(t)&&!fr.length&&!/chord|strum|alternate|down[- ]?up|travis|finger ?-?(?:pick|style)|arpeggi/.test(t)){
+    var os=/open strings\s*[:(,]?\s*((?:(?:low |high )?[A-Ga-g]\b[\s,\-–]*(?:and\s+)?){2,8})/.exec(raw),ol=os?(os[1].match(/\b[A-Ga-g]\b/g)||[]):[];
+    var or=ol.length>1?ol.map(function(x,i){ return x==='e'||(x==='E'&&i===ol.length-1&&i>0)?0:SD_LET.indexOf(x.toUpperCase()); }):(str.length?str:[5,4,3,2,1,0]); if(or.some(function(x){ return x<0; })) return null;
+    out=(bpm||60)+' bpm; Open strings: '+or.map(function(x){ return SD_LET[x]+'0'; }).join(' ');
   }
   else if(/spider|chromatic|1[- ,]+2[- ,]+3[- ,]+4\b/.test(t)&&!/chord/.test(t)){
     var o2=fr.length&&fr[0]>0&&fr[0]<=12?fr[0]:1,rows=str.length?str:[5,4,3]; out=(bpm||60)+' bpm; '+rows.map(function(x){ return [0,1,2,3].map(function(i){ return SD_LET[x]+(o2+i)+'*.5'; }).join(' '); }).join(' | ');
   }
   else {
     var ch=sdChords(raw),pat=sdPattern(raw),muted=/\bmuted (?:strum|string|chord|stroke|hit|scratch|down|up|eighth|sixteenth|quarter)|\bchuck|\bchk\b|\bscratch(?:es|ing)? strum/.test(t); if(palm) note='The demo rings without palm muting. Rest the side of your picking hand on the strings by the bridge to make each stroke short and thick.';
+    /* a small triad on three named strings is not the full chord: leave that one to the coach */
+    if(/\btriads?\b/.test(t)&&/\bstrings?\b/.test(t)) return null;
+    var two=/\bevery (?:2|two) beats\b|\b(?:2|two) beats (?:each|per chord|a chord|on each)\b/.test(t)&&!pat?[['D',1],['D',1]]:null;
     if(ch.length){
       if(/travis|finger ?-?pick|fingerstyle/.test(t)||/arpeggi/.test(t)){ var tr=/travis/.test(t); out=(bpm||60)+' bpm; ring; '+ch.map(function(c){ return c+': '+sdPicked(c,tr); }).join(' | '); }
-      else out=(bpm||70)+' bpm; '+ch.map(function(c){ return c+': '+(pat||sdPlain(t)).map(function(p){ return p[0]==='-'?'-*'+p[1]:'('+c+')'+(muted||p[0]==='X'?'x':(p[0]==='U'?'u':''))+'*'+p[1]; }).join(' '); }).join(' | ');
+      else out=(bpm||70)+' bpm; '+ch.map(function(c){ return c+': '+(pat||two||sdPlain(t)).map(function(p){ return p[0]==='-'?'-*'+p[1]:'('+c+')'+(muted||p[0]==='X'?'x':(p[0]==='U'?'u':''))+'*'+p[1]; }).join(' '); }).join(' | ');
     }
     else if(pat||muted||/\bstrum/.test(t)){
       note=(note?note+' ':'')+'Your step does not name a chord, so this uses Em.'; out=(bpm||70)+' bpm; Strum: '+(pat||sdPlain(t)).map(function(p){ return p[0]==='-'?'-*'+p[1]:'(Em)'+(muted||p[0]==='X'?'x':(p[0]==='U'?'u':''))+'*'+p[1]; }).join(' ');
@@ -145,6 +154,11 @@ function sdScale(root,kind,box){
   if(r+3>SD_MAXF) return null; s=5;
   for(i=0;i<=iv.length;i++){ var mm=40+r+(i<iv.length?iv[i]:12); while(s>0&&mm-OPEN[s]>r+3&&mm>=OPEN[s-1]) s--; o.push({s:s,f:mm-OPEN[s]}); }
   return o;
+}
+/* one octave up from the lowest root, as low on the neck as it goes (open strings and the first four frets) */
+function sdLowScale(root,kind){
+  var K=SCL[kind]; if(!K) return null; var m0=40+(root-4+12)%12;
+  return K.iv.concat([12]).map(function(x){ var m=m0+x,s=0; while(OPEN[s]>m) s++; return {s:s,f:m-OPEN[s]}; });
 }
 /* chord names in a sentence, in order, at most four different ones; words that only look like chords ("A", "E string") are left out */
 function sdChords(raw){
@@ -284,7 +298,7 @@ function sdTickAt(t){ var o=ac.createOscillator(),g=ac.createGain(); o.type='tri
 /* play the open step's demo. only = one part of it (-1 all); practice = along with the step's timer: a bar of count-in, the click,
    round and round until the timer ends */
 function sdPlay(only,practice){
-  var g=sdNow(); if(!g) return; sdStop(); initAudio(); if(!ac){ toast('This browser cannot play sound.'); return; } if(ac.state==='suspended') ac.resume(); if(!soundOn) toast('Sound is off. Turn it on in the top bar to hear the demo.');
+  var g=sdNow(); if(!g) return; sdStop(); initAudio(); if(!ac){ toast('This browser cannot play sound.'); return; } audioWake(); if(!soundOn) toast('Sound is off. Turn it on in the top bar to hear the demo.');
   /* one exercise sounds at a time */
   if(MT.on) metroStop(); if(W.timer||FA.playing||(window.PK&&PK.playing)) warmStop();
   SD.only=only===undefined||only===null?-1:only; SD.at=-1; var spb=60/sdBpm(g),T=sdLay(g.D,spb,SD.only),lead=practice?4:0;
@@ -315,7 +329,7 @@ function sdStop(){ clearInterval(SD.timer); SD.timer=0; cancelAnimationFrame(SD.
 function sdStep(d){
   var g=sdNow(); if(!g) return; var was=SD.at; if(SD.play){ was=SD.cur; } sdStop(); var spb=60/sdBpm(g),T=sdLay(g.D,spb,SD.only),i=(was===undefined?-1:was)+d;
   while(i>=0&&i<T.ev.length&&!T.ev[i].e.notes.length) i+=d; if(i>=T.ev.length) return; if(i<0){ SD.at=-1; sdShow(null,0); return; }
-  SD.at=i; initAudio(); if(ac&&soundOn){ if(ac.state==='suspended') ac.resume(); var e={},q; for(q in T.ev[i].e) e[q]=T.ev[i].e[q]; e.t=''; sdSound({ev:[{e:e,p:0,x:0,d:Math.max(T.ev[i].d,1)}],secs:1},0,ac.currentTime+.03,false); }
+  SD.at=i; initAudio(); if(ac&&soundOn){ audioWake(); var e={},q; for(q in T.ev[i].e) e[q]=T.ev[i].e[q]; e.t=''; sdSound({ev:[{e:e,p:0,x:0,d:Math.max(T.ev[i].d,1)}],secs:1},0,ac.currentTime+.03,false); }
   sdShow(T.ev[i],0,i,T.ev.length);
 }
 /* sound off mid-demo stops what is already queued; leaving Daily stops the demo */
@@ -342,7 +356,7 @@ function sdShow(v,x,i,n){
     ph.ev.forEach(function(e,j){ if(j>k) e.notes.forEach(function(m){ put(m,'ghost'); }); }); ph.ev.forEach(function(e,j){ if(j<k) e.notes.forEach(function(m){ put(m,'found'); }); });
     /* on a narrow screen the neck scrolls sideways: bring the notes of this part into view */
     var fs=(live.length?live:ph.ev.reduce(function(a,e){ return a.concat(e.notes); },[])).filter(function(m){ return m.f<=FRETS; }),H=SD.host,room=H.scrollWidth-H.clientWidth;
-    if(room>4&&fs.length){ var mx=fs.reduce(function(a,m){ return a+cellX(m.f); },0)/fs.length/1180*H.scrollWidth; if(save.lefty) mx=H.scrollWidth-mx; if(!v||mx<H.scrollLeft+50||mx>H.scrollLeft+H.clientWidth-50) H.scrollLeft=mx-H.clientWidth/2; }
+    if(room>4&&fs.length){ var mx=fs.reduce(function(a,m){ return a+cellX(m.f); },0)/fs.length/1180*H.scrollWidth; var off=0; if(save.lefty){ mx=H.scrollWidth-mx; off=room; } /* left-handed necks scroll right to left: scrollLeft runs from -room to 0 */ if(!v||mx<H.scrollLeft+off+50||mx>H.scrollLeft+off+H.clientWidth-50) H.scrollLeft=mx-H.clientWidth/2-off; }
     var nx=D.phrases[pi+1]; if(nx&&SD.only<0) nx.ev.filter(function(e){ return e.notes.length; })[0].notes.forEach(function(m){ put(m,'hint'); });
     [].forEach.call(box.querySelectorAll('.sd-part'),function(b,j){ b.classList.toggle('on',!!v&&j===pi); });
     var first=ph.ev.filter(function(e){ return e.notes.length; })[0],now=box.querySelector('.dr-now'),sub=box.querySelector('.sd-sub'),hi=live.concat(v?[]:first.notes).some(function(m){ return m.f>FRETS; });

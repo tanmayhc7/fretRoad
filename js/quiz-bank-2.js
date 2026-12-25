@@ -65,7 +65,7 @@ QB.bFret=function(){
 };
 QB.bRootString=function(){
   var shape=rnd(2)?'E':'A',ans=shape==='E'?'The low E string':'The A string';
-  return {lesson:[shape==='E'?16:17,1],prompt:'In the '+shape+'-shape barre chord, which string carries the root?',
+  return {lesson:[shape==='E'?16:17,1],prompt:'In the '+shape+'-shape barre chord, which string carries the lowest root?',
     choices:shuffle([{label:'The low E string',ok:ans==='The low E string'},{label:'The A string',ok:ans==='The A string'},{label:'The D string',ok:false},{label:'The B string',ok:false}]),
     explain:'The E shape has its root on the low E string. The A shape has its root on the A string and leaves the low E silent.'};
 };
@@ -86,7 +86,7 @@ QB.bMinorName=function(){
 };
 QB.bSame=function(){
   var r=rnd(12),fe=(r+8)%12||12,fa=(r+3)%12||12;
-  return {lesson:[19,0],prompt:NAMES[r]+' major can be played at fret '+fe+' with the E shape. Where else can you play it?',
+  return {lesson:[19,0],prompt:NAMES[r]+' major can be played at fret '+fe+' with the E shape. At which fret does the A shape play it?',
     choices:numChoices(fa,'Fret ',[1,2,3,4,5,6,7,8,9,10,11,12].filter(function(x){return x!==fe}),1,12).map(function(c){return c}),
     explain:'With the A shape the root is on the A string. '+NAMES[r]+' on the A string is fret '+fa+'. Same chord, different shape and place.'};
 };
