@@ -31,6 +31,8 @@ Status: ✅ built, 🎤 uses the mic, 🔜 planned.
 - ✅ Triads on String Sets (every inversion on four string sets, with the grip played back)
 - ✅ Rhythm Reading 🎤 (read a one-bar rhythm, play it back against the click)
 - ✅ Scale Runner timing score 🎤 (how evenly the notes land, shown after every run)
+- ✅ Call and Response 🎤 (hear a phrase, play it back by ear; phrases grow as you get them right)
+- ✅ Bend Check 🎤 (quarter, half and whole-step bends, measured in cents)
 - ✅ Melody by Ear (four-note tune, name the scale degrees)
 - ✅ Melody on the Neck (three-note tune, first note given, click it on the fretboard)
 
