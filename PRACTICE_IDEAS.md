@@ -4,6 +4,8 @@ Status: ✅ built, 🎤 uses the mic, 🔜 planned.
 
 ## Beginner
 - ✅ Note Hunt, Name That Fret, Open Strings (names and numbers)
+- ✅ Your Neck (which notes you know, string by string, with a timed review of the ones about to fade)
+- ✅ Answer quizzes on your guitar 🎤 (note questions, theory answers and melodies)
 - ✅ Tuner and Mic Check 🎤 (live tuner, needle, nearest string)
 - ✅ Play the Note 🎤 (app names a note, you play it)
 - ✅ Fifth Finder, Ear Gym (intervals), Octave Jumps, Major or Minor

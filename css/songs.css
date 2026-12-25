@@ -579,3 +579,17 @@ html.light .sd-panel{background:rgba(0,0,0,.04)}
 .wlist{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}.wlist summary{cursor:pointer;font-weight:600;min-height:32px}
 .wlist ol{list-style:none;margin:6px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:4px}
 .wlist .wpick{min-height:38px;padding:4px 10px;font-size:15px;text-align:left}.wlist .wpick.on{border-color:var(--brass);color:var(--brass)}.wlist li span{display:block;padding-left:10px;font-size:13px}
+/* neck memory (js/neck.js) and answering quizzes on a real guitar (js/quiz-mic.js) */
+.qmic{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:10px 0}.qmic span{color:var(--haze);font-size:.95rem}
+.nk-card{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px;margin:18px 0 6px;padding:16px 18px;border:1px solid var(--line);border-radius:18px;background:rgba(99,216,195,.07)}
+.nk-card[hidden],.qmic[hidden]{display:none}.nk-card p{color:var(--haze);margin-top:2px}.nk-card .row{margin:0}
+.nk-sum{display:flex;align-items:baseline;gap:4px;margin:10px 0 2px;font-size:1.1rem}.nk-sum b{font-size:2.6rem;line-height:1;font-weight:800;margin-right:6px}
+.nk-acts{margin:6px 0 20px}.nk-say{min-height:1.6em;margin-top:14px;color:var(--haze)}
+.nk-key{display:flex;flex-wrap:wrap;gap:8px 20px;margin-bottom:12px;font-size:.95rem}.nk-key span{display:inline-flex;align-items:center;gap:7px}
+.nk-key i{width:16px;height:16px;border-radius:50%;box-sizing:border-box}
+.nk-key .nk-known i{background:var(--glass)}.nk-key .nk-learn i{background:#2f3b86;border:2px solid var(--glass)}.nk-key .nk-due i{border:2.5px dashed var(--brass)}.nk-key .nk-new i{border:1.5px solid var(--haze);opacity:.6}
+.orb.nk .halo{opacity:0}.orb.nk-known .core{fill:#63d8c3}.orb.nk-known text{fill:#05261f}
+.orb.nk-learn .core{fill:#2f3b86;stroke:#63d8c3;stroke-width:2}.orb.nk-learn text{fill:#eeeaf8}
+.orb.nk-due .core{fill:#2a1a10;stroke:#e6b95f;stroke-width:2.6;stroke-dasharray:4.5 3}.orb.nk-due text{fill:#ffe2a0}
+.orb.nk-new .core{r:6px;fill:rgba(238,234,248,.1);stroke:#a9a8cf;stroke-width:1.2;opacity:.7}
+#boardN .orb .pop{animation:none}
