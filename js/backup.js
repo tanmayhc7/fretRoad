@@ -50,7 +50,7 @@ function exportProgress(){
   var a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));
   a.download=name; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(function(){URL.revokeObjectURL(a.href)},2000);
-  var n=bkCoachCount(save.coach); toast('Progress downloaded'+(n.facts||n.chat||n.plan?', with your coach\'s notes and plan':'')+'. Keys are not included.');
+  var n=bkCoachCount(save.coach); toast((IN_APP?'Choose where to save your progress':'Progress downloaded')+(n.facts||n.chat||n.plan?', with your coach\'s notes and plan':'')+'. Keys are not included.');
 }
 /* put another save (an imported file, or the copy from an account) into the running page; then = more to load before the screens redraw */
 function applySave(p,then){
@@ -61,7 +61,7 @@ function applySave(p,then){
   if(typeof drTimerStop==='function') drTimerStop(); if(typeof warmStop==='function') warmStop(); if(typeof drPill==='function') drPill();
   save=saveClean(p); save.intro=true; persist(); viewCh=-1; if(then) then();
   if(typeof applyPrefs==='function'){ applyPrefs(); syncLefty(); }
-  if(window.applyStory) applyStory(); drawMap(); updateStat();
+  if(window.applyStory) applyStory(); drawMap(); redrawOpen();
   /* drop the old coach session now, so a reply still on its way cannot write into the new save; if the coach is open, reopen it */
   if(typeof CO!=='undefined'&&CO.loaded&&typeof coachLoadSession==='function'){ coachLoadSession(); CO.saveRef=null; }
   if(typeof coachRefreshAI==='function'&&typeof CO!=='undefined'&&CO.built) coachRefreshAI();

@@ -39,7 +39,9 @@ with sync_playwright() as p:
     b=p.chromium.launch()
     A=device(b,sv(done=[1,2])); enter(A); T=A.context.new_page(); T.on('pageerror',lambda e:errs.append(str(e))); T.goto(URL); T.wait_for_function("typeof CLD!=='undefined'"); state(T,'synced')
     A.evaluate("save.done.push(3); persist()"); sync(A); T.evaluate("cloudSync(true)"); T.wait_for_function("!CLD.running")
-    check('a second tab does not upload its older progress',docs()[0][1]['done']==[1,2,3],docs()); check('it takes the newer one instead',T.evaluate("save.done.length")==3); T.close()
+    check('a second tab does not upload its older progress',docs()[0][1]['done']==[1,2,3],docs()); check('it takes the newer one instead',T.evaluate("save.done.length")==3); 
+    A.evaluate("save.songs=[{id:'x',title:'X'},{id:'y',title:'Y'}]; persist()"); sync(A); A.evaluate("save.songs=save.songs.slice(1); persist()"); A.wait_for_timeout(300); T.evaluate("cloudSync(true)"); T.wait_for_function("!CLD.running")
+    check('a song deleted in one tab does not come back from the other',T.evaluate("save.songs.length")==1 and len(docs()[0][1]['songs'])==1,docs()); sync(A); check('nor in the first tab',A.evaluate("save.songs.length")==1); T.close()
     # another device changes something while a song or lesson is open here
     B=device(b); enter(B); A.evaluate("location.hash='songs'"); A.wait_for_timeout(300); A.evaluate("window.S0=save; 0"); B.evaluate("save.done.push(4); persist()"); sync(B); sync(A)
     check('the save is not swapped under an open screen',A.evaluate("save===S0"),A.evaluate("CLD.state")); check('says it is waiting','map' in A.evaluate("CLD.note"),A.evaluate("CLD.note"))

@@ -25,8 +25,10 @@ function lpDraw(){
   function add(v,t){ var o=document.createElement('option'); o.value=v; o.textContent=t; s.appendChild(o); }
   add('all','Whole song'); LP.secs.forEach(function(x,i){ add(String(i),x.name); }); if(l&&at<0) add('own',l.name); if(J.sym.length>1) add('pick','Pick on the chart...');
   s.value=LP.pick?'pick':(l?(at<0?'own':String(at)):'all'); $('#jLoopRow').hidden=J.sym.length<2;
-  $('#jLoopMsg').textContent=LP.pick===1?'Tap the first chord of the part on the chart.':(LP.pick===2?'Now tap its last chord.':(l?'Playing '+(l.b-l.a+1)+(l.b===l.a?' chord':' chords')+' round and round.':'')); lpMark();
+  $('#jLoopMsg').textContent=LP.pick===1?'Tap the first chord of the part on the chart.':(LP.pick===2?'Now tap its last chord.':(l?lpText(l):'')); lpMark();
 }
+/* the band can always loop a part; the recording needs to know where that part is */
+function lpText(l){ var n=(l.b-l.a+1)+(l.b===l.a?' chord':' chords'); return typeof REC!=='undefined'&&REC.audio&&!lpSpan()?'The band loops these '+n+'. For the recording, mark the changes first, so I know where they are.':'Playing '+n+' round and round.'; }
 function lpMark(){
   var l=J.loop; document.querySelectorAll('#jChart .seg').forEach(function(e){ var i=e.dataset.i===undefined?-1:+e.dataset.i; e.classList.toggle('inloop',!!l&&!LP.pick&&i>=l.a&&i<=l.b); e.classList.toggle('first',LP.pick===2&&i===LP.a); });
   $('#jChart').classList.toggle('picking',!!LP.pick);

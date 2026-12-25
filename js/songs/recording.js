@@ -81,6 +81,7 @@ function recAttach(blob,name,fresh){
   recDetach(); recFresh(); REC.pcm=null; REC.an=null; REC.name=name||REC.name; if(fresh&&REC.songId){ recPut(REC.songId,blob); REC.marks=[]; recSave(); }
   REC.url=URL.createObjectURL(blob); var a=new Audio(); a.src=REC.url; a.preload='auto'; a.preservesPitch=true; a.webkitPreservesPitch=true; a.playbackRate=+$('#jRecRate').value; REC.audio=a;
   a.addEventListener('ended',function(){ if(lpSpan()&&!REC.tapping){ lpRec(true); recPlay(); return; } soEnd(); recPause(); }); a.addEventListener('loadedmetadata',recRender);
+  a.addEventListener('pause',function(){ if(REC.audio!==a||a.ended||!a.paused||J.running) return; soEnd(); recRender(); });   /* stopped from outside: a call, headphones pulled out */
   a.addEventListener('error',function(){ $('#jRecMsg').textContent='This browser could not play that file. Try an mp3 or m4a.'; });
   recRender(); if(fresh) return recAutoRun();
 }
@@ -94,7 +95,7 @@ function recRender(){
   if(has) $('#jRecMsg').textContent=REC.tapping?('Tap each time the chord changes: '+n+' of '+tot+' marked. Space works too. Slow the speed down if it is hard to keep up.')
     :(ready?('Ready: '+n+' of '+tot+' changes marked. Press Play and follow the sweep across the lyrics. Click any chord to jump there.'+(n<tot?' The chart has more chords than you marked, so the rest will not light up.':''))
     :'Press "Mark the changes" and tap along once: the first tap is when the first chord starts, then one tap for every change.');
-  $('#jRecPlay').textContent=has&&!REC.audio.paused?'Pause':'Play';
+  $('#jRecPlay').textContent=has&&!REC.audio.paused?'Pause':'Play'; if(J.loop) $('#jLoopMsg').textContent=lpText(J.loop);
 }
 function recBeginTap(){
   if(!REC.audio) return; if(REC.busy){ toast('Still listening to the recording. One moment.'); return; } if(J.running) jamStop(); if(J.drill) jamEndDrill();   /* the marks are for the song, not for the two chords being drilled */
@@ -129,8 +130,8 @@ function recFrame(force){
   if(i!==REC.idx||force){
     if(typeof jamFinishSlot==='function'&&REC.idx>=0) jamFinishSlot();
     REC.idx=i;
-    if(i>=0){ jamShow(i); if(recPlaying()) soChord(i,performance.now()-(t-REC.marks[i])/Math.max(.25,a.playbackRate)*1000);
-      if(J.listening&&typeof ac!=='undefined'&&ac) J.cur={slot:i,idx:i,sym:J.snd[i],start:ac.currentTime,run:0,runStart:null,done:false,prev:J.seq[(i+J.seq.length-1)%J.seq.length],shown:J.seq[i]}; }
+    var lp=lpOn(),N=J.seq.length; if(i>=0){ jamShow(i); if(recPlaying()) soChord(i,performance.now()-(t-REC.marks[i])/Math.max(.25,a.playbackRate)*1000);
+      if(J.listening&&typeof ac!=='undefined'&&ac) J.cur={slot:i,idx:i,sym:J.snd[i],start:ac.currentTime,run:0,runStart:null,done:false,prev:J.seq[lp&&i===lp.a?lp.b:(i+N-1)%N],shown:J.seq[i]}; }
     document.querySelectorAll('#jChart .seg.soon').forEach(function(s){s.classList.remove('soon')});
   }
   if(i<0){ var first=REC.marks[0]-t; $('#jIn').textContent=first>0?('first chord in '+first.toFixed(1)+'s'):''; return; }
@@ -139,7 +140,7 @@ function recFrame(force){
   var p=Math.min(1,Math.max(0,(t-st)/(en-st)), 1), left=(en-t)/Math.max(.25,a.playbackRate);
   if(now) now.style.setProperty('--p',p.toFixed(3));
   $('#jIn').textContent='in '+Math.max(0,left).toFixed(1)+'s';
-  var nx=document.querySelector('#jChart .seg[data-i="'+(i+1)+'"]'); if(nx) nx.classList.toggle('soon',left<.9);
+  var l2=lpOn(),nx=document.querySelector('#jChart .seg[data-i="'+(l2&&i===l2.b?l2.a:i+1)+'"]'); if(nx) nx.classList.toggle('soon',left<.9);
   if(J.listening&&J.cur&&typeof ac!=='undefined'&&ac&&ac.currentTime-J.lastSample>.05){ J.lastSample=ac.currentTime; jamHear(); }
 }
 

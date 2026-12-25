@@ -18,6 +18,9 @@ function cloudStored(id){ try{ var m=JSON.parse(localStorage.getItem(cloudKey(id
    would let this tab upload its older save over the newer one */
 function cloudMeta(id){
   var s=cloudStored(id); if(id&&id!==PROFILES.active) return s; if(!s||!CLD.meta||CLD.meta.uid!==s.uid) CLD.meta=s; return CLD.meta?Object.assign({},CLD.meta):null; }
+/* this tab took over the save another tab stored (saveAdopt in core.js), so that tab's t and h now fit here too */
+function cloudAdopted(){ CLD.meta=cloudStored(); }
+addEventListener('storage',function(e){ if(e.key!==cloudKey()) return; try{ if(localStorage.getItem(KEY)===JSON.stringify(save)) cloudAdopted(); }catch(x){} });
 function cloudSetMeta(m){ CLD.meta=m?Object.assign({},m):null; try{ if(m) localStorage.setItem(cloudKey(),JSON.stringify(m)); else localStorage.removeItem(cloudKey()); }catch(e){} }
 function cloudHash(s){ var a=0xdeadbeef,b=0x41c6ce57; for(var i=0;i<s.length;i++){ var c=s.charCodeAt(i); a=Math.imul(a^c,2654435761); b=Math.imul(b^c,1597334677); } return (a>>>0).toString(36)+(b>>>0).toString(36)+s.length.toString(36); }
 function cloudState(s,note){ if(CLD.state===s&&CLD.note===(note||'')&&s!=='choose') return; CLD.state=s; CLD.note=note||''; if(typeof cloudRender==='function') cloudRender(); }

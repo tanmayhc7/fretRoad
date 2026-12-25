@@ -29,9 +29,16 @@
 
   // 4. A browser tab may keep playing behind other apps, but an app that was left should be quiet.
   //    Sound picks up where it was when the player comes back. A song recording stays paused.
-  var wasPlaying = false;
+  //    Anything that wakes the sound while the app is hidden (the next phrase, the end of a timer) is put back to sleep.
+  var wasPlaying = false, watched = null;
   document.addEventListener('visibilitychange', function () {
     if (typeof ac === 'undefined' || !ac) return;
+    if (watched !== ac) {
+      watched = ac;
+      ac.addEventListener('statechange', function () {
+        if (document.hidden && this.state === 'running') { wasPlaying = true; this.suspend(); }
+      });
+    }
     if (document.hidden) {
       wasPlaying = ac.state === 'running';
       if (wasPlaying) ac.suspend();

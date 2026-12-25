@@ -37,9 +37,9 @@ function jamState(m,t){
 }
 function jamFrame(){
   var m=R.jam; if(!m||R.mode!=='jam') return; var st=jamState(m,tvNow()), beats=$('#jamBeats').children;
-  if(st.count){ $('#jamNow').textContent=st.n>0?String(st.n):''; $('#jamStatus').textContent=t0(m)<0?'Get ready':'Count in'; setBeats(beats,((st.n===0?0:m.bpb-((st.n-1)%m.bpb)-1)+m.bpb)%m.bpb); $('#jamNowDia').innerHTML=''; $('#jamNext').textContent=m.shown[0]; $('#jamNextDia').innerHTML=chordDiagram(m.seq[0],{w:110}); }
+  if(st.count){ $('#jamNow').textContent=st.n>0?String(st.n):''; $('#jamStatus').textContent=t0(m)<0?'Get ready':'Count in'; setBeats(beats,((st.n===0?0:m.bpb-((st.n-1)%m.bpb)-1)+m.bpb)%m.bpb); $('#jamNowDia').innerHTML=''; $('#jamNext').textContent=m.shown[0]; $('#jamNextDia').innerHTML=chordDiagram(m.shown[0],{w:110}); }
   else {
-    var key=st.idx; if(R.lastChord!==key){ R.lastChord=key; $('#jamNow').textContent=m.shown[st.idx]; $('#jamNowDia').innerHTML=chordDiagram(m.seq[st.idx],{w:150}); var n=(st.idx+1)%m.seq.length; $('#jamNext').textContent=m.shown[n]; $('#jamNextDia').innerHTML=chordDiagram(m.seq[n],{w:112}); }
+    var key=st.idx; if(R.lastChord!==key){ R.lastChord=key; $('#jamNow').textContent=m.shown[st.idx]; $('#jamNowDia').innerHTML=chordDiagram(m.shown[st.idx],{w:150}); var n=(st.idx+1)%m.seq.length; $('#jamNext').textContent=m.shown[n]; $('#jamNextDia').innerHTML=chordDiagram(m.shown[n],{w:112}); }
     setBeats(beats,st.beatInBar); $('#jamStatus').textContent=m.bpm+' bpm · chord '+(st.idx+1)+' of '+m.seq.length;
   }
   R.raf=requestAnimationFrame(jamFrame);

@@ -15,7 +15,7 @@ function ecStart(M0){ ecStop();
 }
 function ecStop(){ clearTimeout(EC.t); if(NI.cb===ecHeard) niStop(); EC.busy=true; }
 function ecRound(){
-  var P=ecPhrase(EC.len),d=''; EC.seq=P.seq; EC.key=P.key; EC.k=0; EC.miss=0; EC.shown=false; EC.busy=false;
+  var P=ecPhrase(EC.len),d=''; EC.seq=P.seq; EC.key=P.key; EC.k=0; EC.miss=0; EC.shown=false; EC.busy=false; niSkip();   /* the last note of the phrase before may still ring */
   $('#pStep').textContent='Phrase '+(PL.i+1)+' of '+PL.items.length+' · '+EC.len+' notes';
   PL.items.forEach(function(_,i){ d+='<i class="'+(i<PL.i?'ok':(i===PL.i?'on':''))+'"></i>'; }); $('#pDots').innerHTML=d;
   $('#pPrompt').textContent='Listen, then play it back'; boardP.clearOrbs(); boardP.clearLinks(); ecDraw();
@@ -25,10 +25,10 @@ function ecRound(){
 }
 function ecPlay(){
   if(!soundOn) toast('Sound is off. Turn it on in the top bar to hear the phrase.'); clicksCancel(CUED);
-  EC.seq.forEach(function(m,i){ pluck(m,.15+i*EC_GAP,.8); }); niMute((.15+EC.seq.length*EC_GAP)*1000+700);
+  EC.seq.forEach(function(m,i){ pluck(m,.15+i*EC_GAP,.8); }); niMute((.15+EC.seq.length*EC_GAP)*1000+700,EC.seq);
 }
 function ecDraw(){ $('#pSeq').innerHTML=EC.seq.map(function(m,i){ return '<span class="chip'+(i<EC.k?' ok':(i===EC.k?' on':''))+'">'+(i<EC.k||!i||EC.shown?NAMES[m%12]:'?')+'</span>'; }).join(''); }
-function ecShow(){ if(EC.busy) return; EC.shown=true; ecDraw(); boardP.clearOrbs(); EC.seq.forEach(function(m,i){ var c=niCell(m); if(c) boardP.orb('e'+c.s+','+c.f,{s:c.s,f:c.f,kind:i?'scale':'root',label:NAMES[m%12]}); }); playSetFb('Here are the notes. Play them, then listen again without looking. This phrase will not count as clean.'); }
+function ecShow(){ if(EC.busy) return; EC.shown=true; ecDraw(); boardP.clearOrbs(); EC.seq.forEach(function(m,i){ var c=niCell(m); if(c) boardP.orb('e'+c.s+','+c.f,{s:c.s,f:c.f,kind:i?'scale':'root',label:NAMES[m%12]}); }); boardP.see(); playSetFb('Here are the notes. Play them, then listen again without looking. This phrase will not count as clean.'); }
 /* n = {pc, midi, name}, from the mic or from a click on the neck */
 function ecHeard(n){
   if(PL.state!=='call'||EC.busy) return; var want=EC.seq[EC.k]%12;
@@ -40,7 +40,7 @@ function ecHeard(n){
   EC.miss++; var up=EC.k&&EC.seq[EC.k]>EC.seq[EC.k-1];
   playSetFb('I heard '+n.name+'. '+(EC.k?(EC.miss>1?'The next note is '+(up?'higher':'lower')+' than '+NAMES[EC.seq[EC.k-1]%12]+'.':'Hum the phrase and try again from there.'):'It starts on '+NAMES[want]+'.'),'bad');
 }
-function ecClick(s,f){ if(PL.state!=='call') return; niMute(1200); ecHeard({midi:OPEN[s]+f,pc:pcOf(s,f),name:NAMES[pcOf(s,f)],at:{s:s,f:f}}); }
+function ecClick(s,f){ if(PL.state!=='call') return; niMute(1200,[OPEN[s]+f]); ecHeard({midi:OPEN[s]+f,pc:pcOf(s,f),name:NAMES[pcOf(s,f)],at:{s:s,f:f}}); }
 function ecEnd(){
   EC.busy=true; var clean=!EC.miss&&!EC.shown; PL.done++; if(clean) PL.clean++; else PL.mistakes++;
   var was=EC.len; if(clean){ EC.down=0; if(++EC.up>=2){ EC.up=0; EC.len=Math.min(7,EC.len+1); } } else { EC.up=0; if(++EC.down>=2){ EC.down=0; EC.len=Math.max(2,EC.len-1); } }

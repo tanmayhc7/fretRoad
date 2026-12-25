@@ -172,7 +172,7 @@ with sync_playwright() as p:
     card.locator('.btn',has_text='Save to my Songs').click()
     s=pg.evaluate("(function(){ var s=songsList()[0], ch=parseChart(s.text,s.title); return {title:s.title,seq:ch.seq,capo:ch.capo,an:s.an,strum:s.strum,secs:ch.sections.map(function(x){return x.name})}; })()")
     check('saved to Songs as a chart the importer reads',s['title']=='Campfire Song' and s['seq']==['G','D','Em','C','C','G','D','D','Em','C'] and s['capo']==2 and s['an']['bpm']==96 and s['strum']=='D-DU-UDU',s)
-    check('unknown section names still read as sections',s['secs'][-3:]==['Verse','Chorus','Interlude, Breakdown'],s['secs'])
+    check('unknown section names still read as sections',s['secs'][-3:]==['Verse','Chorus','Breakdown'],s['secs'])
     check('button turns into Play along',card.locator('.btn.primary').inner_text()=='Play along')
     card.locator('.btn',has_text='Practise it here').click()
     pl=pg.evaluate("({title:CO.plan.title,capo:CO.plan.capo,target:CO.plan.target,strum:CO.plan.strum,chords:ctChordsText(CO.plan.chords,CO.plan.bpc)})")

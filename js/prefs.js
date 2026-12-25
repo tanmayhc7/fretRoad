@@ -74,7 +74,7 @@ function remindSet(on){
   if(Notification.permission==='granted') done('granted'); else Notification.requestPermission().then(done,function(){done('denied')});
 }
 function remindDue(){
-  var r=save.remind; if(!r||!r.on||!('Notification' in window)||Notification.permission!=='granted') return;
+  saveAdopt(); var r=save.remind; if(!r||!r.on||!('Notification' in window)||Notification.permission!=='granted') return;
   var n=new Date(), hm=('0'+n.getHours()).slice(-2)+':'+('0'+n.getMinutes()).slice(-2), tk=ymd(n);
   if(hm<(r.time||'18:00')||r.last===tk) return;
   if(save.warm&&save.warm.days&&save.warm.days.hasOwnProperty(tk)) { r.last=tk; persist(); return; }
@@ -88,6 +88,6 @@ function remindIcs(){
   var ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//FretRoad//Daily practice//EN','BEGIN:VEVENT','UID:fretroad-daily@fretroad','DTSTAMP:'+stamp,'DTSTART:'+stamp,'DURATION:PT5M','RRULE:FREQ=DAILY','SUMMARY:fretRoad: 5-minute practice','DESCRIPTION:One short exercise. Open fretRoad and tap Daily.'+(url?' '+url:'')]
     .concat(url?['URL:'+url]:[]).concat(['BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:fretRoad practice','TRIGGER:PT0M','END:VALARM','END:VEVENT','END:VCALENDAR']).join('\r\n');
   var a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar'})); a.download='fretroad-daily-practice.ics'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){URL.revokeObjectURL(a.href)},2000);
-  toast('Calendar event downloaded. Open it to add it.');
+  toast(IN_APP?'Save the calendar event, then open it to add it.':'Calendar event downloaded. Open it to add it.');
 }
 setInterval(remindDue,30000); setTimeout(remindDue,3000);

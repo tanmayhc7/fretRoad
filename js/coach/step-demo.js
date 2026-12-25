@@ -41,9 +41,9 @@ function sdTok(tok,prev){
   if(e.t&&(e.notes.length>1||!prev||prev.notes.length!==1||prev.notes[0].s!==e.notes[0].s||prev.notes[0].f===e.notes[0].f)) e.t='';
   return e;
 }
-/* a chord's sounding notes, low string first, or null when there is no shape for that exact symbol */
+/* a chord's sounding notes, low string first, or null when there is no shape for that exact symbol. Demos sound and draw in standard tuning */
 function sdShape(sym){
-  if(!/^[A-G]/.test(sym)) return null; var c=parseChord(sym); if(!c||!c.exact) return null; var sh=chordShape(c); if(!sh) return null;
+  if(!/^[A-G]/.test(sym)) return null; var c=parseChord(sym); if(!c||!c.exact) return null; var sh=chordShapeStd(c); if(!sh) return null;
   var o=[]; sh.frets.forEach(function(f,i){ if(f>=0) o.push({s:5-i,f:f}); }); return o;
 }
 
@@ -59,14 +59,20 @@ function sdInfer(text){
   /* palm muting is not a dead strum, and neither is one string kept quiet */
   var palm=/palm[- ]?mut/i.test(raw); raw=raw.replace(/palm[- ]?mut(?:ed|ing|e|es)?/gi,' ');
   var t=raw.toLowerCase(),out=null,note='';
+  /* "fret 5 up to fret 9", "the 8th fret (index)": the words between two frets say nothing about which frets */
+  raw=raw.replace(/\b(?:up|down|back) to\b/gi,'to').replace(/\b(\d{1,2}(?:st|nd|rd|th)? frets?|frets? \d{1,2}) \([^()\d]{1,40}\)/gi,'$1');
+  /* the picking fingers P-I-M-A are not chords */
+  raw=raw.replace(/\bP[- ]?I[- ]?M(?:[- ]?[AIM])*\b/g,' ');
   /* strings: "G string", "low E and A strings", "3rd string", "string 3" */
-  var str=[],m,re=/\b(low |high |thin |thick )?([A-Ga-g])(?=[ -]strings?\b|(?:\s*(?:,|and|&)\s*(?:the\s+)?(?:low |high )?[A-Ga-g]\b)+[ -]strings?\b)/g;
+  var str=[],m,re=/\b(low |high |thin |thick )?([A-Ga-g])(?=[ -]strings?\b|(?:\s*(?:,|and\b|&|to\b)\s*(?:the\s+)?(?:low |high )?[A-Ga-g]\b)+[ -]strings?\b)/g;
   while((m=re.exec(raw))){ var L=m[2].toUpperCase(),q=(m[1]||'').trim(); if(m[2]==='a'&&!q&&!/(?:\bthe|\band|,|&)\s*$/.test(raw.slice(0,m.index))&&/^ strings?\b/.test(raw.slice(re.lastIndex))) continue; /* "pick a string" */ var r=L==='E'?(/high|thin/.test(q)||(!q&&m[2]==='e')?0:5):SD_LET.indexOf(L); if(r>=0&&str.indexOf(r)<0) str.push(r); }
   if(!str.length&&(m=/\b(?:([1-6])(?:st|nd|rd|th)|(first|second|third|fourth|fifth|sixth)) string\b/.exec(t)||/\bstring ([1-6])\b/.exec(t))) str.push(SD_NUM[m[1]||m[2]]);
   /* frets: "5th fret", "fret 5", "frets 5 and 7", "5th to 7th fret" */
   var fr=[],span=false; function addF(x){ x=+x; if(x>=0&&x<=SD_MAXF&&fr.indexOf(x)<0) fr.push(x); }
   if((m=/\bfrets?\s+(\d{1,2})((?:\s*(?:-|–|to|and|,|&)\s*(?:the\s+)?(?:fret\s+)?\d{1,2})*)/.exec(t))){ addF(m[1]); (m[2].match(/\d+/g)||[]).forEach(addF); span=/^\s*(?:-|–|to)\s*(?:the\s+)?(?:fret\s+)?\d+$/.test(m[2]); }
   if(!fr.length&&(m=/\b(\d{1,2})(?:st|nd|rd|th)?(?:[ -]frets?)?(?:\s*(-|–|to|and|&)\s*(?:the\s+)?(\d{1,2})(?:st|nd|rd|th)?)?[ -]frets?\b/.exec(t))){ addF(m[1]); if(m[3]) addF(m[3]); span=!!m[3]&&/-|–|to/.test(m[2]); }
+  /* anything else between the two: "from the 8th fret with your pinky to the 5th fret" */
+  if(!span){ var fx=/\b(\d{1,2})(?:st|nd|rd|th)[ -]fret\b|\bfret (\d{1,2})\b/g; while((m=fx.exec(t))) addF(m[1]||m[2]); }
   var legato=/hammer|pull[- ]?off|\btrill/.test(t); if(legato&&/\bopen\b/.test(t)) addF(0);
   /* scales: "A minor pentatonic box 1", "C major scale" */
   var sc=new RegExp('\\b'+SD_KEY+'[ -]+(major pentatonic|minor pentatonic|pentatonic minor|pentatonic major|pentatonic|minor blues|major blues|blues|natural minor|harmonic minor|melodic minor|dorian|mixolydian|phrygian|lydian|locrian|major|minor|maj|min)\\b(?: (scale|box|mode))?').exec(raw);
@@ -89,6 +95,7 @@ function sdInfer(text){
     if(!str.length||!given.length) note=sdSpotNote(str.length,given.length,s,f);
     var up=given.length>1&&given[1]!==f?given[1]:Math.min(SD_MAXF,f+2);
     if(legato&&fr.indexOf(0)>=0){ up=given.length?given[0]:2; if(!slide&&!bend&&!vib) f=0; if(!given.length) note=str.length?'':'Your step does not name a string, so this uses the '+SNAME[s]+' string.'; }
+    else if(given.length===1&&!bend&&!vib){ if(f>2&&new RegExp('to (?:the )?(?:fret )?'+f+'\\b|to (?:the )?'+f+'(?:st|nd|rd|th)\\b').test(t)) up=f-2; if(!note) note='Your step names one fret, so this uses fret '+up+' for the other.'; }
     var lo=Math.min(f,up),hi=Math.max(f,up),P=[];
     if(bend){
       var tgt=f+Math.round(amt*2),wide=/wide/.test(t);
@@ -125,6 +132,9 @@ function sdInfer(text){
     /* a small triad on three named strings is not the full chord: leave that one to the coach */
     if(/\btriads?\b/.test(t)&&/\bstrings?\b/.test(t)) return null;
     var two=/\bevery (?:2|two) beats\b|\b(?:2|two) beats (?:each|per chord|a chord|on each)\b/.test(t)&&!pat?[['D',1],['D',1]]:null;
+    /* "one strum per bar", "two strums each", "strum once" */
+    var few=/\b(one|two|1|2|a single)(?: slow| long| full)? (?:down[- ]?)?strums? (?:(?:per|a|on|for|every|in) )?(?:each|every|per|a|bar|chord|measure)\b(?! beat)/.exec(t)||/\bstrum(?: (?:it|each(?: chord| one)?|the chord|every chord))? (once|twice)\b(?! (?:per|a|every|each) beat)/.exec(t);
+    if(few&&!pat&&!two){ var whole=/\b(?:3\/4|6\/8)\b|\bwaltz/.test(t)?3:4,nn=/two|2|twice/.test(few[1])?2:1; two=nn===2?[['D',whole/2],['D',whole/2]]:[['D',whole]]; }
     if(ch.length){
       if(/travis|finger ?-?pick|fingerstyle/.test(t)||/arpeggi/.test(t)){ var tr=/travis/.test(t); out=(bpm||60)+' bpm; ring; '+ch.map(function(c){ return c+': '+sdPicked(c,tr); }).join(' | '); }
       else out=(bpm||70)+' bpm; '+ch.map(function(c){ return c+': '+(pat||two||sdPlain(t)).map(function(p){ return p[0]==='-'?'-*'+p[1]:'('+c+')'+(muted||p[0]==='X'?'x':(p[0]==='U'?'u':''))+'*'+p[1]; }).join(' '); }).join(' | ');
@@ -163,7 +173,7 @@ function sdLowScale(root,kind){
 /* chord names in a sentence, in order, at most four different ones; words that only look like chords ("A", "E string") are left out */
 function sdChords(raw){
   var t=raw.replace(new RegExp('\\b'+SD_KEY+' (major|minor)(?: chord)?\\b(?! (?:pentatonic|scale|blues))','g'),function(_,l,a,q){ return l+(a?(/#|♯|sharp/.test(a)?'#':'b'):'')+(q==='minor'?'m':''); })
-    .replace(/\b(?:low |high )?[A-G](?:\s*(?:,|and|&)\s*(?:the\s+)?(?:low |high )?[A-G])*[ -]strings?\b/gi,' ').replace(/\bkey of [A-G][#b♯♭]?m?\b/g,' ').replace(/\b[DUX](?:[- ]*[DUX])+\b/g,function(x){ return /-|U|X/.test(x)&&!/^D( D)*$/.test(x)?' ':x; });
+    .replace(/\b(?:low |high )?[A-G](?:\s*(?:,|and\b|&|to\b)\s*(?:the\s+)?(?:low |high )?[A-G])*[ -]strings?\b/gi,' ').replace(/\bkey of [A-G][#b♯♭]?m?\b/g,' ').replace(/\b[DUX](?:[- ]*[DUX])+\b/g,function(x){ return /-|U|X/.test(x)&&!/^D( D)*$/.test(x)?' ':x; });
   var re=/(^|[\s(,\/→>-])([A-G][#b♯♭]?(?:maj7|maj9|m7b5|m7|m9|m6|m|dim7?|aug|sus[24]|add9|7sus4|[5679])?(?:\/[A-G][#b♯♭]?)?)(?=$|[\s),.;:!?→>\/-])/g,m,o=[];
   while((m=re.exec(t))){ re.lastIndex=m.index+m[0].length; var c=m[2];
     if(c==='A'){ var after=t.slice(re.lastIndex),before=t.slice(0,m.index+m[1].length); if(!/^\s*(?:$|[,.;:)→>\/-]|to\b|and\b|chord|barre|shape|at\b|[A-G](?![a-z])|\d)/.test(after)&&!/(?:\bto|\band|[A-G][#b♯♭]?m?7?|[,→>-])\s*$/.test(before)) continue; }
@@ -297,13 +307,14 @@ function sdSound(T,i,t0,ring){
 function sdTickAt(t){ var o=ac.createOscillator(),g=ac.createGain(); o.type='triangle'; o.frequency.value=930; g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(.12,t+.003); g.gain.exponentialRampToValueAtTime(.0001,t+.06); o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t+.08); SD.nodes.push(o); o.onended=function(){ var i=SD.nodes.indexOf(o); if(i>=0) SD.nodes.splice(i,1); }; }
 /* play the open step's demo. only = one part of it (-1 all); practice = along with the step's timer: a bar of count-in, the click,
    round and round until the timer ends */
+/* the click keeps time; when just listening it stays out of the way of bends and vibrato, where the pitch is what to listen for */
+function sdClickOn(D,practice){ return SD.click!==null?SD.click:(!!practice||!D.phrases.some(function(p){ return p.ev.some(function(e){ return e.bend||e.vib; }); })); }
 function sdPlay(only,practice){
   var g=sdNow(); if(!g) return; sdStop(); initAudio(); if(!ac){ toast('This browser cannot play sound.'); return; } audioWake(); if(!soundOn) toast('Sound is off. Turn it on in the top bar to hear the demo.');
   /* one exercise sounds at a time */
   if(MT.on) metroStop(); if(W.timer||FA.playing||(window.PK&&PK.playing)) warmStop();
   SD.only=only===undefined||only===null?-1:only; SD.at=-1; var spb=60/sdBpm(g),T=sdLay(g.D,spb,SD.only),lead=practice?4:0;
-  /* the click keeps time; when just listening it stays out of the way of bends and vibrato, where the pitch is what to listen for */
-  var click=SD.click!==null?SD.click:(!!practice||!g.D.phrases.some(function(p){ return p.ev.some(function(e){ return e.bend||e.vib; }); }));
+  var click=sdClickOn(g.D,practice);
   var t0=ac.currentTime+.15+lead*spb;
   SD.play={T:T,spb:spb,t0:t0,from:t0,round:(Math.ceil(T.secs/spb-.01)+(practice?0:1))*spb,next:0,beat:-lead,lead:lead,click:click,ring:g.D.ring,key:SD.open,practice:!!practice};
   sdLive(false); sdFeed(); SD.timer=setInterval(sdFeed,100); SD.raf=requestAnimationFrame(sdFrame); sdButtons();
@@ -449,6 +460,7 @@ function sdPanel(t,k,s,g){
   var key=sdKey(t,k),run=DR.idx===k&&DR.day===t.key,P=document.createElement('div'); P.id='sdPanel'; P.className='sd-panel'; P.setAttribute('role','group'); P.setAttribute('aria-label','Play along'); SD.run=run; SD.drawn=''; SD.g=g; SD.gKey=key;
   function mk(tag,cls,par){ var e=document.createElement(tag); e.className=cls; (par||P).appendChild(e); return e; }
   if(g.note) P.appendChild(sdNote(g.note,'sd-assume'));
+  if(tuningId()!=='std') P.appendChild(sdNote('This play-along is in standard tuning.','sd-assume'));
   P.appendChild(sdBoard());
   var cap=mk('div','dr-cap'); cap.setAttribute('aria-live',SD.play?'off':'polite'); mk('div','dr-now',cap); mk('p','jsub sd-sub',cap); var seq=mk('div','seq sd-seq',cap); seq.setAttribute('aria-label','The notes in this part'); mk('i','',mk('div','dr-prog',cap)).parentNode.setAttribute('aria-hidden','true');
   if(g.D.phrases.length>1&&g.D.phrases.every(function(p){ return p.name; })){ var parts=mk('div','row sd-parts'); parts.setAttribute('role','group'); parts.setAttribute('aria-label','Hear one part');
@@ -456,7 +468,7 @@ function sdPanel(t,k,s,g){
   var row=mk('div','row sd-row'); mkBtn(row,'Hear it once','sd-play',function(){ if(SD.play&&!SD.play.practice) sdStop(); else { if(DR.idx===k&&!DR.paused) drTimerPause(); sdPlay(); } });
   mkBtn(row,'‹ Note','sd-prev',function(){ sdStep(-1); }).setAttribute('aria-label','Previous note'); mkBtn(row,'Note ›','sd-next',function(){ sdStep(1); }).setAttribute('aria-label','Next note');
   function opt(txt,on,fn){ var l=mk('label','dr-opt',row),c=document.createElement('input'); c.type='checkbox'; c.checked=on; l.appendChild(c); l.appendChild(document.createTextNode(' '+txt)); c.addEventListener('change',function(){ fn(c.checked); }); }
-  opt('Loop',SD.loop,function(v){ SD.loop=v; }); opt('Click',SD.click!==false,function(v){ SD.click=v; if(SD.play) sdPlay(SD.only,SD.play.practice); });
+  opt('Loop',SD.loop,function(v){ SD.loop=v; }); opt('Click',sdClickOn(g.D,SD.play?SD.play.practice:run),function(v){ SD.click=v; if(SD.play) sdPlay(SD.only,SD.play.practice); });
   var tr=mk('div','row sd-tempo'),val=document.createElement('b'),sl=document.createElement('input'); sl.type='range'; sl.min=30; sl.max=200; sl.setAttribute('aria-label','Tempo in beats per minute');
   function tempo(v,quiet){ v=Math.max(30,Math.min(200,v)); SD.bpm=v; SD.bpmKey=key; SD.used={sig:sig,bpm:v}; val.textContent=v+' bpm'; sl.value=v; if(!quiet&&SD.play) sdPlay(SD.only,SD.play.practice); }
   tr.appendChild(document.createTextNode('Tempo')); mkBtn(tr,'−','sd-n',function(){ tempo(sdBpm(g)-2); }).setAttribute('aria-label','Slower'); tr.appendChild(val); mkBtn(tr,'+','sd-n',function(){ tempo(sdBpm(g)+2); }).setAttribute('aria-label','Faster'); tr.appendChild(sl);

@@ -7,6 +7,7 @@ var STR_LONG=['high E','B','G','D','A','low E'];
 function playSetFb(msg,kind){var f=$('#pFb'); f.textContent=msg||''; f.className='fb'+(kind?' '+kind:'');}
 function micUI(on,msg){
   $('#micBtn').textContent=on?'Mic is on':'Turn on the mic'; $('#micBtn').disabled=false; $('#micBtn').classList.toggle('primary',!on);
+  if(msg&&!/^(call|bend|tune|rhythm)$/.test((PL.mod||{}).kind)) msg+=' You can still tap "I played it" to check yourself.';
   $('#micState').textContent=msg||(on?'Listening. Play near the mic, one note at a time.':(PL.mod&&PL.mod.kind==='call'?'Off. You can still click the notes on the neck.':(PL.mod&&PL.mod.kind==='bend'?'Off. You can still compare your bend with the target by ear.':'Off. You can still tap "I played it" to check yourself.')));
 }
 function showPlay(M0){
@@ -137,7 +138,7 @@ function showPlayResult(){
   PL.state='done'; $('#pMain').hidden=true; var rv=$('#pResult'); rv.hidden=false;
   var M0=PL.mod,total=PL.items.length,prev=save.best[M0.id],isBest=(prev===undefined||PL.clean>prev);
   if(isBest){save.best[M0.id]=PL.clean; persist();}
-  rv.innerHTML='<h3>'+PL.clean+' of '+total+' clean</h3><p>'+(PL.even&&PL.even.length?'Average timing wobble '+Math.round(PL.even.reduce(function(a,x){return a+x},0)/PL.even.length)+'% of the gap between notes (best ever '+save.evenBest+'%). ':'')+(total-PL.clean>0?(total-PL.clean)+(M0.kind==='bend'?' needed more than one try or a skip. ':(M0.kind==='call'?' had a wrong note, a hint or a skip. ':' needed a skip or a wrong note first. ')):'')+(M0.kind==='call'?ecNote():(M0.kind==='bend'?bnText():''))+(isBest?'New best score.':'Best so far: '+prev+' of '+total+'.')+'</p><div class="acts" id="pra"></div>';
+  rv.innerHTML='<h3>'+PL.clean+' of '+total+' clean</h3><p>'+(PL.even&&PL.even.length?'Average timing wobble '+Math.round(PL.even.reduce(function(a,x){return a+x},0)/PL.even.length)+'% of the gap between notes (best ever '+save.evenBest+'%). ':'')+(total-PL.clean>0?(total-PL.clean)+(M0.kind==='bend'?' needed more than one try or a skip. ':(M0.kind==='call'?' had a wrong note, a hint or a skip. ':' needed a skip or a wrong note first. ')):'')+(M0.kind==='call'?ecNote():(M0.kind==='bend'?bnText():''))+(isBest?'New best score.':'Best so far: '+prev+' of '+Math.max(total,prev>total?M0.rounds||prev:0)+'.')+'</p><div class="acts" id="pra"></div>';
   mkBtn($('#pra'),'Go again','primary',function(){startPlay()});
   mkBtn($('#pra'),'Back to the map','',function(){location.hash='map'});
 }

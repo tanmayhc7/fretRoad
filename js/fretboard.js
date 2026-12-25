@@ -111,6 +111,14 @@ function createBoard(host,onCell){
         an.onfinish=(function(n){return function(){n.remove()}})(c);
       }
     },
+    /* a neck wider than the screen scrolls sideways: bring these places into view (without a list: everything marked on it) */
+    see:function(cells){
+      var room=host.scrollWidth-host.clientWidth; if(!host.clientWidth||room<=4) return; var xs=(cells?cells.map(function(c){ return cellX(c.f); }):Object.keys(map).filter(function(k){ return !map[k].classList.contains('muted'); }).map(function(k){ return +/\(([\d.]+)/.exec(map[k].getAttribute('transform'))[1]; })).map(function(x){ return x/1180*host.scrollWidth; }); if(!xs.length) return;
+      var off=0; if(save.lefty){ xs=xs.map(function(x){ return host.scrollWidth-x; }); off=room; }   /* left-handed necks scroll right to left: scrollLeft runs from -room to 0 */
+      var lo=Math.min.apply(null,xs),hi=Math.max.apply(null,xs),at=host.scrollLeft+off; if(lo>=at+24&&hi<=at+host.clientWidth-24) return;
+      if(hi-lo>host.clientWidth-48) at=save.lefty?hi+24-host.clientWidth:lo-24; else at=(lo+hi)/2-host.clientWidth/2;   /* too wide to fit: start at the nut end */
+      host.scrollLeft=Math.max(0,Math.min(room,at))-off;
+    },
     cell:function(s,f){return {x:cellX(f),y:rowY(s)}}
   };
   return api;

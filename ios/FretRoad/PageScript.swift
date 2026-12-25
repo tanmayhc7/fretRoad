@@ -10,10 +10,24 @@ enum PageScript {
       var session = navigator.audioSession, media = navigator.mediaDevices;
       if (session) {
         session.type = 'playback';
+        var live = 0, pending = 0;
+        // An older stream may be let go while a new one is still opening: only the last one out turns recording off.
+        var release = function () { if (live === 0 && pending === 0) session.type = 'playback'; };
+        // Speaking to the coach listens too, without getUserMedia.
+        var Speech = window.webkitSpeechRecognition || window.SpeechRecognition;
+        if (Speech && Speech.prototype && Speech.prototype.start) {
+          var start = Speech.prototype.start;
+          Speech.prototype.start = function () {
+            var self = this;
+            var done = function () { self.removeEventListener('end', done); live--; release(); };
+            live++;
+            session.type = 'play-and-record';
+            self.addEventListener('end', done);
+            try { return start.call(self); } catch (error) { done(); throw error; }
+          };
+        }
         if (media && media.getUserMedia) {
-          var original = media.getUserMedia.bind(media), live = 0, pending = 0;
-          // An older stream may be let go while a new one is still opening: only the last one out turns recording off.
-          var release = function () { if (live === 0 && pending === 0) session.type = 'playback'; };
+          var original = media.getUserMedia.bind(media);
           media.getUserMedia = function (constraints) {
             pending++;
             session.type = 'play-and-record';
@@ -38,6 +52,14 @@ enum PageScript {
         style.textContent = '.prefrow:has(#castId){display:none}';
         document.head.appendChild(style);
       });
+      // 3. Both hands are on the guitar: every touch asks the app to keep the screen on for a while.
+      var asked = 0, touched = function () {
+        if (Date.now() - asked < 5000) return;
+        asked = Date.now();
+        try { window.webkit.messageHandlers.awake.postMessage(''); } catch (error) {}
+      };
+      document.addEventListener('pointerdown', touched, true);
+      document.addEventListener('keydown', touched, true);
     })();
     """
 }
