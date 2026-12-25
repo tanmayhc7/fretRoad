@@ -41,6 +41,10 @@ class Page:
         if 'exceptionDetails' in r: raise RuntimeError(r['exceptionDetails'].get('exception', {}).get('description', r))
         return r['result'].get('value')
 def front(): return ' '.join(re.findall(r'(?:mCurrentFocus|mFocusedApp|topResumedActivity)=.*', sh('dumpsys activity activities; dumpsys window')))
+def focus(): return ' '.join(re.findall(r'mCurrentFocus=.*', sh('dumpsys window')))
+def back():
+    if not until(lambda: APP in focus(), 30): print('NOTE before Back: ' + focus())
+    sh('input keyevent 4')
 def ui(): sh('uiautomator dump /sdcard/ui.xml'); return sh('cat /sdcard/ui.xml')
 def tap(text):
     """Taps the thing on screen with this text, in whichever app is open."""
@@ -51,6 +55,7 @@ def tap(text):
     return until(go, 40)
 def start(): sh('am start -W -n %s/.MainActivity' % APP)
 
+sh('settings put global hide_error_dialogs 1')  # a slow emulator likes to say that System UI is not responding
 adb('uninstall', APP, check=False); adb('install', apk); adb('logcat', '-c')
 start(); P = Page(); P.connect()
 print('NOTE ' + ' '.join(adb('logcat', '-d', '-s', 'ActivityTaskManager:I').split('Displayed ')[1:2])[:120])
@@ -69,17 +74,17 @@ if shot: open(shot, 'wb').write(subprocess.run(['adb', 'exec-out', 'screencap', 
 
 # Back: closes a panel, then a page, then leaves the app without ending it
 P.js("document.querySelectorAll('.overlay').forEach(o=>o.hidden=true); if(TR.on) tourEnd(); location.hash='map'"); time.sleep(1)
-P.js("location.hash='songs'"); time.sleep(1); P.js("openPrefs()"); time.sleep(1)
-sh('input keyevent 4')
-ok('Back closes Settings', until(lambda: P.js("document.querySelector('#prefOverlay').hidden&&location.hash==='#songs'"), 20))
-sh('input keyevent 4')
-ok('Back returns to the map', until(lambda: P.js("location.hash!=='#songs'&&!views.map.hidden"), 20), P.js('location.hash'))
+P.js("window.__backs=[]; var real=fretroadBack; window.fretroadBack=function(){ var r=real(); __backs.push(r+' '+location.hash); return r; }; location.hash='songs'"); time.sleep(1); P.js("openPrefs()"); time.sleep(1)
+back()
+ok('Back closes Settings', until(lambda: P.js("document.querySelector('#prefOverlay').hidden&&location.hash==='#songs'"), 20), P.js("__backs.join()") + ' | ' + focus())
+back()
+ok('Back returns to the map', until(lambda: P.js("location.hash!=='#songs'&&!views.map.hidden"), 20), P.js("location.hash+' after '+__backs.join()") + ' | ' + focus())
 P.js("aiShareDialog('Title','Text',[['Yes','primary',function(){}],['Not now','quiet',function(){window.__no=1}]])")
-sh('input keyevent 4')
+back()
 ok('Back answers a question with the button that changes nothing', until(lambda: P.js("window.__no===1&&document.querySelector('#aiAskOverlay').hidden"), 10))
 start(); until(lambda: APP in front(), 30)
 P.js("initAudio(); ac.resume()"); until(lambda: P.js("ac.state") == 'running', 20)
-sh('input keyevent 4')
+back()
 ok('Back on the map leaves the app', until(lambda: APP not in front(), 30), front())
 ok('app stays ready', bool(sh('pidof ' + APP)))
 ok('sound stops when the app is left', until(lambda: P.js("ac.state") != 'running', 30), P.js("ac.state"))
