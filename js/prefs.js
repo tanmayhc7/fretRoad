@@ -83,7 +83,7 @@ function remindDue(){
 function remindIcs(){
   var r=save.remind||{time:'18:00'}, t=(r.time||'18:00').split(':'), d=new Date(), p=function(x){return ('0'+x).slice(-2)};
   var stamp=d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'T'+p(t[0])+p(t[1])+'00';
-  var url=/^https?:/.test(location.href)?location.href.split('#')[0]+'#warmup':'';
+  var url=/^https?:/.test(location.href)&&!window.FretRoadAndroid?location.href.split('#')[0]+'#warmup':'';
   var ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//FretRoad//Daily practice//EN','BEGIN:VEVENT','UID:fretroad-daily@fretroad','DTSTAMP:'+stamp,'DTSTART:'+stamp,'DURATION:PT5M','RRULE:FREQ=DAILY','SUMMARY:fretRoad: 5-minute practice','DESCRIPTION:One short exercise. Open fretRoad and tap Daily.'+(url?' '+url:'')]
     .concat(url?['URL:'+url]:[]).concat(['BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:fretRoad practice','TRIGGER:PT0M','END:VALARM','END:VEVENT','END:VCALENDAR']).join('\r\n');
   var a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar'})); a.download='fretroad-daily-practice.ics'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){URL.revokeObjectURL(a.href)},2000);

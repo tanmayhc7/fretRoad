@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One colour, for themed icons. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <group android:scaleX="0.52" android:scaleY="0.52" android:translateX="22.8" android:translateY="22.6">
+        <path android:pathData="M60,108C22,80 14,40 28,24C40,12 80,12 92,24C106,40 98,80 60,108Z" android:strokeColor="#FFFFFF" android:strokeWidth="6" />
+        <path android:pathData="M60,100C38,82 78,70 60,52S52,38 62,28" android:strokeColor="#FFFFFF" android:strokeWidth="7" android:strokeLineCap="round" />
+        <path android:pathData="M70.5,40a5.5,5.5 0,1 0,11.0,0a5.5,5.5 0,1 0,-11.0,0Z" android:fillColor="#FFFFFF" />
+    </group>
+</vector>

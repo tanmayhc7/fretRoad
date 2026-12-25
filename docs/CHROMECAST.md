@@ -2,7 +2,7 @@
 
 This guide covers every step, including the small ones. There are two routes. Pick one.
 
-| | Route A: Cast receiver (built) | Route B: Android TV app (APK) (planned) |
+| | Route A: Cast receiver (built) | Route B: Android TV app (APK) (planned; the [phone app](ANDROID.md) is built) |
 |---|---|---|
 | Works on | Any Chromecast or TV with Google Cast | Chromecast **with Google TV** (has a remote and a home screen) or any Android TV |
 | Phones | Needed as controllers (Chrome on Android or a laptop; not iPhone) | Not needed to run; optional as a mic |
