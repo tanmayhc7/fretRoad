@@ -2,20 +2,25 @@
 /* ---- quiz UI ---- */
 function mkBtn(host,text,cls,fn){var b=document.createElement('button'); b.className='btn '+(cls||''); b.textContent=text; b.addEventListener('click',fn); host.appendChild(b); return b;}
 function build(k){var q=QB[k](Q.lv); q.key=k; return q;}
+/* a quiz may ask one kind of question twice: not the very same one, though */
+function buildAll(list){
+  var seen={}; return list.map(function(k){ var q,id,n=0; do{ q=build(k); id=k+JSON.stringify([q.prompt,q.audio,q.board,q.click,q.seq]); }while(seen[id]&&++n<20); seen[id]=1; return q; });
+}
 function prepQuizView(){
   showView('quiz'); updateStat();
   if(!boardQ){
     boardQ=createBoard($('#boardQ'),onCellQ);
     var tk=$('#qTalk'); tk.insertBefore($('#v-level .avatar').cloneNode(true),tk.firstChild);
   }
-  $('#qMain').hidden=false; $('#qResult').hidden=true;
+  $('#qMain').hidden=false; $('#qResult').hidden=true; if(typeof qmEnter==='function') qmEnter();
 }
 function showQuiz(id){
   var L=LEVELS.filter(function(l){return l.id===id})[0];
-  prepQuizView();
+  prepQuizView(); fromQuiz=false;   /* back in the quiz, whichever button did it */
   if(Q.active&&Q.resume&&Q.mode==='stop'&&Q.level&&Q.level.id===id){Q.resume=false; renderQ(); return;}
   Q.mode='stop'; Q.level=L; Q.mod=null; Q.lv=id; Q.resume=false; Q.active=true; Q.streak=0;
-  Q.queue=shuffle(L.quiz).map(build); Q.i=0; Q.first=0; Q.total=Q.queue.length; Q.marks=[];
+  Q.queue=buildAll(shuffle(L.quiz)); Q.i=0; Q.first=0; Q.total=Q.queue.length; Q.marks=[];
+  if(typeof adCarry==='function'){ var cq=adCarry(id); if(cq) Q.queue.splice(Math.min(2,Q.queue.length),0,cq); }  /* one carry-over from a weak earlier topic; never counts toward passing */
   $('#qWhere').textContent=chapterTag(CHAPTERS[chapterIxOf(id)])+' · Stop '+(CHAPTERS[chapterIxOf(id)].levels.indexOf(id)+1)+' · '+placeName(id); $('#qTitle').textContent=L.title+': quiz';
   typeInto($('#qBubble'),S().quizIntro);
   renderQ();
@@ -25,8 +30,8 @@ function beginPractice(M){
   $('#qMain').hidden=false; $('#qResult').hidden=true;
   Q.mode='practice'; Q.mod=M; Q.level=null; Q.lv=M.lv; Q.resume=false; Q.active=true; Q.streak=0;
   var list=[]; for(var i=0;i<M.rounds;i++) list.push(pick(M.pool));
-  Q.queue=list.map(build); Q.i=0; Q.first=0; Q.total=Q.queue.length; Q.marks=[]; Q.t0=Date.now();
-  typeInto($('#qBubble'),"Ten questions, no pressure. Your best score is saved on this device.");
+  Q.queue=buildAll(list); Q.i=0; Q.first=0; Q.total=Q.queue.length; Q.marks=[]; Q.t0=Date.now();
+  typeInto($('#qBubble'),(M.timed?M.rounds+' questions against the clock.':(M.rounds===10?'Ten':M.rounds)+' questions, no pressure.')+' Your best score is saved on this device.');
   renderQ();
 }
 function showPractice(id){
@@ -48,7 +53,7 @@ function drawDots(){
 }
 function renderQ(){
   $('#qMain').hidden=false; $('#qResult').hidden=true;
-  var q=Q.queue[Q.i]; Q.answered=false;
+  var q=Q.queue[Q.i]; Q.answered=false; Q.shown=Date.now();
   $('#qStep').textContent=(q.retry?'Second try · ':'')+'Question '+(Q.i+1)+' of '+Q.queue.length+((Q.mode==='practice'&&Q.streak>1)?' · streak '+Q.streak:'');
   drawDots();
   $('#qPrompt').textContent=q.prompt;
@@ -61,11 +66,12 @@ function renderQ(){
   });
   boardQ.clearOrbs(); boardQ.clearLinks();
   (q.board||[]).forEach(function(o,i){boardQ.orb('q'+i,{s:o.s,f:o.f,kind:o.kind,label:o.label})});
-  $('#boardQ').hidden=!((q.board&&q.board.length)||q.kind==='click'||q.kind==='clicks'); if(q.kind==='clicks'){q.k=0;q.bad=false;}
+  $('#boardQ').hidden=!((q.board&&q.board.length)||q.kind==='click'||q.kind==='clicks'); if(q.board&&q.board.length) boardQ.see(q.board.filter(function(o){ return o.label!=='×'; })); if(q.kind==='clicks'){q.k=0;q.bad=false;}
   var fb=$('#qFb'); fb.className='fb'; fb.textContent=q.kind==='click'?'Click the fretboard to answer.':(q.kind==='clicks'?'Click the notes on the fretboard, in order. Clicking plays the note, so you can search by ear.':'');
-  $('#qActs').innerHTML='';
+  $('#qActs').innerHTML=''; if(typeof cxQuizReset==='function') cxQuizReset(); if(typeof qmNext==='function') qmNext();
 }
 function playAudio(a){
+  if(typeof qmMute==='function') qmMute(a.mode==='bar'?6000:1800+(a.notes||[]).length*(a.mode==='run'?380:(a.mode==='tog'||a.mode==='chord'?70:800)),a.notes);   /* the mic must not take the app's own notes for an answer */
   if(a.mode==='bar') return metroBar(a.sig,a.bpm||88,2);
   if(a.mode==='tog') strum(a.notes,.02);
   else if(a.mode==='chord') strum(a.notes,.07);
@@ -74,15 +80,16 @@ function playAudio(a){
 }
 function pickChoice(i){
   if(Q.answered) return;
-  var q=Q.queue[Q.i],ok=!!q.choices[i].ok,bs=$('#qChoices').children;
+  var q=Q.queue[Q.i],ok=!!q.choices[i].ok,bs=$('#qChoices').children; q.picked=q.choices[i].label;
   for(var k=0;k<bs.length;k++){
     bs[k].disabled=true;
     if(q.choices[k].ok) bs[k].classList.add('right'); else if(k===i) bs[k].classList.add('wrong');
   }
   settle(ok);
 }
-function onCellQ(s,f){
-  pluck(OPEN[s]+f); boardQ.vib(s);
+/* heard = played on a real guitar (quiz-mic.js), so the app stays quiet */
+function onCellQ(s,f,heard){
+  if(!heard){ pluck(OPEN[s]+f); if(typeof qmMute==='function') qmMute(1500,[OPEN[s]+f]); } boardQ.vib(s);
   var q=Q.queue[Q.i]; if(q&&q.kind==='clicks'&&!Q.answered){
     var want=q.seq[q.k],okc=pcOf(s,f)===want, fbq=$('#qFb');
     if(okc){ boardQ.orb('c'+q.k,{s:s,f:f,kind:'found',label:NAMES[want]}); boardQ.burst(s,f,'#63d8c3'); q.k++; fbq.className='fb good'; fbq.textContent='Note '+q.k+' of '+q.seq.length+' found.'; if(q.k>=q.seq.length) settle(!q.bad); }
@@ -90,34 +97,45 @@ function onCellQ(s,f){
     return;
   }
   if(!q||q.kind!=='click'||Q.answered) return;
-  var ok=(s===q.click.s&&pcOf(s,f)===q.click.pc&&(q.click.f===undefined||f===q.click.f));
-  boardQ.orb('ans',{s:s,f:f,kind:ok?'found':'miss',label:NAMES[pcOf(s,f)]});
+  var ok=(s===q.click.s&&pcOf(s,f)===q.click.pc&&(q.click.f===undefined||f===q.click.f)); q.picked=NAMES[pcOf(s,f)]+' at fret '+f+' on the '+['high E','B','G','D','A','low E'][s]+' string';
+  q.at={s:s,f:f}; boardQ.orb('ans',{s:s,f:f,kind:ok?'found':'miss',label:NAMES[pcOf(s,f)]});
   if(ok) boardQ.burst(s,f,'#63d8c3');
   settle(ok);
 }
 function settle(ok){
-  var q=Q.queue[Q.i]; Q.answered=true; Q.marks[Q.i]=ok?'ok':'no';
+  var q=Q.queue[Q.i]; Q.answered=true; var again=!!Q.marks[Q.i]; if(!again||!ok) Q.marks[Q.i]=ok?'ok':'no';   /* answered again after a look at the lesson: the first answer stands */
   if(ok) Q.streak++; else Q.streak=0;
-  if(!q.retry&&!q.missed){
+  if(!q.retry&&!q.missed&&!again){ if(typeof nkSettle==='function') nkSettle(q,ok); }
+  if(!q.retry&&!q.missed&&typeof adNote==='function') adNote(q.key,q.lv||Q.lv,ok);
+  if(q.carry){ if(!again) q.carryOk=ok; if(!ok) q.missed=true; }   /* answered once, no retry, never counts toward passing */
+  else if(!q.retry&&!q.missed){
     if(ok) Q.first++;
     else {q.missed=true; if(Q.mode==='stop'){var r=build(q.key); r.retry=true; Q.queue.push(r);}}
   }
   (q.board||[]).forEach(function(o,i){if(o.reveal) boardQ.orb('q'+i,{s:o.s,f:o.f,kind:o.reveal.kind,label:o.reveal.label})});
-  if(!(ok&&q.kind==='click')) (q.after||[]).forEach(function(o,i){boardQ.orb('a'+i,{s:o.s,f:o.f,kind:o.kind,label:o.label})});
-  if(ok) strum([69,76],.07);
+  if((q.after||[]).length) $('#boardQ').hidden=false;
+  if(!(ok&&q.kind==='click')&&(q.after||[]).length){ q.after.forEach(function(o,i){boardQ.orb('a'+i,{s:o.s,f:o.f,kind:o.kind,label:o.label})}); boardQ.see(q.after.filter(function(o){ return o.label!=='×'; })); }
+  if(ok){ strum([69,76],.07); if(typeof qmMute==='function') qmMute(1800,[69,76]); }
+  if(typeof qmRender==='function') qmRender();
   drawDots();
   var fb=$('#qFb'); fb.className='fb '+(ok?'good':'bad'); fb.textContent=(ok?'Correct. ':'Not quite. ')+q.explain;
   typeInto($('#qBubble'),ok?pick(storyPraise()):(q.retry?'Still tricky. Take another look at the lesson.':pick(storyMiss())));
   var acts=$('#qActs'); acts.innerHTML='';
   if(!ok&&q.lesson&&Q.mode==='stop'){
-    mkBtn(acts,'Review this in the lesson','',function(){Q.resume=true; pendingLesson=q.lesson[1]; fromQuiz=true; location.hash='stop-'+q.lesson[0]});
+    var les=unlocked(q.lesson[0])?q.lesson:[Q.level.id,0];   /* the lesson may belong to a stop further down the road */
+    mkBtn(acts,'Review this in the lesson','',function(){Q.resume=true; pendingLesson=les[1]; fromQuiz=true; location.hash='stop-'+les[0]});
   }
   var last=(Q.i>=Q.queue.length-1);
   mkBtn(acts,last?'See how you did':'Next question','primary',function(){ if(last) showResult(); else {Q.i++; renderQ();} });
+  if(typeof cxQuizExplain==='function') cxQuizExplain(acts,q,ok);
 }
 function showResult(){
+  if(typeof qmPause==='function'&&QM.want) qmPause();
   Q.active=false; $('#qMain').hidden=true;
   var rv=$('#qResult'); rv.hidden=false;
+  if(Q.mode==='neck') return nkResult(rv);
+  if(Q.mode==='detour'&&typeof adDetourResult==='function') return adDetourResult(rv);
+  if(Q.mode==='practice'&&Q.mod&&Q.mod.coach&&typeof cqResult==='function'){ cqResult(rv); if(typeof cxReviewOffer==='function') cxReviewOffer(rv); return; }
   if(Q.mode==='practice'){
     var M=Q.mod; if(!save.best) save.best={};
     var prev=save.best[M.id],isBest=(prev===undefined||Q.first>prev);
@@ -127,9 +145,12 @@ function showResult(){
     var ra=$('#qra');
     mkBtn(ra,'Go again','primary',function(){showPractice(M.id)});
     mkBtn(ra,'Back to the map','',function(){location.hash='map'});
+    if(typeof cqMake==='function'&&aiConfigured()){ var cq=mkBtn(ra,'Make me a coach quiz','quiet',function(){ cqMake(cq); }); }
+    if(typeof cxReviewOffer==='function') cxReviewOffer(rv);
     return;
   }
   var L=Q.level,passed=Q.first>=4,nxt=nextStopId(L.id); nxt=nxt?{id:nxt}:null;
+  if(typeof adStopScore==='function') adStopScore(L.id,Q.first,Q.total);
   if(passed){
     if(!isPassed(L.id)){save.passed.push(L.id); viewCh=-1; persist();}
     updateStat(); strum(L.chime,.09);
@@ -145,6 +166,9 @@ function showResult(){
     mkBtn(ra3,'Review the lesson','',function(){pendingLesson=0; location.hash='stop-'+L.id});
     mkBtn(ra3,'Back to the map','',function(){location.hash='map'});
   }
+  var cq=Q.queue.filter(function(x){ return x.carry&&x.carryOk!==undefined; })[0];
+  if(cq){ var cp=document.createElement('p'); cp.className='ad-carry'; cp.textContent='Bonus question from '+cq.from+': '+(cq.carryOk?'right, so that weak spot is fading.':'missed. It does not count here, but the map may offer a detour.'); rv.insertBefore(cp,$('#qra')); }
+  if(typeof cxReviewOffer==='function') cxReviewOffer(rv);
 }
 function drawMods(){
   var host=$('#mods'); host.innerHTML='';
@@ -156,6 +180,7 @@ function drawMods(){
       var b=document.createElement('button'); b.className='mod'+(open?'':' locked'); b.disabled=!open; b.dataset.id=M.id;
       var runs=save.pathRuns&&save.pathRuns[M.id]; var tag=M.kind==='elec'?'Interactive · hear the difference · no guitar needed':(M.kind==='path'||M.kind==='pick')?((M.kind==='pick'?(M.family==='strum'?'Strumming · ':'Fingerpicking · '):'')+'Watch and play along · no mic'+(runs?' · played '+runs+(runs===1?' time':' times'):'')):!open?('Clear stop '+M.needs+' to unlock'):(M.kind==='tune'?'Uses the mic':(best!==undefined?'Best '+best+' of '+M.rounds:(play?'Uses the mic':M.rounds+' questions'))+(play||M.kind==='tune'?'':' · no guitar needed'));
       b.innerHTML='<strong>'+M.name+'</strong><span class="d">'+M.desc+'</span><span class="tag'+(play&&open?' mic':'')+'">'+tag+'</span>';
+      if(open&&typeof adSuggestDrill==='function'&&adSuggestDrill(M)){ b.classList.add('ad-sugg'); var sg=document.createElement('span'); sg.className='ad-tag'; sg.textContent='Suggested for you'; b.insertBefore(sg,b.firstChild); }
       b.addEventListener('click',function(){location.hash='practice-'+M.id});
       grid.appendChild(b);
     });

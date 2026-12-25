@@ -3,7 +3,7 @@
   var sub=document.getElementById('chSub'); if(!sub) return;
   var cta=document.createElement('div'); cta.className='hero-cta';
   var btn=document.createElement('button'); btn.className='btn primary'; btn.type='button';
-  var note=document.createElement('small'); note.textContent='Free and open source. The mic only listens live and never records.';
+  var note=document.createElement('small'); note.textContent='Free and open source. The mic listens live, and takes you record stay on this device.';
   cta.appendChild(btn); cta.appendChild(note); sub.insertAdjacentElement('afterend',cta);
   function sync(){
     var id=currentId();

@@ -1,0 +1,102 @@
+name: Android app
+on:
+  pull_request:
+    paths: ['android/**', 'index.html', 'css/**', 'js/**', 'fonts/**', 'assets/**', 'tests/android_app.py', '.github/workflows/android.yml']
+  push:
+    branches: [main]
+    paths: ['android/**', 'index.html', 'css/**', 'js/**', 'fonts/**', 'assets/**', '.github/workflows/android.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 21, cache: gradle }
+      - name: Build and lint
+        working-directory: android
+        run: |
+          # The real release key stays out of pull requests, so sign the release build with a throwaway one to test it.
+          export FRETROAD_KEYSTORE=$RUNNER_TEMP/throwaway.jks FRETROAD_KEYSTORE_PASSWORD=throwaway
+          keytool -genkeypair -keystore "$FRETROAD_KEYSTORE" -alias fretroad -keyalg RSA -dname CN=test -storepass throwaway
+          ./gradlew assembleDebug lintDebug assembleRelease
+      - name: Check the APK carries the version shown in Settings
+        run: |
+          aapt2=$(ls -d "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)
+          app=$("$aapt2" dump badging android/app/build/outputs/apk/debug/app-debug.apk | sed -nE "s/^package:.* versionCode='([0-9]+)' versionName='([^']+)'.*/Version \2, build \1/p")
+          echo "::notice::$app"
+          test "$app" = "$(python3 tools/version.py)"
+      - name: Start an emulator and test the app
+        run: |
+          sudo chmod 666 /dev/kvm
+          pip install -q websocket-client
+          export PATH="$PATH:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin"
+          export ANDROID_USER_HOME="$HOME/.android" ANDROID_AVD_HOME="$HOME/.android/avd"  # avdmanager and the emulator look in different places by default
+          mkdir -p "$ANDROID_AVD_HOME"
+          image='system-images;android-36;google_apis;x86_64'
+          (yes || true) | sdkmanager --install emulator platform-tools "$image" > /dev/null
+          echo no | avdmanager create avd -n test -k "$image" -d pixel_6
+          # A small screen, because drawing a full-size one without a graphics chip once froze the app long enough for Android to
+          # close it. No hardware keyboard, so the on-screen one shows.
+          printf '%s\n' hw.lcd.width=720 hw.lcd.height=1600 hw.lcd.density=280 hw.keyboard=no >> "$ANDROID_AVD_HOME/test.avd/config.ini"
+          # swangle: the emulator's other software graphics modes crash when a web view draws
+          emulator -avd test -no-window -no-audio -no-boot-anim -no-snapshot -cores 4 -memory 4096 -gpu swangle > emulator.log 2>&1 &
+          for i in $(seq 120); do
+            [ "$(timeout 5 adb shell getprop sys.boot_completed 2> /dev/null)" = 1 ] && break
+            if [ "$i" = 120 ] || ! kill -0 $!; then echo "::error::The emulator did not start"; tail -30 emulator.log; exit 1; fi
+            sleep 2
+          done
+          python3 tests/android_app.py android/app/build/outputs/apk/debug/app-debug.apk fretroad-android.png android/app/build/outputs/apk/release/app-release.apk | tee result.txt || code=$?
+          grep -E '^FAIL|failed$|passed$' result.txt | sed 's/^/::notice::/' || true
+          exit ${code:-0}
+        shell: bash -eo pipefail {0}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-screenshot
+          path: fretroad-android.png
+          if-no-files-found: ignore
+
+  # Every new build that reaches main is signed and published, so the newest APK always matches the website.
+  release:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency: android-release
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 21, cache: gradle }
+      - name: Build, sign and publish
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          FRETROAD_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          FRETROAD_KEYSTORE: ${{ runner.temp }}/release.jks
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test -n "$KEYSTORE_BASE64" || { echo "::warning::Nothing published: the ANDROID_KEYSTORE_BASE64 secret is not set. See docs/ANDROID.md."; exit 0; }
+          version=$(python3 tools/version.py)
+          tag=$(sed -E 's/Version (.*), build (.*)/v\1-build\2/' <<< "$version")
+          if gh release view "$tag" > /dev/null 2>&1; then echo "::notice::$tag is already published"; exit 0; fi
+          base64 -d <<< "$KEYSTORE_BASE64" > "$FRETROAD_KEYSTORE"
+          (cd android && ./gradlew assembleRelease)
+          rm "$FRETROAD_KEYSTORE"
+          cp android/app/build/outputs/apk/release/app-release.apk fretRoad.apk
+          signer=$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          # An APK signed with any other key could not update the app people already have.
+          "$signer" verify --print-certs fretRoad.apk | grep -q "SHA-256 digest: $(cat android/release-key.sha256)" || { echo "::error::Signed with the wrong key"; exit 1; }
+          cat > notes.md <<EOF
+          The fretRoad app for Android 8 or later. Download **fretRoad.apk** below on your phone and open it.
+          [How to install and update it](https://github.com/$GITHUB_REPOSITORY/blob/main/docs/ANDROID.md).
+
+          To update, install the newer APK over the old one. Your progress stays.
+
+          SHA-256 of fretRoad.apk: \`$(sha256sum fretRoad.apk | cut -d' ' -f1)\`
+          EOF
+          gh release create "$tag" fretRoad.apk --target "$GITHUB_SHA" --title "fretRoad ${version#Version }" --notes-file notes.md --latest

@@ -16,7 +16,7 @@ var TUNE_CACHE={};
 function tuneVoicings(c){
   var open=TUNINGS[tuningId()].open, key=tuningId()+'|'+c.root+'|'+c.q+'|'+(c.bass===null||c.bass===undefined?'':c.bass); if(TUNE_CACHE[key]) return TUNE_CACHE[key];
   var iv=(CHORD_Q[c.q]||[0,4,7]), inChord={}, req={}, drone={};
-  iv.forEach(function(s){ inChord[(c.root+s)%12]=1; if(s!==7&&s<12) req[(c.root+s)%12]=1; });
+  iv.forEach(function(s){ inChord[(c.root+s)%12]=1; if(s!==7) req[(c.root+s)%12]=1; });
   req[c.root]=1; if(iv.length<=2) req[(c.root+7)%12]=1;           /* power chords need their fifth */
   var colour=iv.indexOf(3)>-1||iv.indexOf(4)>-1; if(colour){ drone[(c.root+2)%12]=1; drone[(c.root+5)%12]=1; }  /* open 2nd/4th ring as DADGAD drones */
   var bassPc=(c.bass===null||c.bass===undefined)?c.root:c.bass; inChord[bassPc]=1;
@@ -45,6 +45,8 @@ function tuneVoicings(c){
   found.sort(function(a,b){ return b.score-a.score; });
   return (TUNE_CACHE[key]=found);
 }
+/* the same chord's shape in standard tuning, whatever tuning is chosen */
+function chordShapeStd(sym){ var id=save.tuning; if(tuningId()==='std') return chordShape(sym); save.tuning='std'; applyTuning(); try{ return chordShape(sym); } finally{ save.tuning=id; applyTuning(); } }
 function tuneShapeFor(c){ var v=tuneVoicings(c); return v.length?mkShape(v[0].frets,c):null; }
 (function(){
   var baseShape=chordShape, baseOpts=chordShapeOptions;
@@ -58,7 +60,7 @@ function tuneShapeFor(c){ var v=tuneVoicings(c); return v.length?mkShape(v[0].fr
 })();
 function setTuning(id){
   if(!TUNINGS[id]) id='std'; save.tuning=id; persist(); applyTuning(); syncTuning();
-  if(typeof fillShapes==='function'&&document.getElementById('sShape')) try{ fillShapes(); }catch(e){}
+  if(typeof fillShapes==='function'&&document.getElementById('sShape')) try{ fillShapes(); if(!document.getElementById('v-sand').hidden) drawScale(); }catch(e){}
   if(typeof showSongs==='function'&&!document.getElementById('v-songs').hidden) showSongs();
   if(typeof J!=='undefined'&&J.built&&!document.getElementById('v-jam').hidden){ if(typeof renderChartDom==='function') renderChartDom(); jamShow(J.idx); if(typeof jamRestartIfRunning==='function') jamRestartIfRunning(); }
 }

@@ -114,7 +114,7 @@ QX.barre=function(){
   var correct=NAMES[root]+(minor?'m':''),others=[NAMES[root]+(minor?'':'m'),NAMES[(root+2)%12]+(minor?'m':''),NAMES[(root+10)%12]+(minor?'m':''),NAMES[(root+7)%12]+(minor?'m':'')];
   return {prompt:'This is a movable '+shape+'-shape barre chord. Which chord is it?',board:shapeOrbs(sh),choices:mkChoices(correct,others),
     audio:[{label:'Hear the shape',notes:shapeMidi(sh),mode:'chord'}],
-    explain:'The root sits on the '+(shape==='E'?'low E':'A')+' string at fret '+f+', which is '+NAMES[root]+'. '+(minor?'The third finger lifts off, so the middle note drops a fret and it is minor.':'The full shape gives a major third, so it is major.')};
+    explain:'The root sits on the '+(shape==='E'?'low E':'A')+' string at fret '+f+', which is '+NAMES[root]+'. '+(minor?(shape==='E'?'The middle finger lifts off the G string':'The note on the B string moves down a fret')+', so the third of the chord drops a semitone and it is minor.':'The full shape gives a major third, so it is major.')};
 };
 QX.chordEar=function(types){
   var t=pick(types),r=rnd(12),base=40+((r-4+12)%12),notes=CT[t].iv.map(function(i){return base+i}); notes.push(base+12);

@@ -28,7 +28,10 @@ function faParse(dsl,opts){
 }
 if(window.__FRETROAD_TEST){ window.__FRETROAD_TEST.faParse=faParse; }
 function faClock(){ return window.ac?ac.currentTime:performance.now()/1000; }
-function faGap(){ return 60/MT.bpm/FA.per; }
+/* the tempo at the engine's own place in time, so notes stay on the clicks through a tempo change */
+function faSlow(E){ return !!(E.spec&&E.spec.slow); }   /* "This one has no click. Go slowly." */
+function faSpb(E){ if(faSlow(E)) return 1.4; return E.click?metroSpbAt(E.tNext):60/MT.bpm; }
+function faGap(){ return faSpb(FA)/FA.per; }
 var FA_BLOCK='<div class="seq" id="dStage" aria-label="Stages of this drill" hidden></div>'+
  '<div class="board-wrap" id="boardD"></div>'+
  '<div class="dr-cap" id="dCap" aria-live="polite"><div class="dr-now" id="dNow"></div><p class="jsub" id="dNowSub"></p><div class="seq" id="dSeq" aria-label="The notes in this phrase"></div><div class="dr-prog" aria-hidden="true"><i id="dProg"></i></div><p class="jsub" id="dTip"></p></div>'+
@@ -51,9 +54,16 @@ function faBuildMetro(){
   $('#dmBpmN').addEventListener('change',function(){ metroSet('bpm',+this.value||MT.bpm); });
   $('#dmMinus').addEventListener('click',function(){ metroSet('bpm',MT.bpm-1); });
   $('#dmPlus').addEventListener('click',function(){ metroSet('bpm',MT.bpm+1); });
-  $('#dmGo').addEventListener('click',function(){ FA_ENG.ownClick=false; MT.on?metroStop():metroStart(); });
+  $('#dmGo').addEventListener('click',function(){ if(MT.on){ FA_ENG.ownClick=false; metroStop(); } else faClickOn(); });
   $('#dmTap').addEventListener('click',function(){ $('#mTap').click(); });
-  $('#dmClick').addEventListener('change',function(){ FA.click=this.checked; PK_CLICK_SYNC(); save.pathClick=this.checked; persist(); });
+  $('#dmClick').addEventListener('change',function(){ FA.click=this.checked; PK_CLICK_SYNC(); save.pathClick=this.checked; persist();
+    if(!FA_ENG.playing||faSlow(FA_ENG)) return; if(!this.checked){ if(FA_ENG.ownClick&&MT.on) metroStop(); FA_ENG.ownClick=false; } else if(!MT.on) faClickOn(); });
+}
+/* start the click; with a drill already playing, on that drill's next beat rather than on a beat of its own */
+function faClickOn(){
+  var E=FA_ENG; if(!E.playing||faSlow(E)){ E.ownClick=false; metroStart(); return; }
+  var per=E.per||1,spb=60/MT.bpm,at=E.tNext+(E.count>0?0:((per-(E.i+1)%per)%per)*spb/per); while(at<faClock()+.02) at+=spb;
+  metroStart(at); E.ownClick=true;
 }
 function PK_CLICK_SYNC(){ if(window.PK) PK.click=FA.click; }
 function faBuild(){
@@ -67,7 +77,7 @@ function faBuild(){
   $('#dPrev').addEventListener('click',function(){ faPause(); if(FA.i<=0){ FA.i=-1; faRender(-1); return; } FA.i--; faNote(FA.i,faClock()); });
   $('#dNext').addEventListener('click',function(){ faPause(); if(FA.i>=FA.flat.length-1) return; FA.i++; faNote(FA.i,faClock()); });
   $('#dLoop').addEventListener('change',function(){ FA.loop=this.checked; });
-  $('#dPer').addEventListener('change',function(){ FA.per=+this.value; });
+  $('#dPer').addEventListener('change',function(){ FA.per=+this.value; if(FA.playing) faTempo(); });
 }
 /* show a sequence in a screen: slot gets the board block, metroSlot gets the metronome box.
    spec = {id, phrases, stages?:[{name,tip}], tip?, per?, loop?, noPlay?, onRound?} (phrase.si = index into stages) */
@@ -133,20 +143,20 @@ function faPlay(){
   initAudio(); if(FA.i>=FA.flat.length-1){ FA.i=-1; faRender(-1); }
   FA.playing=true; $('#dCap').setAttribute('aria-live','off');
   var start=faClock()+.12; FA.count=meterSpec(MT.num,MT.den).levels.length; FA.tNext=start; FA.ownClick=false;
-  if(FA.click&&window.ac){ if(MT.on) metroStop(); metroStart(start); FA.ownClick=true; }
+  if(faSlow(FA)) FA.count=0; else if(FA.click&&window.ac){ if(MT.on) metroStop(); metroStart(start); FA.ownClick=true; }
   clearInterval(FA.timer); FA.timer=setInterval(faTick,20); faPlayLabel();
 }
 function faTick(){
   var now=faClock();
   while(FA.playing&&FA.tNext<=now+.03){
     if(FA.count>0){   /* one bar of count-in, shown as numbers */
-      var nCl=meterSpec(MT.num,MT.den).levels.length, nb=nCl-FA.count+1; $('#dNow').textContent='Get ready: '+nb; $('#dNowSub').textContent='The first note comes in after '+meterSpec(MT.num,MT.den).levels.length+' clicks.'; FA.count--; FA.tNext+=60/MT.bpm; continue;
+      var nCl=meterSpec(MT.num,MT.den).levels.length, nb=nCl-FA.count+1; $('#dNow').textContent='Get ready: '+nb; $('#dNowSub').textContent='The first note comes in after '+meterSpec(MT.num,MT.den).levels.length+' clicks.'; FA.count--; FA.tNext+=faSpb(FA); continue;
     }
     if(FA.i>=FA.flat.length-1){
       if(FA.spec&&FA.spec.onRound) FA.spec.onRound();
       if(FA.loop){ FA.i=-1; FA.drawnP=-1; } else { faFinish(); return; }
     }
-    FA.i++; faNote(FA.i,FA.tNext); FA.tNext+=faGap();
+    FA.i++; if(FA.tNext>now-.25) faNote(FA.i,FA.tNext); /* after a freeze the missed notes are skipped, not played all at once */ FA.tNext+=faGap();
   }
 }
 function faFinish(){
@@ -158,8 +168,9 @@ function faPause(){
   if(FA.built){ $('#dCap').setAttribute('aria-live','polite'); faPlayLabel(); }
 }
 function faIsPlaying(){ return FA.playing; }
-/* tempo or time signature changed while playing: restart the count so the notes stay on the clicks (called from metronome.js) */
-function faTempo(){ var E=FA_ENG; if(!E.playing) return; E.count=0; E.tNext=(E.click&&MT.on)?MT.next:faClock()+.06; }
+/* time signature or subdivision changed while playing: the click starts again from beat one, so carry on from the start of a beat with
+   it (called from metronome.js; a tempo change needs nothing, see faSpb) */
+function faTempo(){ var E=FA_ENG; if(!E.playing) return; E.count=0; E.i-=(E.i+1)%(E.per||1); E.tNext=(E.click&&MT.on)?MT.next:faClock()+.06; }
 /* keep the metronome box in step with MT (called from metronome.js) */
 function faMetroSync(){
   if(!$('#dmGo')) return;

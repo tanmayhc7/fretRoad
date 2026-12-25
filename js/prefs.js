@@ -22,8 +22,10 @@ function motionProbe(){
 function prefsBuild(){
   if($('#prefOverlay')) return;
   var o=document.createElement('div'); o.className='overlay'; o.id='prefOverlay'; o.hidden=true; o.setAttribute('role','dialog'); o.setAttribute('aria-label','Settings');
-  o.innerHTML='<div class="storybox"><h2>Settings</h2>'+
+  o.innerHTML='<div class="storybox"><h2>Settings</h2><p class="sub" id="appVersion">Version '+APP_VERSION+', build '+APP_BUILD+'</p>'+
     '<div class="prefrow"><b>Players</b><div id="prefPlayers"></div></div>'+
+    '<div class="prefrow" id="prefAccountRow" hidden><b>Account</b><div class="remind" id="prefAccount"></div></div>'+
+    '<div class="prefrow"><b>Backup</b><div class="remind"><p class="jsub">Download this player\'s progress to a file and import it on another browser or device. It includes chapters, practice and songs, and everything your AI coach knows: its notes about you, your takes, the chat, the practice plan and the week plan, so you do not spend tokens building it again. Your model keys are never put in the file. Song recordings stay on this device.</p><div class="row" id="prefBackup"></div></div></div>'+
     '<div class="prefrow"><b>TV</b><div class="remind"><p class="jsub">Show a group jam or the daily exercise on a Chromecast, with everyone\'s progress. Paste your Cast Application ID (see docs/CHROMECAST.md), then use the TV button.</p><label>Application ID <input type="text" id="castId" maxlength="16" placeholder="e.g. 1A2B3C4D" autocomplete="off"></label></div></div>'+
     '<div class="prefrow"><b>Theme</b><div class="seg3" id="prefTheme" role="group" aria-label="Theme"></div></div>'+
     '<div class="prefrow"><b>Left-handed</b><label class="chk"><input type="checkbox" id="prefLefty"> Mirror the fretboard and chord diagrams</label></div>'+
@@ -32,6 +34,7 @@ function prefsBuild(){
       '<p class="jsub" id="remNote"></p><button class="btn" id="remIcs">Add a repeating event to my calendar</button></div></div>'+
     '<div class="row"><button class="btn quiet" id="prefClose">Close</button></div></div>';
   document.body.appendChild(o);
+  if(typeof backupInto==='function') backupInto($('#prefBackup'),{exp:'prefExp',imp:'prefImp'});
   [['dark','Dark'],['light','Light'],['auto','Match device']].forEach(function(x){
     var b=document.createElement('button'); b.className='btn'; b.dataset.v=x[0]; b.textContent=x[1];
     b.addEventListener('click',function(){save.theme=x[0]; persist(); applyPrefs(); prefsSync()}); $('#prefTheme').appendChild(b);
@@ -45,7 +48,7 @@ function prefsBuild(){
   o.addEventListener('click',function(e){if(e.target===o) o.hidden=true});
 }
 function prefsSync(){ if(typeof profilesRender==='function') profilesRender(); try{ $('#castId').value=localStorage.getItem('fretroad-cast-appid')||''; }catch(e){} $('#prefMotion').value=save.motion||'auto'; var r=save.remind||{on:false,time:'18:00'}; $('#remOn').checked=!!r.on; $('#remTime').value=r.time||'18:00'; remindNote(); var t=save.theme||'dark'; document.querySelectorAll('#prefTheme .btn').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.v===t); b.classList.toggle('primary',b.dataset.v===t)}); $('#prefLefty').checked=!!save.lefty; }
-function openPrefs(){ prefsBuild(); prefsSync(); $('#prefOverlay').hidden=false; }
+function openPrefs(){ prefsBuild(); prefsSync(); if(typeof cloudOpen==='function') cloudOpen(); $('#prefOverlay').hidden=false; $('#prefOverlay .storybox').scrollTop=0; }
 applyPrefs();
 if(window.matchMedia) try{ matchMedia('(prefers-color-scheme: light)').addEventListener('change',applyPrefs) }catch(e){}
 
@@ -71,7 +74,7 @@ function remindSet(on){
   if(Notification.permission==='granted') done('granted'); else Notification.requestPermission().then(done,function(){done('denied')});
 }
 function remindDue(){
-  var r=save.remind; if(!r||!r.on||!('Notification' in window)||Notification.permission!=='granted') return;
+  saveAdopt(); var r=save.remind; if(!r||!r.on||!('Notification' in window)||Notification.permission!=='granted') return;
   var n=new Date(), hm=('0'+n.getHours()).slice(-2)+':'+('0'+n.getMinutes()).slice(-2), tk=ymd(n);
   if(hm<(r.time||'18:00')||r.last===tk) return;
   if(save.warm&&save.warm.days&&save.warm.days.hasOwnProperty(tk)) { r.last=tk; persist(); return; }
@@ -81,10 +84,10 @@ function remindDue(){
 function remindIcs(){
   var r=save.remind||{time:'18:00'}, t=(r.time||'18:00').split(':'), d=new Date(), p=function(x){return ('0'+x).slice(-2)};
   var stamp=d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'T'+p(t[0])+p(t[1])+'00';
-  var url=/^https?:/.test(location.href)?location.href.split('#')[0]+'#warmup':'';
+  var url=/^https?:/.test(location.href)&&!window.FretRoadAndroid?location.href.split('#')[0]+'#warmup':'';
   var ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//FretRoad//Daily practice//EN','BEGIN:VEVENT','UID:fretroad-daily@fretroad','DTSTAMP:'+stamp,'DTSTART:'+stamp,'DURATION:PT5M','RRULE:FREQ=DAILY','SUMMARY:fretRoad: 5-minute practice','DESCRIPTION:One short exercise. Open fretRoad and tap Daily.'+(url?' '+url:'')]
     .concat(url?['URL:'+url]:[]).concat(['BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:fretRoad practice','TRIGGER:PT0M','END:VALARM','END:VEVENT','END:VCALENDAR']).join('\r\n');
   var a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar'})); a.download='fretroad-daily-practice.ics'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){URL.revokeObjectURL(a.href)},2000);
-  toast('Calendar event downloaded. Open it to add it.');
+  toast(IN_APP?'Save the calendar event, then open it to add it.':'Calendar event downloaded. Open it to add it.');
 }
 setInterval(remindDue,30000); setTimeout(remindDue,3000);

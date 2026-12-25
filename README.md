@@ -37,11 +37,11 @@ It is made for **intermediate players**, people who can already play but still f
 
 <br>
 
-## 🎬 See it in 24 seconds
+## 🎬 See it in 27 seconds
 
 <div align="center">
 <a href="https://tanmayhc7.github.io/fretRoad/docs/brag.mp4">
-<img src="docs/brag.gif" alt="A 24-second walkthrough of fretRoad: lesson, puzzle, quiz and drills" width="860">
+<img src="docs/brag.gif" alt="A 27-second walkthrough of fretRoad: lesson, puzzle, quiz, drills and the AI coach" width="860">
 </a>
 <br>
 <sub>Click for the full-quality video.</sub>
@@ -92,6 +92,8 @@ Practice unlocks afterwards, from beginner to advanced.
 <img src="docs/screens/lesson.jpg" alt="A lesson showing the three notes of an A major chord on the low E string" width="860">
 </div>
 
+**The road bends around you.** fretRoad notices the kinds of questions you keep missing. Your guide then sends you down a short side road to review them, and later quizzes slip in a bonus question from them. Breeze through the stops instead and it points you at harder drills. It all runs on your device.
+
 <br>
 
 ## 🎭 Pick your story
@@ -123,11 +125,51 @@ A valley, a lake and a bold, teasing guide who laughs at your careful playing. D
 
 <br>
 
+## 🎓 An AI coach that hears your timing
+
+<div align="center">
+<img src="docs/screens/coach.jpg" alt="The AI coach screen: the coach's feedback with answer buttons on the left, and a recorded take on the right with timing tiles and a dot for every strum against the beat" width="900">
+</div>
+
+Plug in your own model (Anthropic, any OpenAI-compatible service, or one running on your computer) and fretRoad gets a **guitar coach** you can talk to about anything: a plan for someone who has never held a guitar, how to start soloing, a song you want to learn.
+
+- **Record a take** of up to two minutes against the click. fretRoad finds every strum and measures it against the beat, in your browser, down to a few milliseconds: rushing, dragging, drifting, late chord changes, missed beats. Even the ones you can't hear yet.
+- **A tempo ladder** starts fast songs at 60 bpm and moves up after each clean take.
+- **It remembers you.** The coach keeps short notes on your level, goals and what keeps going wrong, on your device, so it never asks twice. You can read and delete them.
+- **Tap to answer.** Most questions come with answer buttons, so you rarely have to type.
+- **A plan that becomes your daily routine.** The coach shows you a plan first, and once you agree it sets up your Daily screen: today's parts with their minutes, a timer that walks you through them (and keeps running when a part opens another tool), and ticks that log the day. No picking what to practise each day. The coach adjusts the rest of the week after your takes, and the routine repeats until you ask for a new week.
+- **Play along with every step.** Each step of the routine opens the animated neck with its own notes, a timer, a tempo and a click: hear how a quarter-tone bend or a chord change should sound, see where it is played, and read how to tell yours is right. The warm-up is a random finger exercise from your level's list of 13. With a model connected, Daily shows only what your coach picked; without one it keeps the exercise of the day.
+- **Tempo progress.** Say how a tempo felt after an exercise and the next session starts from there. Your coach sees the history (60 bpm on Monday, 70 on Tuesday) and raises the plan with you.
+- **Name a song, get a chart.** The coach drafts the chords by section, capo, tempo and strum pattern for you to check, save to Songs for the play-along, or practise right there.
+- **A weekly recap** from your takes, in plain words: "your G to C change went from 180 ms late to 40 ms late."
+- **Ask the coach why** on any lesson step or quiz answer, and turn the questions you missed into a five-minute drill.
+- **A daily tip** on the map, from what the coach knows about you, and **replies read aloud** so your hands can stay on the guitar.
+- **Compare two takes**, even from different days: both timelines bar by bar, how much steadier you got, and which chord changes got smoother or rougher.
+- **Talk instead of typing.** Your browser turns speech into text, so a spoken message costs the same as a typed one.
+
+Only text goes to the model (the chat and timing numbers), never your audio. A practice session costs about 15 cents with Claude Sonnet, and nothing with a local model. Setup and costs: [docs/BRING_YOUR_OWN_MODEL.md](docs/BRING_YOUR_OWN_MODEL.md). The timing report works without any model.
+
+<br>
+
 ## ✨ Everything it can do
 
 <table>
 <tr>
 <td width="50%" valign="top">
+
+### 🧠 It knows what you know
+**Your neck** lights up every note you know by heart, string by string. A short review brings each one back just before you would forget it, along with older quiz topics.
+
+</td>
+<td width="50%" valign="top">
+
+### 🎸 Answer on your guitar
+Turn on the mic in a quiz and play the answer instead of clicking: find the note, name the fifth, or play back a melody. **Call and Response** plays you a phrase to answer by ear, and **Bend Check** measures whether your bends reach the pitch.
+
+</td>
+</tr>
+<tr>
+<td valign="top">
 
 ### 🎤 It listens to you
 Turn on the mic and fretRoad checks you are really playing the right notes. **Chords are built one string at a time**, so a buzzing finger shows up straight away. A built-in tuner shows how many cents off you are.
@@ -136,7 +178,7 @@ Turn on the mic and fretRoad checks you are really playing the right notes. **Ch
 <td width="50%" valign="top">
 
 ### 🎶 Your own songs, with a band
-Import a chord chart from text, a PDF or even a **photo**, then play along with a backing band that follows the chart. It tells you how late your chord changes were and drills the slow ones.
+Import a chord chart from text, a PDF or even a **photo**, then play along with a backing band that follows the chart. It tells you how late your chord changes were and drills the slow ones. **Loop** any section until it sits, or turn on the **solo coach** to see how each lead note fits the chord. **Songs you can play** suggests English, Hollywood, Bollywood or Hindi songs that use only the chords you know, at your tempo.
 
 </td>
 </tr>
@@ -178,13 +220,13 @@ No guitar yet? **First Steps** covers the strings, holding the guitar, frets and
 <td valign="top">
 
 ### 👥 One device, many players
-Add several players on the same device. Everyone gets their own profile and their own progress.
+Add several players on the same device. Everyone gets their own profile, their own progress and their own AI coach. Each player connects their own AI model, or asks to use the first player's, who has to approve it.
 
 </td>
 </tr>
 </table>
 
-Plus **left-handed mode**, a light theme, a daily reminder, backup and restore of your progress to a file, a first-visit tour, and an optional **riff helper** that can plug into your own AI model ([how](docs/BRING_YOUR_OWN_MODEL.md)).
+Plus **left-handed mode**, a light theme, a daily reminder, backup and restore of your progress to a file, a first-visit tour, and a **riff helper** that reads a short riff from a recording and suggests a tab, with your own AI model to explain it ([how](docs/BRING_YOUR_OWN_MODEL.md)).
 
 <br>
 
@@ -230,8 +272,9 @@ The full list, including what is planned, is in [PRACTICE_IDEAS.md](PRACTICE_IDE
 **[Open fretRoad in your browser](https://tanmayhc7.github.io/fretRoad/)** and press the big yellow button. That is the whole setup.
 
 - Use Chrome or Edge for the best sound and microphone support.
+- 📱 **On an Android phone** you can install it as an app: [download fretRoad.apk](https://github.com/tanmayhc7/FretRoad/releases/latest/download/fretRoad.apk), then see [how to install it](docs/ANDROID.md).
 - Your progress lives in your browser. To move it to another device, use **Save progress to file** at the bottom of the map.
-- 🔒 **Privacy:** audio is analysed live in your browser and thrown away. Nothing is recorded, stored or sent anywhere.
+- 🔒 **Privacy:** audio is analysed live in your browser and thrown away. Nothing is recorded, stored or sent anywhere. An account is optional; [what one stores](https://tanmayhc7.github.io/fretRoad/privacy.html).
 
 <br>
 
@@ -252,7 +295,7 @@ fretRoad is a free, non-commercial labour of love, kept by one person. If it hel
 
 <br>
 
-fretRoad is plain HTML, CSS and JavaScript, built on SVG and the Web Audio API. **No framework, no build step, no dependencies**, and the only network request is for two web fonts. Scripts are classic `<script>` tags in `index.html`, so load order matters.
+fretRoad is plain HTML, CSS and JavaScript, built on SVG and the Web Audio API. **No framework, no build step, no dependencies**, and the only network request is for two web fonts (plus your own AI model, if you plug one in). Scripts are classic `<script>` tags in `index.html`, so load order matters.
 
 **Run it locally**
 
@@ -276,7 +319,15 @@ js/songs/             chart parsing, OCR import, chord diagrams, backing band,
                       chord listening, recording and analysis, tunings
 js/stories/           one file per storyline (jordan, heer)
 js/world/             the animated backdrops
-js/ai/                the bring-your-own-model riff helper
+js/ai/                the bring-your-own-model plug and the riff helper
+js/coach/             the AI coach: timing analysis (take.js), recording and
+                      calibration (rec.js), its instructions (coach-prompt.js),
+                      the screen, memory and answer buttons (coach-ui.js),
+                      week plan, song charts, recap, tips, read-aloud and
+                      explain buttons (coach-extras.js), the Daily routine
+                      from an agreed plan (daily-routine.js),
+                      play-along steps (step-demo.js), tempo progress
+                      (tempo-log.js)
 cast/                 the Chromecast TV receiver
 docs/  tools/  tests/
 ```

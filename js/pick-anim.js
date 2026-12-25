@@ -36,7 +36,7 @@ function pkPart(c,p){
 }
 function pkLabels(per,spb){ var o=[]; for(var k=0;k<spb;k++){ var r=k%per; o.push(r===0?String(Math.floor(k/per)+1):(per===2?'&':(per===4?['','e','&','a'][r]:(per===3?['','trip','let'][r]:'')))); } return o; }
 function pkClock(){ return window.ac?ac.currentTime:performance.now()/1000; }
-function pkGap(){ return 60/MT.bpm/PK.per; }
+function pkGap(){ return faSpb(PK)/PK.per; }
 var PK_Y0=30, PK_DY=24, PK_X0=44, PK_X1=404, PK_XP=250;
 function pkY(row){ return PK_Y0+(5-row)*PK_DY; }
 var PK_BLOCK='<div class="seq" id="pkBars" aria-label="The chords, one per bar"></div>'+
@@ -151,12 +151,12 @@ function pkPlay(){
 function pkTick(){
   var now=pkClock(), total=PK.spb*PK.chords.length;
   while(PK.playing&&PK.tNext<=now+.03){
-    if(PK.count>0){ var nb=meterSpec(MT.num,MT.den).levels.length-PK.count+1; $('#pkNow').textContent='Get ready: '+nb; $('#pkSub').textContent='The pattern starts after '+meterSpec(MT.num,MT.den).levels.length+' clicks.'; PK.count--; PK.tNext+=60/MT.bpm; continue; }
+    if(PK.count>0){ var nb=meterSpec(MT.num,MT.den).levels.length-PK.count+1; $('#pkNow').textContent='Get ready: '+nb; $('#pkSub').textContent='The pattern starts after '+meterSpec(MT.num,MT.den).levels.length+' clicks.'; PK.count--; PK.tNext+=faSpb(PK); continue; }
     if(PK.i>=total-1){
       if(PK.spec&&PK.spec.onRound) PK.spec.onRound();
       if(PK.loop){ PK.i=-1; PK.drawnBar=-1; } else { pkPause(); $('#pkNow').textContent='Round complete'; $('#pkSub').textContent='Press Play again, or raise the tempo a few bpm if it was clean.'; return; }
     }
-    PK.i++; pkStep(PK.i,PK.tNext); PK.tNext+=pkGap();
+    PK.i++; if(PK.tNext>now-.25) pkStep(PK.i,PK.tNext); PK.tNext+=pkGap();
   }
 }
 /* move the block out of the way (called by faPark) */

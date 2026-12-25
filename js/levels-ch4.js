@@ -28,7 +28,7 @@ makeLevel({id:16,title:'The E Shape Slides',desc:'Find the notes of A major in a
   ],
   quiz:['barre','bFret','bRootString','bQual','bSame'],
   reveal:{title:'The E-shape barre',text:'One finger lays flat across all six strings, the rest copy the open E. Press the button to hear A major, then B major, from the same shape.',
-    hear:function(){showBarre(boardL,'E',5,false,true); setTimeout(function(){showBarre(boardL,'E',7,false,true)},1200)}}}),
+    hear:function(){showBarre(boardL,'E',5,false,true); later(function(){showBarre(boardL,'E',7,false,true)},1200)}}}),
 makeLevel({id:17,title:'The A Shape Slides',desc:'Find the notes of D major in an A-shape barre chord at fret 5.',frets:[5,7],strs:[4,3,2,1,0],goal:[2,9,6],roots:null,unit:'chord notes found',
   want:'We want D, A or F♯.',outMsg:'Stay between frets 5 and 7, and skip the low E string.',chime:[62,66,69],
   pre:'The A shape has its root on the A string and does not use the low E string. At fret 5 the chord is D major. Find D, A and F♯ between frets 5 and 7, on the five thinnest strings.',
@@ -43,13 +43,13 @@ makeLevel({id:17,title:'The A Shape Slides',desc:'Find the notes of D major in a
   ],
   quiz:['barre','bFret','bRootString','bQual','bSame'],
   reveal:{title:'The A-shape barre',text:'Same idea, root on the A string. Press the button to hear D major, then E major, from the same shape.',
-    hear:function(){showBarre(boardL,'A',5,false,true); setTimeout(function(){showBarre(boardL,'A',7,false,true)},1200)}}}),
+    hear:function(){showBarre(boardL,'A',5,false,true); later(function(){showBarre(boardL,'A',7,false,true)},1200)}}}),
 makeLevel({id:18,title:'One Finger Lifts',desc:'Find the notes of A minor in an E-minor-shape barre chord at fret 5.',frets:[5,7],goal:[9,0,4],roots:null,unit:'chord notes found',
   want:'We want A, C or E.',outMsg:'Stay between frets 5 and 7.',chime:[57,60,64],
   pre:'Lift one finger off the E shape and the chord turns minor. Find A, C and E between frets 5 and 7. It matches the major chord except for one string.',
   post:'Six notes: 5, 7, 7, 5, 5, 5. Only the G string moved, from fret 6 to fret 5, and the chord went from major to minor.',
   lesson:[
-   {title:'One note moves',text:'In the E-shape barre, the third finger sits on the G string. Lift it and the G string plays one fret lower, so the major third (C♯) becomes the minor third (C).',
+   {title:'One note moves',text:'In the E-shape barre, the middle finger sits on the G string. Lift it and the G string plays one fret lower, so the major third (C♯) becomes the minor third (C).',
     demo:function(b){showBarre(b,'E',5,true)},
     actions:[{label:'Hear A major',fn:function(b){showBarre(b,'E',5,false,true)}},{label:'Hear A minor',fn:function(b){showBarre(b,'E',5,true,true)}}]},
    {title:'The same trick in the A shape',text:'In the A-shape barre, the major third is on the B string at fret 7 (F♯ in the chord D). Move it down to fret 6 and you have D minor.',
@@ -58,7 +58,7 @@ makeLevel({id:18,title:'One Finger Lifts',desc:'Find the notes of A minor in an 
   ],
   quiz:['barre','bFret','bQual','bMinorName','bSame'],
   reveal:{title:'Major to minor',text:'One finger moved one fret. Press the buttons to hear it switch back and forth.',
-    hear:function(){showBarre(boardL,'E',5,false,true); setTimeout(function(){showBarre(boardL,'E',5,true,true)},1200)}}}),
+    hear:function(){showBarre(boardL,'E',5,false,true); later(function(){showBarre(boardL,'E',5,true,true)},1200)}}}),
 makeLevel({id:19,title:'Two Homes for Every Chord',desc:'Find the two places a G root lives: the low E string and the A string.',frets:[0,12],strs:[5,4],goal:[7],roots:null,unit:'G roots found',
   want:'We want a G.',outMsg:'Look on the low E and the A string only.',chime:[55,59,62],
   pre:'Every major chord can be played with the E shape or the A shape. Find the G on the low E string, then the G on the A string.',
@@ -69,9 +69,9 @@ makeLevel({id:19,title:'Two Homes for Every Chord',desc:'Find the two places a G
     actions:[{label:'G with the E shape (fret 3)',fn:function(b){showBarre(b,'E',3,false,true)}},{label:'G with the A shape (fret 10)',fn:function(b){showBarre(b,'A',10,false,true)}}]},
    {title:'Pick the closest one',text:'Both are G major. Pick whichever is closest to where your hand already is. That is how songs move around the neck without big jumps.',
     demo:function(b){b.clearOrbs();b.clearLinks(); dOrb(b,5,3,'root'); dOrb(b,4,10,'root'); b.link([5,3],[4,10],'same chord, two homes',true)},
-    actions:[{label:'Hear them in turn',fn:function(b){showBarre(b,'E',3,false,true); setTimeout(function(){showBarre(b,'A',10,false,true)},1300)}}]}
+    actions:[{label:'Hear them in turn',fn:function(b){showBarre(b,'E',3,false,true); later(function(){showBarre(b,'A',10,false,true)},1300)}}]}
   ],
   quiz:['barre','bFret','bRootString','bQual','bSame'],
   reveal:{title:'Chapter 4 done',text:'You can play any major or minor chord, anywhere. Press the button to hear G major in both places.',
-    hear:function(){showBarre(boardL,'E',3,false,true); setTimeout(function(){showBarre(boardL,'A',10,false,true)},1300)}}})
+    hear:function(){showBarre(boardL,'E',3,false,true); later(function(){showBarre(boardL,'A',10,false,true)},1300)}}})
 );

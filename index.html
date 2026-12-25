@@ -9,12 +9,12 @@
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/bricolage-grotesque-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/albert-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/style.css?v=20261204a">
-<link rel="stylesheet" href="css/songs.css?v=20261204a">
-<link rel="stylesheet" href="css/redesign.css?v=20261204a">
+<link rel="stylesheet" href="css/style.css?v=10">
+<link rel="stylesheet" href="css/songs.css?v=10">
+<link rel="stylesheet" href="css/redesign.css?v=10">
 </head>
 <!-- fretRoad. Copyright (C) 2026 Tanmay Chandavarkar. Free software under the GNU AGPL-3.0; source: https://github.com/tanmayhc7/FretRoad -->
-<body><a class="skip" href="#stoplist">Skip to the stops</a><div id="skybg"><canvas id="sky"></canvas></div>
+<body><a class="skip" href="#stoplist">Skip to the content</a><div id="skybg"><canvas id="sky"></canvas></div>
 <div id="world" aria-hidden="true"></div>
 
 <div class="shell">
@@ -27,13 +27,14 @@
       <div class="dawn" id="dawnGauge" aria-hidden="true"><svg viewBox="0 0 64 36"><path d="M4 30 A28 28 0 0 1 60 30" class="dawn-track"/><path d="M4 30 A28 28 0 0 1 60 30" class="dawn-done" id="dawnArc"/><line x1="0" y1="30.5" x2="64" y2="30.5" class="dawn-horizon"/><circle id="dawnSun" cx="4" cy="30" r="4.2" class="dawn-sun"/></svg></div>
       <div class="stat" id="stat"></div>
       <button class="btn" id="metroBtn" aria-expanded="false" aria-controls="metro">Metronome</button>
-      <button class="btn" id="aiBtn" aria-haspopup="dialog">AI <span class="beta">beta</span></button>
+      <button class="btn" id="aiBtn" title="AI coach">AI coach <span class="beta">beta</span></button>
       <button class="btn" id="warmBtn">Daily</button>
       <button class="btn" id="songsBtn">Songs</button>
       <button class="btn" id="goSandbox">Sandbox</button>
       <button class="btn" id="castBtn" hidden aria-pressed="false" title="Show on the TV (Chromecast)">TV</button>
       <button class="btn" id="snd" aria-pressed="true">Sound on</button>
-      <div class="metro" id="metro" hidden role="group" aria-label="Metronome">
+    </div>
+    <div class="metro" id="metro" hidden role="group" aria-label="Metronome">
         <h3>Metronome <button class="btn quiet" id="mClose" aria-label="Close metronome">Close</button></h3>
         <div class="bpmrow"><button class="btn" id="mMinus" aria-label="Slower">−</button><input type="range" id="mBpm" min="30" max="240" step="1" aria-label="Tempo in beats per minute"><button class="btn" id="mPlus" aria-label="Faster">+</button><span><input type="number" id="mBpmN" min="30" max="240" aria-label="Tempo number"> bpm</span></div>
         <div class="row">
@@ -44,7 +45,6 @@
         <div class="mdots" id="mDots" aria-hidden="true"></div>
         <div class="hint" id="mHint"></div>
         <div class="row"><button class="btn primary" id="mGo">Start</button><button class="btn" id="mTap">Tap tempo</button></div>
-      </div>
     </div>
   </header>
 
@@ -55,6 +55,8 @@
       <h2 id="chH"></h2>
       <p class="sub" id="chSub"></p>
       <div class="chtabs" id="chTabs" role="group" aria-label="Chapters"></div>
+      <div class="cx-tip cx-nudge" id="cxNudge" hidden aria-live="polite"></div>
+      <div class="cx-tip" id="cxTip" hidden aria-live="polite"></div>
       
     </div>
     <div class="map-frame"><div class="mapscroll"><div class="mapbox" id="mapbox">
@@ -98,19 +100,21 @@
     </div></div>
 
     <div class="chapter">
+      <div id="adCard" class="ad-card" hidden aria-live="polite"></div>
       <ol class="stops" id="stoplist"></ol>
     </div>
     <section class="tagline" aria-label="About fretRoad"><p data-reveal>Learn the neck one stop at a time. Every stop you clear brings the morning closer.</p></section>
     <div class="practice">
       <h2>Practice</h2>
       <p style="color:var(--haze);margin-top:6px">Drills from first steps to advanced theory. Most open when you clear the stop that teaches them. Cards tagged no guitar needed are open from the start. Cards marked with the mic listen to you play.</p>
+      <div id="nkCard" class="nk-card" hidden></div>
       <div id="mods"></div>
     </div>
     <section class="faq" id="faq" aria-labelledby="faqH" hidden>
       <h2 id="faqH">Questions</h2>
       <details><summary>Is it really free?</summary><p>Yes. fretRoad is free, non-commercial and open source under the AGPL-3.0.</p></details>
-      <details><summary>Do I need an account?</summary><p>No. Progress is saved on your device. Players each get their own save, and you can back up to a file from Settings.</p></details>
-      <details><summary>Does it record me?</summary><p>No. The mic only listens live and never records.</p></details>
+      <details><summary>Do I need an account?</summary><p>No. Progress is saved on your device. Players each get their own save, and you can back up to a file from Settings.<span id="faqAccount" hidden> If you want the same progress on another device, you can sign in under Settings, Account.</span></p></details>
+      <details><summary>Does it record me?</summary><p>Only the AI coach records, and only a take you start yourself. The sound stays on this device. Everywhere else the mic only listens live. If you speak your messages to the coach, your browser turns the speech into text, sometimes with its maker's online service.</p></details>
       <details><summary>I am a beginner. Where do I start?</summary><p>Start with the First Steps chapter. It covers strings, frets, note names, tuning and your first chords before Chapter 1.</p></details>
       <details><summary>Can I learn if I do not have a guitar yet?</summary><p>Yes. Every stop, puzzle and quiz runs on the on-screen fretboard, so you can learn the string names, note names, the octave and fifth patterns and the chord shapes without an instrument. In Practice, the Beginner cards tagged "no guitar needed" are built for this: Parts of the Guitar, String Names by Rhyme, Read a Chord Box, Read the Tab, First Ear Training and The Note Alphabet. Only the cards that use the mic, and the finger exercises, need a guitar, and you can come back to those once you have one.</p></details>
       <details><summary>Which chapters should I do if I have no guitar yet?</summary><p>Start with First Steps (the Basics tab): it explains the parts of the guitar, the strings, the frets, note names, tuning, chord boxes and tab, and the quizzes work with no instrument. Then do the no-guitar cards in Practice. Chapter 1 teaches the neck itself and works fine on screen, so move on to it next. Chapters 2 to 4 (the pentatonic box, the seven-note scales and sliding chord shapes) are easier once you can try the shapes on a real guitar, but you can still pass them on the screen. Save the mic cards for when you have a guitar.</p></details>
@@ -118,7 +122,7 @@
       <details><summary>What are the two stories?</summary><p>Jordan, a restless guitarist walking you from a college canteen to a big stage, and Heer, a bold guide taking you around a valley lake as the sun comes up. Both are unofficial tributes to the film Rockstar. The fretboard lessons are the same in each.</p></details>
     </section>
     <div class="foot">
-      <span>Four chapters so far, with more planned. The mic is used only to listen live and never records.</span>
+      <span>Four chapters so far, with more planned. The mic only listens live. The AI coach records takes you start, and the sound stays on your device.</span>
       <button class="btn quiet" id="faqBtn" aria-controls="faq" aria-expanded="false">FAQs</button>
       <button class="btn quiet" id="prefBtn">Settings</button>
       <button class="btn quiet" id="tourBtn">Take the tour</button>
@@ -153,7 +157,8 @@
           <div class="lesson-meta"><span id="lStep"></span><span class="dots" id="lDots"></span></div>
           <h2 class="ltitle" id="lTitle"></h2>
           <div class="acts" id="lActs"></div>
-          <div class="acts"><button class="btn" id="lBack">Back</button><button class="btn primary" id="lNext">Next</button><button class="btn quiet" id="lSkip">Skip lesson</button></div>
+          <div class="acts"><button class="btn" id="lBack">Back</button><button class="btn primary" id="lNext">Next</button><button class="btn quiet" id="lSkip">Skip lesson</button><button class="btn quiet" id="lAsk" hidden>Ask the coach</button></div>
+          <div class="cx-ans" id="lCoach" hidden aria-live="polite"></div>
         </div>
         <div class="fb" id="fb" aria-live="polite"></div>
       </div>
@@ -173,14 +178,28 @@
           <div class="lesson-meta"><span id="qStep"></span><span class="dots" id="qDots"></span></div>
           <h2 class="ltitle" id="qPrompt"></h2>
           <div class="acts" id="qAudio"></div>
+          <div class="qmic" id="qMic" hidden><button class="btn" type="button" aria-pressed="false">Answer on my guitar</button><span aria-live="polite"></span></div>
           <div class="choices" id="qChoices"></div>
           <div class="fb" id="qFb" aria-live="polite"></div>
           <div class="acts" id="qActs"></div>
+          <div class="cx-ans" id="qCoach" hidden aria-live="polite"></div>
         </div>
       </div>
       <div class="board-wrap" id="boardQ"></div>
     </div>
     <div class="reveal" id="qResult" hidden></div>
+  </section>
+
+  <!-- NECK MEMORY -->
+  <section id="v-neck" hidden>
+    <div class="lv-head"><button class="btn" id="nkBack">Back to the map</button></div>
+    <h1>Your neck</h1>
+    <p class="nk-sum"><b id="nkKnown">0</b><span id="nkOf"></span></p>
+    <p class="jsub" id="nkLead"></p>
+    <div class="acts nk-acts" id="nkActs"></div>
+    <div class="nk-key" id="nkKey"><span class="nk-known"><i></i>Known <b></b></span><span class="nk-learn"><i></i>Learning <b></b></span><span class="nk-due"><i></i>Ready to review <b></b></span><span class="nk-new"><i></i>Not asked yet <b></b></span></div>
+    <div class="board-wrap" id="boardN"></div>
+    <p class="nk-say" id="nkSay" aria-live="polite"></p>
   </section>
 
   <!-- PLAY -->
@@ -232,8 +251,10 @@
     <div class="lv-head"><button class="btn" id="songsBack">Back to the map</button></div>
     <div class="jam-head"><h1>Songs</h1><label class="chk"><input type="checkbox" class="lefty-toggle"> Left-handed chord diagrams</label><label class="chk">Tuning <select class="tuning-select" aria-label="Tuning for chord diagrams and backing"><option value="std">Standard (EADGBE)</option><option value="dadgad">DADGAD</option></select></label></div>
     <p class="jsub">Bring your own chord charts and play along with a backing band that listens to you.</p>
+    <section id="spRoot" class="gcard sp" aria-label="Songs you can play"></section>
+    <h2>Your songs</h2>
     <div id="songList" class="songgrid"></div>
-    <div class="row"><button class="btn primary" id="addSongBtn">Add a song</button></div>
+    <div class="row"><button class="btn primary" id="addSongBtn">Add a song</button><button class="btn" id="coachStartBtn">Start a coach session</button></div>
     <div class="gcard" id="songAdd" hidden>
       <h3>Add a song</h3>
       <div id="impDrop" class="drop"><p>Drop a PDF, a photo of a chart, a .txt / .cho file, or the song itself (mp3) here, or</p><label class="btn">Choose a file<input type="file" id="impFile" accept=".txt,.cho,.chordpro,.pdf,.mp3,.m4a,.wav,.ogg,audio/*,image/*,text/plain" hidden></label></div>
@@ -248,25 +269,33 @@
   </section>
   <section id="v-warm" hidden><div id="warmRoot"></div></section>
   <section id="v-jam" hidden><div id="jamRoot"></div></section>
+  <section id="v-coach" hidden><div id="coachRoot"></div></section>
 
   <!-- SANDBOX -->
   <section id="v-sand" hidden>
     <div class="lv-head"><button class="btn" id="back2">Back to the map</button></div>
     <h1 style="margin-bottom:8px">The Open Road</h1>
-    <p style="color:var(--haze);margin-bottom:18px;max-width:60ch">Pick a key and a scale, or switch to chord shapes, then click anywhere on the neck to hear it. Or pick Chord finder, choose notes on the neck, and see what chord they make.</p>
+    <p style="color:var(--haze);margin-bottom:18px;max-width:60ch">Pick a key and a scale, or switch to chord shapes, then click anywhere on the neck to hear it. Or pick Chord finder, choose notes on the neck, and see what chord they make. Chords in a key steps through every chord that belongs to a key, one at a time.</p>
     <div class="ctl">
       <label id="sKeyLbl">Key<select id="sKey"></select></label>
-      <label>Show<select id="sMode"><option value="scale">A scale</option><option value="chord">A chord shape</option><option value="find">Chord finder: pick the notes</option></select></label>
-      <label class="forScale">Scale<select id="sScale"></select></label>
+      <label>Show<select id="sMode"><option value="scale">A scale</option><option value="chord">A chord shape</option><option value="find">Chord finder: pick the notes</option><option value="keys">Chords in a key</option></select></label>
+      <label class="forScale forKey">Scale<select id="sScale"></select></label>
+      <label class="forScale">Position<select id="sPos"></select></label>
+      <label class="forKey" hidden>View<select id="sKView"><option value="neck">Across the neck</option><option value="shape">One chord shape</option></select></label>
       <label class="forChord" hidden>Chord type<select id="sChordQ"></select></label>
-      <label class="forChord" hidden>Shape<select id="sShape"></select></label>
-      <button class="btn forChord" id="sStrum" hidden>Strum it</button>
+      <label class="forChord forKey" id="sShapeLbl" hidden>Shape<select id="sShape"></select></label>
+      <label class="forChord forKey" id="sEasyLbl" hidden>Easier version<select id="sEasy"></select></label>
+      <button class="btn forChord forKey" id="sStrum" hidden>Strum it</button>
       <button class="btn forFind" id="sFindStrum" hidden>Play the chord</button><button class="btn forFind" id="sFindClear" hidden>Clear</button>
       <label class="chk"><input type="checkbox" class="lefty-toggle" id="sLefty"> Left-handed</label>
-      <label class="forScale">Label notes as<select id="sShow"><option value="notes">Note names</option><option value="ints">Intervals</option></select></label>
+      <label class="forScale forKey">Label notes as<select id="sShow"><option value="notes">Note names</option><option value="ints">Intervals</option></select></label>
       <label class="chk forScale"><input type="checkbox" id="sTri" checked> Mark the chord tones</label>
     </div>
+    <div class="kc-row forKey" hidden><button class="btn" id="sKPrev" aria-label="Previous chord">‹</button><div class="kc-chords" id="sKeyChords" role="group" aria-label="Chords in this key"></div><button class="btn" id="sKNext" aria-label="Next chord">›</button><button class="btn" id="sKPlay">Play through</button></div>
+    <div class="easy-note" id="sEasyNote" aria-live="polite"></div>
+    <p class="easy-note" id="sPosNote" hidden></p>
     <div class="board-wrap" id="boardS"></div>
+    <div class="finder-out kc-out" id="sKeyOut" hidden aria-live="polite"></div>
     <div class="finder-out" id="sFindOut" hidden></div>
   </section>
 </div>
@@ -307,7 +336,7 @@
 <div class="overlay" id="aiOverlay" hidden role="dialog" aria-label="AI helper (beta)">
   <div class="storybox fbbox">
     <h2>AI helper <span class="beta">beta</span></h2>
-    <p class="sub">An optional extra. fretRoad has no AI of its own and never sends your audio anywhere. If you want explanations for riffs (open a song with a recording, then Riff helper), plug in your own model here. It works only as well as the model you connect.</p>
+    <p class="sub">An optional extra. fretRoad has no AI of its own and never sends your audio anywhere. If you want explanations for riffs (open a song with a recording, then Riff helper), plug in your own model here. The same model is your coach on the AI coach screen. It works only as well as the model you connect.</p>
     <div id="aiSettingsHost"></div>
     <p class="sub"><a href="https://github.com/tanmayhc7/FretRoad/blob/main/docs/BRING_YOUR_OWN_MODEL.md" target="_blank" rel="noopener">How to connect a model, and how to add your own provider</a></p>
     <div class="row"><button class="btn quiet" id="aiClose">Close</button></div>
@@ -315,69 +344,98 @@
 </div>
 <div id="toastHost" aria-live="polite"></div>
 
-<script src="js/core.js?v=20261204a"></script>
-<script src="js/prefs.js?v=20261204a"></script>
-<script src="js/audio.js?v=20261204a"></script>
-<script src="js/fretboard.js?v=20261204a"></script>
-<script src="js/story-core.js?v=20261204a"></script>
-<script src="js/world/world-core.js?v=20261204a"></script>
-<script src="js/world/dawn.js?v=20261204a"></script>
-<script src="js/world/detail.js?v=20261204a"></script>
-<script src="js/world/atmos.js?v=20261204a"></script>
-<script src="js/world/delhi.js?v=20261204a"></script>
-<script src="js/world/valley.js?v=20261204a"></script>
-<script src="js/stories/jordan.js?v=20261204a"></script>
-<script src="js/stories/heer.js?v=20261204a"></script>
-<script src="js/levels-ch1.js?v=20261204a"></script>
-<script src="js/level-tools.js?v=20261204a"></script>
-<script src="js/levels-ch2.js?v=20261204a"></script>
-<script src="js/levels-ch3.js?v=20261204a"></script>
-<script src="js/levels-ch4.js?v=20261204a"></script>
-<script src="js/levels-basics.js?v=20261204a"></script>
-<script src="js/chapters.js?v=20261204a"></script>
-<script src="js/quiz-bank.js?v=20261204a"></script>
-<script src="js/quiz-bank-2.js?v=20261204a"></script>
-<script src="js/quiz-ui.js?v=20261204a"></script>
-<script src="js/views.js?v=20261204a"></script>
-<script src="js/theory.js?v=20261204a"></script>
-<script src="js/quiz-basics.js?v=20261204a"></script>
-<script src="js/drills.js?v=20261204a"></script>
-<script src="js/drills-more.js?v=20261204a"></script>
-<script src="js/drills-extra.js?v=20261204a"></script>
-<script src="js/drills-noguitar.js?v=20261204a"></script>
-<script src="js/drills-paths.js?v=20261204a"></script>
-<script src="js/drills-pick.js?v=20261204a"></script>
-<script src="js/elec-tone.js?v=20261204a"></script>
-<script src="js/rhythm.js?v=20261204a"></script>
-<script src="js/metronome.js?v=20261204a"></script>
-<script src="js/fret-anim.js?v=20261204a"></script>
-<script src="js/pick-anim.js?v=20261204a"></script>
-<script src="js/mic.js?v=20261204a"></script>
-<script src="js/songs/chords.js?v=20261204a"></script>
-<script src="js/songs/chart.js?v=20261204a"></script>
-<script src="js/songs/ocr.js?v=20261204a"></script>
-<script src="js/songs/diagram.js?v=20261204a"></script>
-<script src="js/songs/backing.js?v=20261204a"></script>
-<script src="js/songs/listen.js?v=20261204a"></script>
-<script src="js/songs/songs-ui.js?v=20261204a"></script>
-<script src="js/songs/jam-ui.js?v=20261204a"></script>
-<script src="js/songs/analysis.js?v=20261204a"></script>
-<script src="js/songs/recording.js?v=20261204a"></script>
-<script src="js/ai/ai.js?v=20261204a"></script>
-<script src="js/ai/riff.js?v=20261204a"></script>
-<script src="js/finder.js?v=20261204a"></script>
-<script src="js/songs/tunings.js?v=20261204a"></script>
-<script src="js/ai/ai-ui.js?v=20261204a"></script>
-<script src="js/play.js?v=20261204a"></script>
-<script src="js/finger-ex.js?v=20261204a"></script>
-<script src="js/profiles.js?v=20261204a"></script>
-<script src="js/warmup.js?v=20261204a"></script>
-<script src="js/tour.js?v=20261204a"></script>
-<script src="js/tester.js?v=20261204a"></script>
-<script src="js/feedback.js?v=20261204a"></script>
-<script src="js/backup.js?v=20261204a"></script>
-<script src="js/cast.js?v=20261204a"></script>
-<script src="js/landing.js?v=20261204a"></script>
-<script src="js/main.js?v=20261204a"></script>
+<script src="js/core.js?v=10"></script>
+<script src="js/prefs.js?v=10"></script>
+<script src="js/audio.js?v=10"></script>
+<script src="js/fretboard.js?v=10"></script>
+<script src="js/story-core.js?v=10"></script>
+<script src="js/world/world-core.js?v=10"></script>
+<script src="js/world/dawn.js?v=10"></script>
+<script src="js/world/detail.js?v=10"></script>
+<script src="js/world/atmos.js?v=10"></script>
+<script src="js/world/delhi.js?v=10"></script>
+<script src="js/world/valley.js?v=10"></script>
+<script src="js/stories/jordan.js?v=10"></script>
+<script src="js/stories/heer.js?v=10"></script>
+<script src="js/levels-ch1.js?v=10"></script>
+<script src="js/level-tools.js?v=10"></script>
+<script src="js/levels-ch2.js?v=10"></script>
+<script src="js/levels-ch3.js?v=10"></script>
+<script src="js/levels-ch4.js?v=10"></script>
+<script src="js/levels-basics.js?v=10"></script>
+<script src="js/chapters.js?v=10"></script>
+<script src="js/quiz-bank.js?v=10"></script>
+<script src="js/quiz-bank-2.js?v=10"></script>
+<script src="js/quiz-ui.js?v=10"></script>
+<script src="js/views.js?v=10"></script>
+<script src="js/theory.js?v=10"></script>
+<script src="js/quiz-basics.js?v=10"></script>
+<script src="js/drills.js?v=10"></script>
+<script src="js/drills-more.js?v=10"></script>
+<script src="js/drills-extra.js?v=10"></script>
+<script src="js/drills-noguitar.js?v=10"></script>
+<script src="js/drills-paths.js?v=10"></script>
+<script src="js/drills-pick.js?v=10"></script>
+<script src="js/elec-tone.js?v=10"></script>
+<script src="js/rhythm.js?v=10"></script>
+<script src="js/metronome.js?v=10"></script>
+<script src="js/fret-anim.js?v=10"></script>
+<script src="js/pick-anim.js?v=10"></script>
+<script src="js/mic.js?v=10"></script>
+<script src="js/note-in.js?v=10"></script>
+<script src="js/quiz-mic.js?v=10"></script>
+<script src="js/songs/chords.js?v=10"></script>
+<script src="js/songs/easy-chords.js?v=10"></script>
+<script src="js/songs/chart.js?v=10"></script>
+<script src="js/songs/ocr.js?v=10"></script>
+<script src="js/songs/diagram.js?v=10"></script>
+<script src="js/songs/backing.js?v=10"></script>
+<script src="js/songs/listen.js?v=10"></script>
+<script src="js/songs/songs-ui.js?v=10"></script>
+<script src="js/songs/song-picks.js?v=10"></script>
+<script src="js/songs/loop.js?v=10"></script>
+<script src="js/songs/solo.js?v=10"></script>
+<script src="js/songs/jam-ui.js?v=10"></script>
+<script src="js/songs/analysis.js?v=10"></script>
+<script src="js/songs/recording.js?v=10"></script>
+<script src="js/ai/ai.js?v=10"></script>
+<script src="js/ai/riff.js?v=10"></script>
+<script src="js/key-chords.js?v=10"></script>
+<script src="js/finder.js?v=10"></script>
+<script src="js/songs/tunings.js?v=10"></script>
+<script src="js/ai/ai-ui.js?v=10"></script>
+<script src="js/ai/ai-share.js?v=10"></script>
+<script src="js/coach/take.js?v=10"></script>
+<script src="js/coach/tone.js?v=10"></script>
+<script src="js/coach/rec.js?v=10"></script>
+<script src="js/coach/live.js?v=10"></script>
+<script src="js/coach/coach-prompt.js?v=10"></script>
+<script src="js/coach/coach-ui.js?v=10"></script>
+<script src="js/coach/coach-extras.js?v=10"></script>
+<script src="js/coach/daily-routine.js?v=10"></script>
+<script src="js/coach/tempo-log.js?v=10"></script>
+<script src="js/coach/step-demo.js?v=10"></script>
+<script src="js/coach/coach-here.js?v=10"></script>
+<script src="js/coach/coach-quiz.js?v=10"></script>
+<script src="js/coach/take-compare.js?v=10"></script>
+<script src="js/coach/voice.js?v=10"></script>
+<script src="js/adapt.js?v=10"></script>
+<script src="js/neck.js?v=10"></script>
+<script src="js/play.js?v=10"></script>
+<script src="js/call-response.js?v=10"></script>
+<script src="js/bend-check.js?v=10"></script>
+<script src="js/finger-ex.js?v=10"></script>
+<script src="js/profiles.js?v=10"></script>
+<script src="js/warmup.js?v=10"></script>
+<script src="js/tour.js?v=10"></script>
+<script src="js/tester.js?v=10"></script>
+<script src="js/feedback.js?v=10"></script>
+<script src="js/backup.js?v=10"></script>
+<script src="js/cloud/cloud-config.js?v=10"></script>
+<script src="js/cloud/cloud.js?v=10"></script>
+<script src="js/cloud/cloud-ui.js?v=10"></script>
+<script src="js/cast.js?v=10"></script>
+<script src="js/landing.js?v=10"></script>
+<script src="js/main.js?v=10"></script>
 </body>
 </html>

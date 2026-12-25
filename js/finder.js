@@ -5,7 +5,7 @@ var FIND_X={'add4':[0,4,5,7],'madd4':[0,3,5,7],'sus2sus4':[0,2,5,7]};   /* the o
 var FIND_Q=['','m','7','m7','maj7','sus2','sus4','5','6','m6','dim','aug','add9','9','m9','dim7','m7b5','7sus4','add4','madd4','sus2sus4'];
 function finderIv(q){ return FIND_X[q]||CHORD_Q[q]; }
 function finderPretty(t){ return String(t).replace(/#/g,'\u266f'); }
-/* string names down the left of the neck: the tuning's names while finding chords, standard otherwise (scales and shapes are drawn in standard) */
+/* string names down the left of the neck: the tuning's names while finding chords, chords and chord shapes; standard for scales and whole-neck views */
 function finderLabels(finding){
   var host=document.getElementById('boardS'); if(!host) return; var names=finding?TUNINGS[tuningId()].names.map(function(n){return n.toUpperCase()}):['E','A','D','G','B','E'], rows=[5,4,3,2,1,0];
   var ts=[].filter.call(host.querySelectorAll('svg text[x="50"]'),function(t){return t.getAttribute('y')!=='306'});

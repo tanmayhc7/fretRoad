@@ -27,6 +27,8 @@ function bkStrum(t,sym,down,v){
     var lp=ac.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=3400; s.connect(lp); lp.connect(g); g.connect(BK.out); s.start(t+i*.016); });
 }
 function bkRootMidi(sym){var c=parseChord(sym); if(!c) return 40; var pc=(c.bass!==null?c.bass:c.root); return 40+((pc-4+12)%12);}
+/* what the bass plays between roots: the chord's own fifth (flat in dim, sharp in aug); over a slash bass, that bass note again */
+function bkFifth(sym){ var c=parseChord(sym); if(!c||(c.bass!==null&&c.bass!==c.root)) return 0; var iv=CHORD_Q[c.q]; return iv.indexOf(7)>-1?7:iv.indexOf(6)>-1?6:iv.indexOf(8)>-1?8:0; }
 /* eighth-note strum patterns: D down, U up, - rest */
 var STRUM_PAT={4:'D-DU-UDU',3:'D-DUDU',2:'D-DU',6:'D-DUDU',8:'D-DU-UDU'};
 function bkBeat(t,n){
@@ -47,15 +49,16 @@ function bkBeat(t,n){
       if(e===0){ if(BK.bpb===3){ if(bar===0) bkDrum(te,'kick',1); } else { if(bar===0||bar===2) bkDrum(te,'kick',bar===0?1:.8); if(bar===1||bar===3) bkDrum(te,'snare',.9); } }
     }
   }
-  if(BK.style==='band'){ var r=bkRootMidi(sym); if(bar===0) bkBass(t,r,spb*.9,1); else if((BK.bpb===4&&bar===2)||(BK.bpb===3&&bar===2)) bkBass(t,r+(bar===2?7:0),spb*.8,.8); else if(bar===1&&BK.bpb===4) bkBass(t+spb*.5,r,spb*.4,.5); }
+  if(BK.style==='band'){ var r=bkRootMidi(sym); if(bar===0) bkBass(t,r,spb*.9,1); else if((BK.bpb===4&&bar===2)||(BK.bpb===3&&bar===2)) bkBass(t,r+(bar===2?bkFifth(sym):0),spb*.8,.8); else if(bar===1&&BK.bpb===4) bkBass(t+spb*.5,r,spb*.4,.5); }
 }
 function bkSched(){
   var spb=60/BK.bpm;
+  while(BK.next<ac.currentTime-.05){ BK.n++; BK.next+=spb; }   /* the page was frozen: skip the beats that were missed instead of playing them all at once */
   while(BK.next<ac.currentTime+.14){ bkBeat(BK.next,BK.n); BK.n++; BK.next+=spb; }
 }
 function bkStart(o){
   o=o||{}; for(var k in o) BK[k]=o[k];
-  if(!BK.seq.length) return false; if(!bkInit()) return false; if(ac.state==='suspended') ac.resume();
+  if(!BK.seq.length) return false; if(!bkInit()) return false; audioWake();
   if(MT.on) metroStop(); bkStop();
   BK.on=true; BK.n=0; BK.next=ac.currentTime+.12; BK.q=[]; BK.slotStart={}; BK.startedAt=BK.next; BK.timer=setInterval(bkSched,25);
   return true;

@@ -51,7 +51,8 @@ function rhythmStart(M0){
   PL.items=M0.make(M0); PL.i=0; PL.done=0; PL.clean=0; PL.mistakes=0; PL.state='rhythm';
   $('#pResult').hidden=true; $('#pMain').hidden=false; onsStart(); rhythmRender();
 }
-function rhythmStop(){ clearInterval(RH.timer); RH.timer=null; RH.running=false; onsStop(); }
+var RH_CLICKS=[];   /* the whole round's clicks are queued up front: silenced when the round is dropped */
+function rhythmStop(){ clicksCancel(RH_CLICKS); clearInterval(RH.timer); RH.timer=null; RH.running=false; onsStop(); }
 function rhSlotsHtml(it,cur,marks){
   var nx=cur<0?-1:(cur+1)%it.slots.length;
   return it.slots.map(function(s,i){var g=it.arrows?(s.label==='D'?'↓':(s.label==='U'?'↑':'–')):s.label; return '<span class="chip rh'+(s.on?' hit':' rest')+(i===cur?' on':'')+(i===nx?' nx':'')+(marks&&marks[i]?' '+marks[i]:'')+'"><small>'+s.count+'</small>'+g+'</span>'}).join('');
@@ -77,7 +78,7 @@ function rhythmTempo(d){
   PL.items.forEach(function(x,i){ if(i>=PL.i&&x.bpm){ x.bpm=Math.max(36,Math.min(120,x.bpm+(nb-it.bpm))); x.slotMs=30000/x.bpm; x.title=x.title.replace(/at \d+ bpm/,'at '+x.bpm+' bpm'); } });
   rhythmRender(); playSetFb('Tempo '+it.bpm+' bpm. Press "Count me in" when ready.');
 }
-function rhythmStop2(){ clearInterval(RH.timer); RH.timer=null; RH.running=false; }
+function rhythmStop2(){ clicksCancel(RH_CLICKS); clearInterval(RH.timer); RH.timer=null; RH.running=false; }
 function rhythmHear(it){
   initAudio(); if(!ac) return; var sd=it.slotMs/1000;
   PL.muteUntil=performance.now()+it.slots.length*it.slotMs+500;
@@ -87,14 +88,16 @@ RH.tap=function(){rhythmTap()};
 function rhythmTap(){ if(RH.running) rhOnset(performance.now()); else { initAudio(); pluck(52,0,.5); } }
 function rhOnset(t){ if(RH.running&&t>=RH.win[0]&&t<=RH.win[1]) RH.onsets.push(t); }
 function rhythmGo(){
-  var it=RH.item; initAudio(); if(!ac) return; if(ac.state==='suspended') ac.resume();
+  var it=RH.item; initAudio(); if(!ac) return; audioWake();
+  if(MT.on) metroStop();   /* the round brings its own click */
   it.fresh=false; var sd=it.slotMs/1000,n=it.slots.length,start=ac.currentTime+.45,tp=start+n*sd*(it.dummy?2:1),off=performance.now()-ac.currentTime*1000;
+  clicksCancel(RH_CLICKS); var click=function(t,l){ RH_CLICKS.push(clickAt(t,l)); };
   RH.cin=[]; for(var ci=0;ci<n;ci++) if(it.beat[ci]) RH.cin.push((start+ci*sd)*1000+off);
   var lat=((ac.baseLatency||0)+(ac.outputLatency||0))*1000, V=MT.vol;
   /* clicks: a count-in bar on the beats, then the pattern's own click pattern */
-  for(var k=0;k<n;k++) if(it.beat[k]) clickAt(start+k*sd,k===0?2:0);
-  if(it.dummy) for(var db=0;db<n;db++){ var dl=it.click[db]; if(dl!==-9) clickAt(start+n*sd+db*sd,dl); }
-  for(var b=0;b<it.bars;b++) for(var s=0;s<n;s++){ var lv=it.click[s]; if(lv!==-9) clickAt(tp+(b*n+s)*sd,lv); }
+  for(var k=0;k<n;k++) if(it.beat[k]) click(start+k*sd,k===0?2:0);
+  if(it.dummy) for(var db=0;db<n;db++){ var dl=it.click[db]; if(dl!==-9) click(start+n*sd+db*sd,dl); }
+  for(var b=0;b<it.bars;b++) for(var s=0;s<n;s++){ var lv=it.click[s]; if(lv!==-9) click(tp+(b*n+s)*sd,lv); }
   RH.exp=[]; for(b=0;b<it.bars;b++) for(s=0;s<n;s++) if(it.slots[s].on) RH.exp.push({t:(tp+(b*n+s)*sd)*1000+off+lat,bar:b,slot:s,hit:false,d:null});
   var tpp=tp*1000+off+lat; RH.tp=tpp; RH.slotMs=it.slotMs; RH.win=[tpp-it.slotMs*.5,tpp+it.bars*n*it.slotMs+it.slotMs*.5]; RH.onsets=[]; RH.running=true; RH.res=null;
   ONS.cb=function(t){rhOnset(t)}; $('#pActs').querySelectorAll('.btn').forEach(function(x){ if(x.id!=='rhTap') x.disabled=true; });
@@ -153,7 +156,10 @@ function rhythmNext(){
 document.addEventListener('keydown',function(e){
   if(e.code!=='Space'||!PL.mod||PL.mod.kind!=='rhythm'||PL.state!=='rhythm') return;
   var tg=e.target&&e.target.tagName; if(tg==='INPUT'||tg==='SELECT'||tg==='TEXTAREA') return;
-  if(!$('#v-play')||$('#v-play').hidden) return; e.preventDefault(); rhythmTap();
+  if(!$('#v-play')||$('#v-play').hidden) return;
+  /* space presses a focused button, as everywhere else; during a round it is always a tap, and holding it down is one tap */
+  if(!RH.running&&(tg==='BUTTON'||tg==='A'||tg==='SUMMARY')) return;
+  e.preventDefault(); if(!e.repeat) rhythmTap();
 });
 
 /* ---- Scale Runner timing: how even are the notes? ---- */

@@ -57,10 +57,10 @@ function elBright(gt,posIdx,f0,tone){
   return den?num/den:1;
 }
 if(window.__FRETROAD_TEST){ window.__FRETROAD_TEST.elBright=elBright; window.__FRETROAD_TEST.elHarm=elHarm; }
-function elClearTimers(){ EL.timers.forEach(clearTimeout); EL.timers=[]; }
+function elClearTimers(){ EL.timers.forEach(clearTimeout); EL.timers=[]; var t=EL.tour; if(t){ EL.tour=null; EL.pos[t.gt]=t.pos; elDraw(); } }   /* a tour cut short puts the player's own position back */
 /* play one note (a midi number) with the current settings, d seconds from now */
 function elVoice(m,d,vel){
-  if(!soundOn) return; initAudio(); if(!ac) return; if(ac.state==='suspended') ac.resume();
+  if(!soundOn) return; initAudio(); if(!ac) return; audioWake();
   var f0=elMidi(m),a=elHarm(EL.gt,elPosIdx(),f0),G=elG(),real=new Float32Array(a.length+1),imag=new Float32Array(a.length+1);
   a.forEach(function(v,i){ imag[i+1]=v; });
   var wave=ac.createPeriodicWave(real,imag,{disableNormalization:true}), t0=ac.currentTime+(d||0)+.005;
@@ -205,11 +205,11 @@ function elDraw(){
 function elStop(keepBlind){ elClearTimers(); }
 /* play the same chord through every position, one after the other */
 function elHearAll(){
-  elClearTimers(); EL.blind=null; $('#elBlindMsg').textContent=''; var G=elG(),keep=EL.pos[EL.gt];
+  elClearTimers(); EL.blind=null; $('#elBlindMsg').textContent=''; var G=elG(); EL.tour={gt:EL.gt,pos:EL.pos[EL.gt]};
   G.pos.forEach(function(P,i){
     EL.timers.push(setTimeout(function(){ EL.pos[EL.gt]=i; $('#elBlindMsg').textContent='Position '+(i+1)+': '+P.name; elPlayList([EL_CH.em.midi[3]],0,'G string'); elWobble(2); },i*1500));
   });
-  EL.timers.push(setTimeout(function(){ EL.pos[EL.gt]=keep; $('#elBlindMsg').textContent='That was every position on the same note. Which one do you like?'; },G.pos.length*1500));
+  EL.timers.push(setTimeout(function(){ elClearTimers(); $('#elBlindMsg').textContent='That was every position on the same note. Which one do you like?'; },G.pos.length*1500));
 }
 /* blind test: a hidden position plays on a random string; choose which one it was */
 function elBlindStart(){

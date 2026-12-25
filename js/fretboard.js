@@ -83,7 +83,15 @@ function createBoard(host,onCell){
       g.appendChild(inner); go.appendChild(g); map[key]=g;
     },
     drop:function(key){if(map[key]){map[key].remove(); delete map[key];}},
-    clearOrbs:function(){go.innerHTML=''; map={};},
+    clearOrbs:function(){go.innerHTML=''; map={}; svg.querySelectorAll('.str.muted').forEach(function(g){g.classList.remove('muted')});},
+    mute:function(s){  /* a string you don't play in this shape: an X where the open string sits, and the string fades */
+      var key='x'+s; if(map[key]) map[key].remove();
+      var g=el('g',{class:'orb muted',transform:'translate('+cellX(0)+','+rowY(s)+')'});
+      var inner=el('g',{class:'pop'}); inner.appendChild(el('circle',{class:'core',r:13}));
+      inner.appendChild(el('path',{class:'mx',d:'M-5.5 -5.5L5.5 5.5M-5.5 5.5L5.5 -5.5'}));
+      g.appendChild(inner); go.appendChild(g); map[key]=g;
+      var st=svg.querySelector('.str[data-s="'+s+'"]'); if(st) st.classList.add('muted');
+    },
     dim:function(key,on){if(map[key]) map[key].classList.toggle('dim',on)},
     flash:function(s,f,label,kind,ms){var k='fl'+s+','+f; this.orb(k,{s:s,f:f,label:label,kind:kind||'miss'}); var self=this; setTimeout(function(){self.drop(k)},ms||1100);},
     vib:function(s){var g=svg.querySelector('.str[data-s="'+s+'"]'); g.classList.remove('vib'); void g.getBoundingClientRect(); g.classList.add('vib');},
@@ -102,6 +110,14 @@ function createBoard(host,onCell){
         var an=c.animate([{transform:'translate(0,0)',opacity:1},{transform:'translate('+Math.cos(ang)*dist+'px,'+Math.sin(ang)*dist+'px)',opacity:0}],{duration:650+Math.random()*250,easing:'cubic-bezier(.2,.7,.3,1)'});
         an.onfinish=(function(n){return function(){n.remove()}})(c);
       }
+    },
+    /* a neck wider than the screen scrolls sideways: bring these places into view (without a list: everything marked on it) */
+    see:function(cells){
+      var room=host.scrollWidth-host.clientWidth; if(!host.clientWidth||room<=4) return; var xs=(cells?cells.map(function(c){ return cellX(c.f); }):Object.keys(map).filter(function(k){ return !map[k].classList.contains('muted'); }).map(function(k){ return +/\(([\d.]+)/.exec(map[k].getAttribute('transform'))[1]; })).map(function(x){ return x/1180*host.scrollWidth; }); if(!xs.length) return;
+      var off=0; if(save.lefty){ xs=xs.map(function(x){ return host.scrollWidth-x; }); off=room; }   /* left-handed necks scroll right to left: scrollLeft runs from -room to 0 */
+      var lo=Math.min.apply(null,xs),hi=Math.max.apply(null,xs),at=host.scrollLeft+off; if(lo>=at+24&&hi<=at+host.clientWidth-24) return;
+      if(hi-lo>host.clientWidth-48) at=save.lefty?hi+24-host.clientWidth:lo-24; else at=(lo+hi)/2-host.clientWidth/2;   /* too wide to fit: start at the nut end */
+      host.scrollLeft=Math.max(0,Math.min(room,at))-off;
     },
     cell:function(s,f){return {x:cellX(f),y:rowY(s)}}
   };

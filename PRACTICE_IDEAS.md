@@ -4,6 +4,8 @@ Status: ✅ built, 🎤 uses the mic, 🔜 planned.
 
 ## Beginner
 - ✅ Note Hunt, Name That Fret, Open Strings (names and numbers)
+- ✅ Your Neck (which notes you know, string by string, with a timed review of the ones about to fade)
+- ✅ Answer quizzes on your guitar 🎤 (note questions, theory answers and melodies)
 - ✅ Tuner and Mic Check 🎤 (live tuner, needle, nearest string)
 - ✅ Play the Note 🎤 (app names a note, you play it)
 - ✅ Fifth Finder, Ear Gym (intervals), Octave Jumps, Major or Minor
@@ -29,6 +31,10 @@ Status: ✅ built, 🎤 uses the mic, 🔜 planned.
 - ✅ Triads on String Sets (every inversion on four string sets, with the grip played back)
 - ✅ Rhythm Reading 🎤 (read a one-bar rhythm, play it back against the click)
 - ✅ Scale Runner timing score 🎤 (how evenly the notes land, shown after every run)
+- ✅ Call and Response 🎤 (hear a phrase, play it back by ear; phrases grow as you get them right)
+- ✅ Solo coach 🎤 (Songs, any song or jam track: how each note sits on the chord, and whether you land on the changes)
+- ✅ Loop one part (Songs: a section, or any stretch picked on the chart, with the band or the recording)
+- ✅ Bend Check 🎤 (quarter, half and whole-step bends, measured in cents)
 - ✅ Melody by Ear (four-note tune, name the scale degrees)
 - ✅ Melody on the Neck (three-note tune, first note given, click it on the fretboard)
 

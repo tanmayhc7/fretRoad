@@ -30,16 +30,19 @@ var DSP=(function(){
 
 var Mic={on:false,stream:null,an:null,buf:null,gate:.012,src:null,gen:0,pending:false,waiters:[],cal:null};
 if(window.__FRETROAD_TEST) window.__FRETROAD_TEST.Mic=Mic;
+/* refused: where to allow it. The iPhone and Android apps have no browser settings, and do not ask twice */
+function micBlocked(){ return IN_APP==='ios'?'The microphone is off for fretRoad. Open the Settings app, find fretRoad and turn on Microphone.':(IN_APP?'The microphone is off for fretRoad. Allow it in your phone\'s settings, under Apps.':'The microphone is blocked for this page. Allow it in your browser.'); }
 function micStart(cb){
   if(Mic.on) return cb(true);
-  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia) return cb(false,'This page cannot reach a microphone here. Open the standalone version, or tap "I played it" to check yourself.');
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia) return cb(false,'This page cannot reach a microphone here. Open the standalone version.');
   initAudio(); if(!ac) return cb(false,'Audio is not available in this browser.');
-  if(ac.state==='suspended') ac.resume();
+  audioWake();
   if(Mic.pending){ Mic.waiters.push(cb); return; }  /* a second tap while the first request is open */
   Mic.pending=true; Mic.waiters=[cb]; var gen=++Mic.gen;
   function done(ok,msg){ var w=Mic.waiters; Mic.waiters=[]; Mic.pending=false; w.forEach(function(f){f(ok,msg)}); }
   navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}}).then(function(st){
     if(gen!==Mic.gen){ st.getTracks().forEach(function(t){t.stop()}); return; }  /* stopped while the permission prompt was open */
+    st.getTracks().forEach(function(t){ t.addEventListener('ended',function(){ if(Mic.stream!==st) return; micStop(); document.dispatchEvent(new Event('miclost')); }); });   /* unplugged, or permission taken back */
     Mic.stream=st; Mic.src=ac.createMediaStreamSource(st); Mic.an=ac.createAnalyser(); Mic.an.fftSize=4096; Mic.an.smoothingTimeConstant=0;
     Mic.src.connect(Mic.an); Mic.buf=new Float32Array(4096); Mic.on=true;
     var lows=[],n=0,t=Mic.cal=setInterval(function(){
@@ -49,14 +52,15 @@ function micStart(cb){
     },60);
   }).catch(function(e){
     if(gen!==Mic.gen) return;
-    done(false,(e&&e.name==='NotAllowedError')?'The microphone is blocked for this page. Allow it in your browser, or tap "I played it" to check yourself.':'No microphone was found. You can still tap "I played it".');
+    done(false,(e&&e.name==='NotAllowedError')?micBlocked():'No microphone was found.');
   });
 }
 function micStop(){
-  Mic.gen++; Mic.pending=false; Mic.waiters=[]; clearInterval(Mic.cal); Mic.cal=null;
+  var w=Mic.waiters; Mic.gen++; Mic.pending=false; Mic.waiters=[]; clearInterval(Mic.cal); Mic.cal=null;
   if(Mic.stream) Mic.stream.getTracks().forEach(function(t){t.stop()});
   try{if(Mic.src) Mic.src.disconnect()}catch(e){}
   Mic.on=false; Mic.stream=null; Mic.an=null; Mic.src=null;
+  w.forEach(function(f){ f(false,'The microphone was turned off before it was ready. Try again.'); });   /* whoever was waiting for it must not wait forever */
 }
 function micRead(){
   Mic.an.getFloatTimeDomainData(Mic.buf);

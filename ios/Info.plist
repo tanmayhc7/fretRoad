@@ -6,6 +6,15 @@
 	<string>fretRoad</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Reach an AI model running on your own computer, if you set one up in AI settings.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>fretRoad turns what you say to the coach into text, so you can talk instead of typing.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>fretRoad listens to your guitar to check notes and chords, and to tune.</string>
 	<key>NSCameraUsageDescription</key>

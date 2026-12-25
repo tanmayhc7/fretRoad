@@ -25,6 +25,6 @@ icon = open(os.path.join(root, 'assets', 'favicon.svg'), encoding='utf-8').read(
 html = html.replace('<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">', '<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,' + icon + '">')
 if tester:
     html = html.replace('<script>\n', '<script>window.__FRETROAD_TESTER=1;</script>\n<script>\n', 1)
-os.makedirs(os.path.dirname(out), exist_ok=True)
+os.makedirs(os.path.dirname(out) or '.', exist_ok=True)
 open(out, 'w', encoding='utf-8').write(html)
 print('wrote', out, len(html), 'bytes')

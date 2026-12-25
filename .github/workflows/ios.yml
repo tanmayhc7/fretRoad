@@ -23,6 +23,12 @@ jobs:
           for f in $(grep -oE '(src|href)="(js|css|assets|fonts)/[^"?]+' index.html | cut -d'"' -f2); do
             test -f "$app/web/$f" || { echo "missing: $f"; exit 1; }
           done
+      - name: Check the app carries the version shown in Settings
+        run: |
+          plist=build/Build/Products/Debug-iphonesimulator/FretRoad.app/Info.plist
+          app="Version $(plutil -extract CFBundleShortVersionString raw "$plist"), build $(plutil -extract CFBundleVersion raw "$plist")"
+          echo "::notice::$app"
+          test "$app" = "$(python3 tools/version.py)"
       - name: Launch and take a screenshot
         run: |
           app=build/Build/Products/Debug-iphonesimulator/FretRoad.app
