@@ -178,7 +178,7 @@ Turn on the mic and fretRoad checks you are really playing the right notes. **Ch
 <td width="50%" valign="top">
 
 ### 🎶 Your own songs, with a band
-Import a chord chart from text, a PDF or even a **photo**, then play along with a backing band that follows the chart. It tells you how late your chord changes were and drills the slow ones. **Songs you can play** suggests English, Hollywood, Bollywood or Hindi songs that use only the chords you know, at your tempo.
+Import a chord chart from text, a PDF or even a **photo**, then play along with a backing band that follows the chart. It tells you how late your chord changes were and drills the slow ones. **Loop** any section until it sits, or turn on the **solo coach** to see how each lead note fits the chord. **Songs you can play** suggests English, Hollywood, Bollywood or Hindi songs that use only the chords you know, at your tempo.
 
 </td>
 </tr>
