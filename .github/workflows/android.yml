@@ -32,7 +32,7 @@ jobs:
       - name: Start an emulator and test the app
         run: |
           sudo chmod 666 /dev/kvm
-          pip install -q websocket-client pillow
+          pip install -q websocket-client
           export PATH="$PATH:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin"
           export ANDROID_USER_HOME="$HOME/.android" ANDROID_AVD_HOME="$HOME/.android/avd"  # avdmanager and the emulator look in different places by default
           mkdir -p "$ANDROID_AVD_HOME"
