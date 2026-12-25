@@ -91,10 +91,12 @@ ok('turning the phone keeps the page', until(lambda: P.js("innerWidth>innerHeigh
 sh('settings put system user_rotation 0'); until(lambda: P.js("innerWidth<innerHeight"), 30)
 
 # The keyboard makes the page shorter instead of covering it
-P.js("window.__h=innerHeight; fbOpen()"); sh('settings put secure show_ime_with_hard_keyboard 1')
+sh('settings put secure show_ime_with_hard_keyboard 1'); P.js("window.__h=innerHeight; fbOpen()"); time.sleep(2)
 P.js("var t=document.querySelector('#fbTitle'),r=t.getBoundingClientRect(); window.__xy=[(r.left+40)*devicePixelRatio,(r.top+r.height/2)*devicePixelRatio].join()")
 top = int(re.search(r'statusBars[^\n]*?frame=\[0,0\]\[\d+,(\d+)\]', sh('dumpsys window')).group(1))
 x, y = map(float, P.js('__xy').split(',')); sh('input tap %d %d' % (x, y + top))
+shown = until(lambda: 'mInputShown=true' in sh('dumpsys input_method'), 30)
+print('NOTE keyboard shown: %s, tapped %d,%d, focus on %s' % (shown, x, y + top, P.js("document.activeElement.id")))
 ok('the page makes room for the keyboard', until(lambda: P.js("innerHeight<window.__h*.8"), 30), P.js("innerHeight+' was '+window.__h"))
 P.js("document.querySelector('#fbOverlay').hidden=true; document.activeElement.blur()"); time.sleep(2)
 
