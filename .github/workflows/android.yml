@@ -14,11 +14,15 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: 21 }
       - name: Build and lint
         working-directory: android
-        run: ./gradlew assembleDebug lintDebug assembleRelease
+        run: |
+          # The real release key stays out of pull requests, so sign the release build with a throwaway one to test it.
+          export FRETROAD_KEYSTORE=$RUNNER_TEMP/throwaway.jks FRETROAD_KEYSTORE_PASSWORD=throwaway
+          keytool -genkeypair -keystore "$FRETROAD_KEYSTORE" -alias fretroad -keyalg RSA -dname CN=test -storepass throwaway
+          ./gradlew assembleDebug lintDebug assembleRelease
       - name: Check the APK carries the version shown in Settings
         run: |
           aapt2=$(ls -d "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)
@@ -31,12 +35,12 @@ jobs:
           pip install -q websocket-client
           export PATH="$PATH:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin"
           image='system-images;android-36;google_apis;x86_64'
-          yes | sdkmanager --install emulator platform-tools "$image" > /dev/null
+          (yes || true) | sdkmanager --install emulator platform-tools "$image" > /dev/null
           echo no | avdmanager create avd -n test -k "$image" -d pixel_6
           emulator -avd test -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > emulator.log 2>&1 &
           timeout 300 adb wait-for-device shell 'while [ -z "$(getprop sys.boot_completed)" ]; do sleep 1; done'
-          python3 tests/android_app.py android/app/build/outputs/apk/debug/app-debug.apk fretroad-android.png | tee result.txt || code=$?
-          grep -E '^FAIL|failed$|passed$' result.txt | sed 's/^/::notice::/'
+          python3 tests/android_app.py android/app/build/outputs/apk/debug/app-debug.apk fretroad-android.png android/app/build/outputs/apk/release/app-release.apk | tee result.txt || code=$?
+          grep -E '^FAIL|failed$|passed$' result.txt | sed 's/^/::notice::/' || true
           exit ${code:-0}
         shell: bash -eo pipefail {0}
       - uses: actions/upload-artifact@v4
@@ -57,7 +61,7 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: 21 }
       - name: Build, sign and publish
         env:

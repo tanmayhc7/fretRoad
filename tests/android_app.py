@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Checks the debug Android app on a connected phone or emulator, through the web view's DevTools socket.
-Usage: python3 tests/android_app.py android/app/build/outputs/apk/debug/app-debug.apk [screenshot.png]
+Usage: python3 tests/android_app.py android/app/build/outputs/apk/debug/app-debug.apk [screenshot.png] [app-release.apk]
 Needs adb on the PATH and: pip install websocket-client. It installs the app fresh, so it erases the app's saved progress."""
 import json, re, subprocess, sys, time, urllib.request
 import websocket
+release = sys.argv[3] if len(sys.argv) > 3 else None
 APP = 'io.github.tanmayhc7.fretroad'
 apk, shot = sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else None
 fails = []
@@ -40,6 +41,14 @@ class Page:
         if 'exceptionDetails' in r: raise RuntimeError(r['exceptionDetails'].get('exception', {}).get('description', r))
         return r['result'].get('value')
 def front(): return ' '.join(re.findall(r'(?:mCurrentFocus|mFocusedApp|topResumedActivity)=.*', sh('dumpsys activity activities; dumpsys window')))
+def ui(): sh('uiautomator dump /sdcard/ui.xml'); return sh('cat /sdcard/ui.xml')
+def tap(text):
+    """Taps the thing on screen with this text, in whichever app is open."""
+    def go():
+        m = re.search(r'(?:text|content-desc)="%s"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"' % text, ui(), re.I)
+        if not m: return False
+        x1, y1, x2, y2 = map(int, m.groups()); sh('input tap %d %d' % ((x1 + x2) / 2, (y1 + y2) / 2)); return True
+    return until(go, 40)
 def start(): sh('am start -W -n %s/.MainActivity' % APP)
 
 adb('uninstall', APP, check=False); adb('install', apk); adb('logcat', '-c')
@@ -63,15 +72,42 @@ sh('input keyevent 4')
 ok('Back closes Settings', until(lambda: P.js("document.querySelector('#prefOverlay').hidden&&location.hash==='#songs'"), 20))
 sh('input keyevent 4')
 ok('Back returns to the map', until(lambda: P.js("location.hash!=='#songs'&&!views.map.hidden"), 20), P.js('location.hash'))
+P.js("aiShareDialog('Title','Text',[['Yes','primary',function(){}],['Not now','quiet',function(){window.__no=1}]])")
+sh('input keyevent 4')
+ok('Back answers a question with the button that changes nothing', until(lambda: P.js("window.__no===1&&document.querySelector('#aiAskOverlay').hidden"), 10))
+start(); until(lambda: APP in front(), 30)
+P.js("initAudio(); ac.resume()"); until(lambda: P.js("ac.state") == 'running', 20)
 sh('input keyevent 4')
 ok('Back on the map leaves the app', until(lambda: APP not in front(), 30), front())
 ok('app stays ready', bool(sh('pidof ' + APP)))
+ok('sound stops when the app is left', until(lambda: P.js("ac.state") != 'running', 10), P.js("ac.state"))
 start(); until(lambda: APP in front(), 30)
+ok('sound comes back with the app', until(lambda: P.js("ac.state") == 'running', 20), P.js("ac.state"))
+
+# Turning the phone keeps the page
+P.js("window.__kept=1"); sh('settings put system accelerometer_rotation 0; settings put system user_rotation 1')
+ok('turning the phone keeps the page', until(lambda: P.js("innerWidth>innerHeight&&window.__kept===1"), 30))
+sh('settings put system user_rotation 0'); until(lambda: P.js("innerWidth<innerHeight"), 30)
+
+# The keyboard makes the page shorter instead of covering it
+P.js("window.__h=innerHeight; fbOpen()"); sh('settings put secure show_ime_with_hard_keyboard 1')
+P.js("var t=document.querySelector('#fbTitle'),r=t.getBoundingClientRect(); window.__xy=[(r.left+40)*devicePixelRatio,(r.top+r.height/2)*devicePixelRatio].join()")
+top = int(re.search(r'class="android.webkit.WebView"[^>]*bounds="\[\d+,(\d+)\]', ui()).group(1))
+x, y = map(float, P.js('__xy').split(',')); sh('input tap %d %d' % (x, y + top))
+ok('the page makes room for the keyboard', until(lambda: P.js("innerHeight<window.__h*.8"), 30), P.js("innerHeight+' was '+window.__h"))
+P.js("document.querySelector('#fbOverlay').hidden=true; document.activeElement.blur()"); time.sleep(2)
 
 # Saving a file and opening links hand over to other apps
-P.js("exportProgress()")
+P.js("save.done=[1,2,3]; persist(); exportProgress()")
 ok('Save progress asks where to put it', until(lambda: 'documentsui' in front(), 40), front())
-sh('input keyevent 4'); until(lambda: APP in front(), 30)
+sh('rm -f /sdcard/Download/fretroad-progress*'); tap('SAVE'); until(lambda: APP in front(), 30)
+saved = until(lambda: sh('cat /sdcard/Download/fretroad-progress*.json'), 20) or ''
+ok('the saved file holds the progress', '"app": "fretroad"' in saved, saved[:200])
+P.js("save.done=[]; persist(); document.querySelector('#bkFile').click()")
+ok('Load progress opens the file picker', until(lambda: 'documentsui' in front(), 40), front())
+tap(r'fretroad-progress[^"]*\.json')
+ok('the saved file loads back', until(lambda: P.js("save.done.join()") == '1,2,3', 30), P.js("save.done.join()"))
+if APP not in front(): sh('input keyevent 4'); until(lambda: APP in front(), 30)
 P.js("window.open('https://github.com/tanmayhc7/FretRoad','_blank','noopener')")
 time.sleep(3)
 ok('links open outside the app', 'act=android.intent.action.VIEW' in adb('logcat', '-d', '-s', 'ActivityTaskManager:I') and P.js("location.host") == 'appassets.androidplatform.net')
@@ -90,6 +126,17 @@ P.js("save.done=[1,2]; persist()"); time.sleep(3)
 sh('am force-stop ' + APP); start(); P.connect()
 until(lambda: P.js("document.readyState==='complete'"), 120)
 ok('progress survives a restart', P.js("save.done.join()") == '1,2', P.js("save.done.join()"))
+
+# Android ends the page's process now and then: the app has to come back by itself
 crash = adb('logcat', '-d', '-b', 'crash')
-ok('no crash', APP not in crash, crash[-1500:])
+P.ws.send(json.dumps({'id': 9999, 'method': 'Page.crash'})); time.sleep(5)
+ok('app survives the page process ending', bool(sh('pidof ' + APP)) and APP in front(), front())
+P.connect()
+ok('the game loads again after that', until(lambda: P.js("typeof save==='object'&&save.done.join()==='1,2'"), 60))
+crash += adb('logcat', '-d', '-b', 'crash')
+ok('no crash', 'FATAL EXCEPTION' not in crash and APP not in crash, crash[-1500:])
+if release:
+    adb('uninstall', APP); adb('install', release); adb('logcat', '-b', 'all', '-c', check=False); start()
+    ok('release build shows the game', until(lambda: 'fretRoad is free software' in ui() or 'Choose your story' in ui() or 'Metronome' in ui(), 90))
+    ok('release build does not crash', APP not in adb('logcat', '-d', '-b', 'crash'))
 print('%d failed' % len(fails) if fails else 'all passed'); sys.exit(bool(fails))

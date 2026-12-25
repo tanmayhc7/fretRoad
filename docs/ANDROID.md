@@ -11,8 +11,8 @@ The app holds the whole game, so it opens and plays without a connection. It nee
 **To update,** install the newer APK over the old one. Your progress stays. The app does not update itself:
 compare the version in **Settings** with the [newest release](https://github.com/tanmayhc7/FretRoad/releases/latest).
 
-**Bring your progress along.** The app and the website keep separate saves. In the browser, use **Save progress to
-file** at the bottom of the map, then load that file in the app. Uninstalling the app erases its save.
+**Bring your progress along.** The app and the website keep separate saves. In the browser, use **Download
+progress** at the bottom of the map, then **Import progress** in the app. Uninstalling the app erases its save.
 
 ### If Android refuses to install it
 
@@ -58,7 +58,7 @@ with the same key. If the key is lost, everyone has to uninstall, which erases t
 | Feature | In the app |
 | --- | --- |
 | Progress | Saved in the app and left out of Google's phone backup, because it can hold your AI key. |
-| Save progress, calendar event | Android asks where to save the file. The calendar event then opens in your calendar app. |
+| Download progress, calendar event | Android asks where to save the file. The calendar event then opens in your calendar app. |
 | Back button | Closes an open panel, goes back a page, and leaves the app from the map. |
 | Screen | Stays on for ten minutes after your last touch, since both hands are on the guitar. |
 | Source and feedback links | Open in your browser. |
@@ -72,7 +72,7 @@ with the same key. If the key is lost, everyone has to uninstall, which erases t
 - [ ] The keyboard does not cover the box you type in
 - [ ] Mic: permission asked once, tuner, string-by-string chords, Strum in Time
 - [ ] Progress survives swiping the app away
-- [ ] Save progress to file, then load it back
+- [ ] Download progress, then import it
 - [ ] Add the calendar event
 - [ ] Import an mp3, a PDF and a photo
 - [ ] Rename a player
