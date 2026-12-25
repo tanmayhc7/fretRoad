@@ -124,13 +124,21 @@ function chCarryIn(){
 /* ---------- Sandbox prompts ---------- */
 /* "Am pentatonic box 2" -> {mode,key,scale,position,chord,labels}; null when nothing in it names a sandbox setup */
 function spNorm(t){ return ' '+String(t||'').toLowerCase().replace(/♯/g,'#').replace(/♭/g,'b').replace(/['’]/g,'').replace(/\be\.g\./g,' ').replace(/[,.!?;:"]/g,' ').replace(/\b([a-g])\s+sharp\b/g,'$1#').replace(/\b([a-g])\s+flat\b/g,'$1b').replace(/\s+/g,' ')+' '; }
+/* chord names spelled out, as the parser and the chord list write them: "c 7" -> c7, "d minor 7 flat 5" -> dm7b5, "g sus" -> gsus4 */
+function spJoin(t){
+  var num={sixth:6,seventh:7,ninth:9,eleventh:11,thirteenth:13};
+  return t.replace(/\s([a-g][#b]?)(m|maj|min)?(?: (major|maj|minor|min|dominant|dom))?(?: (major|maj))? ?(sus ?[24]?|add ?9|add ?11|(?:6|7|9|11|13)(?:th)?|sixth|seventh|ninth|eleventh|thirteenth)( sus ?4?| flat 5| b5)?(?= (?!box|position|pattern|fret|string|time|note|beat|bar|day|minute|chords)|\s$)/g,function(all,r,q0,q1,maj2,ext,tail){
+    var minor=/^mi?n?$/.test(q0||'')||/^min/.test(q1||''),major=/^maj/.test(q0||'')||/^maj/.test(q1||''); ext=ext.replace(/ |th$/g,''); ext=num[ext]||num[ext+'th']||ext; if(ext==='sus') ext='sus4'; tail=(tail||'').replace(/ /g,'').replace('flat','b').replace(/^sus$/,'sus4');
+    return ' '+r+(minor?'m':'')+((major||maj2)&&/^(7|9|11|13)$/.test(ext)?'maj':'')+ext+tail;
+  });
+}
 var SP_WORDNUM={first:1,second:2,third:3,fourth:4,fifth:5,sixth:6,seventh:7,one:1,two:2,three:3,four:4,five:5,six:6,seven:7};
 function spParse(text){
-  var t=spNorm(text),o={},m;
+  var t=spJoin(spNorm(text)),o={},m;
   /* a note name: "a", "c#", "bb", "f#m", "am7" (a lone "a" only when it reads like a key: next to a scale or chord word) */
   var tok=/\s([a-g])(#|b)?(maj7|maj9|m7b5|m7|m9|m6|maj|min|m|dim7|dim|aug|sus2|sus4|add9|7sus4|13|11|9|7|6|5)?(?=\s)/g,cands=[];
   while((m=tok.exec(t))){ cands.push({i:m.index,root:m[1],acc:m[2]||'',q:m[3]||''}); }
-  cands=cands.filter(function(c){ if(c.root!=='a'||c.acc||(c.q&&c.q!=='m')) return true; var after=t.slice(c.i+3+c.q.length,c.i+40); var named=/^(minor|major|min|maj|natural|dorian|mixo|aeolian|ionian)/.test(after),other=!c.q&&cands.some(function(x){ return x!==c&&(x.root!=='a'||x.acc||x.q); });
+  cands=cands.filter(function(c){ if(c.root!=='a'||c.acc||(c.q&&(c.q!=='m'||!(/\bi$/.test(t.slice(0,c.i))||/^i\b/.test(t.slice(c.i+4)))))) return true;   /* "I am" is not A minor */ var after=t.slice(c.i+3+c.q.length,c.i+40); var named=/^(minor|major|min|maj|natural|dorian|mixo|aeolian|ionian)/.test(after),other=!c.q&&cands.some(function(x){ return x!==c&&(x.root!=='a'||x.acc||x.q); });
     /* "A pentatonic box 2 over a D chord", "the key of A with E and D": at the start or after in/of it is the key, not the article */
     if(!c.q&&/^(pent|blues|scale|power|sus|add|dim|aug|seventh)/.test(after)&&/^\s*$|\b(in|of|over|key)$/.test(t.slice(0,c.i))) named=true;
     if(!c.q&&/\bkey of$/.test(t.slice(0,c.i))) named=true;

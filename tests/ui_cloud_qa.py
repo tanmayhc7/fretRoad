@@ -44,6 +44,7 @@ with sync_playwright() as p:
     B=device(b); enter(B); A.evaluate("location.hash='songs'"); A.wait_for_timeout(300); A.evaluate("window.S0=save; 0"); B.evaluate("save.done.push(4); persist()"); sync(B); sync(A)
     check('the save is not swapped under an open screen',A.evaluate("save===S0"),A.evaluate("CLD.state")); check('says it is waiting','map' in A.evaluate("CLD.note"),A.evaluate("CLD.note"))
     A.evaluate("save.done.push(5); persist(); location.hash='map'"); state(A,'synced'); check('back on the map both changes are there',A.evaluate("[4,5].every(i=>save.done.indexOf(i)>=0)"))
+    A.evaluate("DR.idx=0; window.S0=save; 0"); B.evaluate("cloudSync(true)"); B.wait_for_function("!CLD.running"); B.evaluate("save.done.push(6); persist()"); sync(B); sync(A); check('a running practice timer is not cut off',A.evaluate("save===S0&&DR.idx===0")); A.evaluate("DR.idx=-1; cloudSync(true)"); state(A,'synced'); check('and the change arrives after it',A.evaluate("save.done.indexOf(6)>=0"))
     # signed out elsewhere, then another account is chosen and cancelled
     A.evaluate("CLD.mod.signOut(CLD.auth)"); A.wait_for_timeout(200); A.evaluate("cloudSync(true)"); check('a lost session asks to sign in again',state(A,'signedout'))
     C=device(b,sv(done=[7])); enter(C,'ben'); enter(A,'ben','choose'); A.evaluate("cloudSync(true)"); A.wait_for_timeout(300); check('a sync cannot close the question',A.evaluate("CLD.state")=='choose',A.evaluate("CLD.state")); A.evaluate("cloudState('choose')")

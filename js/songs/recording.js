@@ -10,11 +10,25 @@ function recPut(id,blob){ REC.mem[id]=blob; return recDb().then(function(db){ re
 function recGet(id){ if(REC.mem[id]) return Promise.resolve(REC.mem[id]); return recDb().then(function(db){ return new Promise(function(res){ var q=db.transaction('f').objectStore('f').get(id); q.onsuccess=function(){res(q.result||REC.mem[id]||null)}; q.onerror=function(){res(REC.mem[id]||null)}; }); }).catch(function(){return REC.mem[id]||null}); }
 function recDelFile(id){ delete REC.mem[id]; recDb().then(function(db){ db.transaction('f','readwrite').objectStore('f').delete(id); }).catch(function(){}); }
 function recSong(){ return songsList().filter(function(x){return x.id===REC.songId})[0]; }
-function recSave(){ var s=recSong(); if(!s) return; s.marks=REC.marks.slice(); s.mk=2; s.recName=REC.name; persist(); }
+function recSave(){ var s=recSong(); if(!s) return; s.marks=REC.marks.slice(); s.mk=3; s.recName=REC.name; persist(); }
 /* marks made before the chart reader counted "Intro: G D" lines and % bars (ch.added: their places in the sequence): give those chords
    a time between their neighbours, so every later mark stays on its own chord */
 function recMigrate(s,ch){
-  if(s.mk===2||!s.marks||!s.marks.length) return; s.mk=2; var add={},n=0; (ch.added||[]).forEach(function(i){ add[i]=1; n++; });
+  if(s.mk===3||!s.marks||!s.marks.length) return; var now=ch.seq;
+  if(s.text!==undefined){ CHART_OLD=true; try{ ch=parseChart(s.text,s.title); }finally{ CHART_OLD=false; } }
+  if(s.mk!==2) recMigrate1(s,ch);
+  s.mk=3; if(ch.seq.join(' ')!==now.join(' ')&&s.marks.length<=ch.seq.length) s.marks=recMoveMarks(s.marks,ch.seq,now); persist();
+}
+/* the same song read two ways: a chord both have keeps its time, one that was never there loses it, a new one goes between its neighbours */
+function recMoveMarks(marks,was,now){
+  var n=marks.length,m=now.length,L=[],i,j,out=new Array(m); for(i=n;i>=0;i--){ L[i]=[]; for(j=m;j>=0;j--) L[i][j]=i===n||j===m?0:(was[i]===now[j]?1+L[i+1][j+1]:Math.max(L[i+1][j],L[i][j+1])); }
+  var last=-1; i=j=0; while(i<n&&j<m){ if(was[i]===now[j]&&L[i][j]===1+L[i+1][j+1]){ out[j]=marks[i]; last=j; i++; j++; } else if(L[i+1][j]>=L[i][j+1]) i++; else j++; }
+  out.length=last+1; if(last<0) return [];
+  for(j=0;j<out.length;j++) if(out[j]===undefined){ var k=j; while(out[k]===undefined) k++; var a=j?out[j-1]:Math.max(0,out[k]-k*2),b=out[k]; for(var q=j;q<k;q++) out[q]=a+(b-a)*(j?q-j+1:q-j)/(j?k-j+1:k-j); j=k; }
+  return out;
+}
+function recMigrate1(s,ch){
+  var add={},n=0; (ch.added||[]).forEach(function(i){ add[i]=1; n++; });
   if(n&&s.marks.length<=ch.seq.length-n){
     var old=s.marks,out=[],j=0,i=0;
     while(j<old.length){ if(!add[i]){ out.push(old[j++]); i++; continue; } var k=0; while(add[i+k]) k++; var a=out.length?out[out.length-1]:Math.max(0,old[j]-k*2),b=old[j],lead=!out.length; for(var q=0;q<k;q++) out.push(a+(b-a)*(lead?q:q+1)/(lead?k:k+1)); i+=k; }
@@ -83,7 +97,7 @@ function recRender(){
   $('#jRecPlay').textContent=has&&!REC.audio.paused?'Pause':'Play';
 }
 function recBeginTap(){
-  if(!REC.audio) return; if(REC.busy){ toast('Still listening to the recording. One moment.'); return; } if(J.running) jamStop();
+  if(!REC.audio) return; if(REC.busy){ toast('Still listening to the recording. One moment.'); return; } if(J.running) jamStop(); if(J.drill) jamEndDrill();   /* the marks are for the song, not for the two chords being drilled */
   REC.marks=[]; REC.tapping=true; REC.audio.currentTime=0; jamShow(0); recPlay(); recRender();
 }
 function recTap(){
@@ -98,7 +112,7 @@ function recEndTap(keep){
 function recNudge(d){ REC.marks=REC.marks.map(function(m){return Math.max(0,m+d)}); recSave(); }
 function recPlaying(){ return !!(REC.audio&&!REC.audio.paused); }
 function recPlay(){
-  if(!REC.audio) return; if(J.running) jamStop();
+  if(!REC.audio) return; if(J.running) jamStop(); if(J.drill) jamEndDrill();
   if(typeof initAudio==='function') initAudio();
   var p=REC.audio.play(); if(p&&p.catch) p.catch(function(){ $('#jRecMsg').textContent='Tap Play again: the browser wants a tap before it plays sound.'; });
   cancelAnimationFrame(REC.raf); REC.raf=requestAnimationFrame(recTickLoop); recRender();
@@ -156,11 +170,13 @@ function recTrans(name,shift){ var m=/^([A-G]#?)(.*)$/.exec(name); if(!m) return
 function recTempo(f){ if(!REC.an||REC.busy) return; anRetempo(REC.an,REC.an.bpm*f); recAutoMatch(); recRender(); }
 function recAutoMatch(){
   var an=REC.an, info=$('#jRecInfo'); if(!an) return;
+  if(J.drill) jamEndDrill();
+  if(J.tr){ J.tr=0; $('#jTrV').textContent='0'; jamSub(); }   /* the match is made with the chart as written, so the Key buttons start again from there */
   var m=anMatch(an,J.orig,REC.chartCapo||0), bpm=Math.max(40,Math.min(180,an.bpm)), head=an.bpm+' BPM, '+an.bpb+'/4. ';
   J.bpm=bpm; J.bpb=an.bpb; $('#jBpm').value=bpm; $('#jBpmV').textContent=bpm; $('#jBpb').value=String(an.bpb);
   if(!m){ info.textContent=head+'I could not line the chart up with the song. The chart may be longer than the recording; you can mark the changes by tapping.'; jamRestartIfRunning(); return; }
   REC.marks=m.marks; J.bpc=m.bpc; $('#jBpc').value=String(m.bpc);
-  var note='';
+  var note=''; J.capo=REC.chartCapo||0; $('#jCapo').value=String(J.capo);   /* a second listen may find that no capo is needed after all */
   if(m.shift!==(REC.chartCapo||0)){ note=' The recording sounds '+((m.shift-(REC.chartCapo||0)+12)%12)+' semitones above the chart'+(m.shift<=9?', so I set the capo to '+m.shift+'.':'. Use the Key buttons to transpose.'); if(m.shift<=9){ J.capo=m.shift; $('#jCapo').value=String(m.shift); } }
   var conf=m.meanSim>=.62?'good':(m.meanSim>=.5?'fair':'unsure');
   var heardTxt='';
@@ -168,6 +184,6 @@ function recAutoMatch(){
     if(m.diffs.length&&m.diffs.length<=m.agreeOf*.6) heardTxt+=' Worth checking: '+m.diffs.slice(0,4).map(function(d){ return 'chord '+(d.i+1)+' is written '+d.chart+' but sounds like '+recTrans(d.heard,m.shift); }).join('; ')+(m.diffs.length>4?'; and '+(m.diffs.length-4)+' more':'')+'.'; }
   info.textContent=head+'Chart matched ('+conf+' fit).'+note+heardTxt+(conf==='unsure'?' Check that the chart lists every verse and chorus the way the song plays them, then fix any change by marking again.':'');
   jamRebuildSeq(); renderChartDom(); REC.idx=-2; jamShow(0);
-  var s=recSong(); if(s){ s.marks=m.marks.slice(); s.mk=2; s.recName=REC.name; s.an={bpm:bpm,bpb:an.bpb,bpc:m.bpc,capo:J.capo,fit:+m.meanSim.toFixed(2),agree:+m.agree.toFixed(2)}; persist(); }
+  var s=recSong(); if(s){ s.marks=m.marks.slice(); s.mk=3; s.recName=REC.name; s.an={bpm:bpm,bpb:an.bpb,bpc:m.bpc,capo:J.capo,cc:REC.chartCapo||0,fit:+m.meanSim.toFixed(2),agree:+m.agree.toFixed(2)}; persist(); }
   $('#jRecHalf').hidden=$('#jRecDouble').hidden=false;
 }

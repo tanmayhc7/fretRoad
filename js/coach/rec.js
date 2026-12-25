@@ -42,15 +42,15 @@ function crStart(cb){
 }
 /* stop and hand back {x, sr, t0}: t0 is the audio-clock time of the first sample */
 function crStop(cb){
-  if(!CR.on) return cb(null); var node=CR.node;
-  function finish(){ CR.on=false; try{ Mic.src&&Mic.src.disconnect(node); }catch(e){} try{ node.disconnect(); }catch(e){} try{ CR.sink&&CR.sink.disconnect(); }catch(e){}
+  if(!CR.on) return cb(null); var node=CR.node; CR.ending=true;   /* the last sound is still coming in: leaving the screen now must not drop the take */
+  function finish(){ CR.ending=false; if(CR.node!==node) return cb(null); CR.on=false; try{ Mic.src&&Mic.src.disconnect(node); }catch(e){} try{ node.disconnect(); }catch(e){} try{ CR.sink&&CR.sink.disconnect(); }catch(e){}
     var x=new Float32Array(CR.n),o=0; CR.chunks.forEach(function(c){ x.set(c,o); o+=c.length; }); var r={x:x,sr:ac.sampleRate,t0:CR.t0}; CR.chunks=[]; CR.node=null; CR.sink=null;
     if(typeof micStop==='function') micStop();  /* the take is in memory: let the microphone go */
     cb(r); }
   if(node&&node.port){ node.port.postMessage('stop'); setTimeout(finish,120); } else finish();
 }
 /* drop the recording but keep the microphone (a new recording is starting) */
-function crTeardown(){ CR.on=false; try{ if(CR.node){ if(CR.node.port) CR.node.port.postMessage('stop'); CR.node.disconnect(); } }catch(e){} try{ CR.sink&&CR.sink.disconnect(); }catch(e){} CR.node=null; CR.sink=null; CR.chunks=[]; }
+function crTeardown(){ CR.on=false; CR.ending=false; try{ if(CR.node){ if(CR.node.port) CR.node.port.postMessage('stop'); CR.node.disconnect(); } }catch(e){} try{ CR.sink&&CR.sink.disconnect(); }catch(e){} CR.node=null; CR.sink=null; CR.chunks=[]; }
 function crAbort(){ crTeardown(); crSilence(); if(typeof micStop==='function') micStop(); }
 /* measure the delay: play 8 ticks, find each one in the recording. Needs speakers (not headphones) and a quiet guitar. */
 function crFindTicks(rec,times){

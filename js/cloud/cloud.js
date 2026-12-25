@@ -158,7 +158,7 @@ function cloudFetch(method,path,body,keep){
 function cloudGet(){ return cloudFetch('GET','').then(function(j){ if(!j) return null; var f=j.fields||{}; return {t:j.updateTime,v:+(f.v&&f.v.integerValue)||0,data:f.data&&f.data.stringValue||''}; }); }
 function cloudParse(doc){
   if(doc.v>CLD.schema) throw cloudErr('newer'); var s=null; try{ s=JSON.parse(doc.data); }catch(e){}
-  if(!s||typeof s!=='object'||Array.isArray(s)||!Array.isArray(s.done)) throw cloudErr('unreadable'); return s;
+  if(!s||typeof s!=='object'||Array.isArray(s)||!Array.isArray(s.done)) throw cloudErr('unreadable'); return saveClean(s);
 }
 function cloudPush(keep){
   var m=cloudMeta(),g=CLD.gen,cur=JSON.stringify(save); if(!m) return Promise.resolve();
@@ -171,8 +171,8 @@ function cloudPush(keep){
 /* put a copy from the account into the page */
 function cloudTake(s,t){ applySave(s); var m=cloudMeta(); m.t=t; m.h=cloudHash(JSON.stringify(save)); cloudSetMeta(m); cloudDone(); toast('Progress updated from your account.'); }
 function cloudDone(){ CLD.last=Date.now(); cloudState('synced'); }
-/* the open lesson, song or coach chat holds on to parts of the save, so it is only swapped on the map */
-function cloudInUse(){ var v=$('#v-map'); return !!(v&&v.hidden)||typeof CO!=='undefined'&&!!(CO.rec||CO.busy); }
+/* the open lesson, song or coach chat holds on to parts of the save, so it is only swapped on the map, and not while a practice timer runs */
+function cloudInUse(){ var v=$('#v-map'); return !!(v&&v.hidden)||typeof CO!=='undefined'&&!!(CO.rec||CO.busy)||typeof DR!=='undefined'&&DR.idx>=0||typeof W!=='undefined'&&!!W.timer; }
 function cloudPull(){
   var g=CLD.gen; return cloudGet().then(function(doc){
     var m=cloudMeta(); if(g!==CLD.gen||!m) return; var cur=JSON.stringify(save),dirty=cloudHash(cur)!==m.h;
@@ -203,7 +203,7 @@ function cloudFail(e){
   if(c==='full') return cloudState('error','This player\'s progress is too big to sync. Deleting songs you no longer play will help.');
   if(c==='newer') return cloudState('error','Your account was used with a newer version of fretRoad. Update this one to sync.');
   if(c==='unreadable'||c==='refused') return cloudState('error','Your account could not be read just now. Your progress is safe on this device.');
-  cloudLater(120000); cloudState('waiting',c==='inuse'?'There is newer progress in your account. It will load when you go back to the map.':c==='quota'?'Syncing is busy right now. It will try again later.':'Offline. It will sync when you are connected.');
+  cloudLater(120000); cloudState('waiting',c==='inuse'?'There is newer progress in your account. It will load when you are back on the map and no practice timer is running.':c==='quota'?'Syncing is busy right now. It will try again later.':'Offline. It will sync when you are connected.');
 }
 function cloudLater(ms){ if(CLD.timer) return; CLD.timer=setTimeout(function(){ CLD.timer=null; cloudSync(CLD.state==='waiting'); },ms); }
 /* persist() calls this after every save; many saves in a row become one upload */

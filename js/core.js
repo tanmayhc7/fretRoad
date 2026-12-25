@@ -1,6 +1,6 @@
 /* Shared constants, helpers, saved progress */
 /* Shown in Settings. Change it with: python3 tools/version.py bump */
-var APP_VERSION='0.2.0', APP_BUILD=4;
+var APP_VERSION='0.2.0', APP_BUILD=5;
 var $=function(s,r){return (r||document).querySelector(s)};
 var RM=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
 var NAMES=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
@@ -24,6 +24,11 @@ function saveClean(o){
   ['done','passed','chSeen'].forEach(function(k){ if(o[k]!==undefined) o[k]=Array.isArray(o[k])?o[k].filter(function(x){ return typeof x==='number'&&isFinite(x); }):[]; });
   ['best','bestTime','pathRuns'].forEach(function(k){ var v=o[k]; if(v===undefined) return; if(!v||typeof v!=='object'||Array.isArray(v)){ o[k]={}; return; } Object.keys(v).forEach(function(i){ if(typeof v[i]!=='number'||!isFinite(v[i])) delete v[i]; }); });
   if(o.evenBest!==undefined&&(typeof o.evenBest!=='number'||!isFinite(o.evenBest))) delete o.evenBest;
+  var obj=function(x){ return !!x&&typeof x==='object'&&!Array.isArray(x); };
+  if(o.warm&&!obj(o.warm)) delete o.warm; if(o.warm&&o.warm.days&&!obj(o.warm.days)) delete o.warm.days;
+  if(o.songs!==undefined) o.songs=Array.isArray(o.songs)?o.songs.filter(obj):[];
+  var w=obj(o.coach)&&o.coach.week; if(w&&Array.isArray(w.days)){ w.days=w.days.map(function(d){ d=obj(d)?d:{focus:'Practice'}; if(d.focus!==undefined&&typeof d.focus!=='string') d.focus='Practice';
+    var st=Array.isArray(d.steps)?d.steps:(typeof d.steps==='string'?[d.steps]:[]); if((d.steps!==undefined&&!Array.isArray(d.steps))||st.some(function(s){ return typeof s!=='string'; })){ d.steps=st.filter(function(s){ return typeof s==='string'; }); delete d.demos; } return d; }); }
   return o;
 }
 function profileKey(id){ return id==='p1'?'fretroad-v1':'fretroad-v1-'+id; }
@@ -32,7 +37,10 @@ try{var raw=localStorage.getItem(KEY); if(raw){var o=JSON.parse(raw); if(o&&type
 if(TESTER&&!save.done.length){ var allIds=[]; for(var ti=1;ti<=19;ti++) allIds.push(ti); for(var tj=20;tj<=25;tj++) allIds.push(tj); save={done:allIds.slice(),passed:allIds.slice(),best:{},intro:true,story:'road',chSeen:[1,2,3,4],tour:1,warm:null}; }
 if(!save.passed) save.passed=[];
 if(!save.best) save.best={};
-function persist(){try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){} if(typeof cloudTouched==='function') cloudTouched();}
+function persist(){ if(typeof cloudTouched==='function') cloudTouched(); try{localStorage.setItem(KEY,JSON.stringify(save)); return true;}catch(e){ storeWarn(); return false; }}
+/* storage is full or switched off: say so, once a visit, instead of losing the progress without a word */
+var STORE_WARNED=false;
+function storeWarn(){ if(STORE_WARNED) return; STORE_WARNED=true; setTimeout(function(){ toast('This browser could not save your progress: its storage is full or switched off. Use Download progress in Settings to keep a copy.',9000); },600); }
 if(TESTER) persist();
 
 function rnd(n){return Math.floor(Math.random()*n)}
@@ -40,9 +48,9 @@ function pick(a){return a[rnd(a.length)]}
 function shuffle(a){a=a.slice(); for(var i=a.length-1;i>0;i--){var j=rnd(i+1),t=a[i];a[i]=a[j];a[j]=t;} return a}
 /* ---------- toast ---------- */
 var toastT=null;
-function toast(msg){
+function toast(msg,ms){
   var host=$('#toastHost'); host.innerHTML=''; var d=document.createElement('div'); d.className='toast'; d.textContent=msg; host.appendChild(d);
-  clearTimeout(toastT); toastT=setTimeout(function(){host.innerHTML=''},2400);
+  clearTimeout(toastT); toastT=setTimeout(function(){host.innerHTML=''},ms||2400);
 }
 
 /* ---------- typewriter ---------- */

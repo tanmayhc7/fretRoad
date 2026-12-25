@@ -59,17 +59,19 @@ function dailyFrame(){
   if(el<0){ $('#dClock').textContent=String(Math.ceil(-el)); $('#dStatus').textContent='Get ready'; }
   else if(left>0){ $('#dClock').textContent=fmt(left); $('#dStatus').textContent=m.bpm?'Click at '+m.bpm+' bpm on your own device':'Go slowly'; }
   else { $('#dClock').textContent='Time'; $('#dStatus').textContent='Mark it as practised on your phone.'; }
+  if(left<-90){ R.owner=null; show('lobby'); renderLobby(); return; }   /* everyone is done: back to the players */
   R.raf=requestAnimationFrame(dailyFrame);
 }
 /* ---- messages ---- */
 function handle(senderId,d){
   if(!d||typeof d!=='object') return;
-  if(typeof d.sent==='number') R.skew=d.sent-Date.now();      /* sender clock minus ours, includes a little network delay */
+  /* the clock of the phone that started the show, minus ours (with a little network delay); another phone saying hello must not move it */
+  if((d.t==='jam'||d.t==='daily')&&typeof d.sent==='number'){ R.skew=d.sent-Date.now(); R.owner=senderId; }
   R.senders[senderId]=d.device||R.senders[senderId]||senderId;
   if(d.t==='hello'&&Array.isArray(d.players)){ R.devices[R.senders[senderId]]=d.players.slice(0,12).map(function(p){ return {id:String(p.id),name:String(p.name).slice(0,24),color:/^#[0-9a-f]{6}$/i.test(p.color)?p.color:'#e6b95f',cleared:+p.cleared||0,total:+p.total||19,streak:+p.streak||0,level:String(p.level||'').slice(0,16),practisedToday:!!p.practisedToday,active:!!p.active}; }); renderLobby(); }
   else if(d.t==='jam'&&Array.isArray(d.seq)&&d.seq.length&&d.bpm>0){ setJam({title:String(d.title||'').slice(0,60),seq:d.seq.map(String),shown:(d.shown||d.seq).map(String),bpm:+d.bpm,bpb:+d.bpb||4,bpc:+d.bpc||4,countIn:+d.countIn||0,startAt:+d.startAt,lefty:!!d.lefty,tuning:d.tuning==='dadgad'?'dadgad':'std',who:String(d.who||'').slice(0,24)}); }
   else if(d.t==='daily'){ setDaily({name:String(d.name||'').slice(0,60),text:String(d.text||'').slice(0,600),tab:(d.tab||[]).slice(0,8).map(function(x){return String(x).slice(0,80)}),plan:(d.plan||[]).slice(0,5).map(function(x){return String(x).slice(0,140)}),bpm:+d.bpm||0,level:String(d.level||'').slice(0,16),secs:+d.secs||300,startAt:+d.startAt,who:String(d.who||'').slice(0,24)}); }
-  else if(d.t==='lobby'){ show('lobby'); renderLobby(); }
+  else if(d.t==='lobby'&&(!R.owner||R.owner===senderId||!R.senders[R.owner])){ R.owner=null; show('lobby'); renderLobby(); }
 }
 function dropSender(senderId){ var dev=R.senders[senderId]; delete R.senders[senderId]; if(dev&&!Object.keys(R.senders).some(function(k){return R.senders[k]===dev})) delete R.devices[dev]; renderLobby(); }
 window.fretroadReceiver={handle:handle,drop:dropSender,state:R};

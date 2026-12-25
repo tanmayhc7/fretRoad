@@ -2,6 +2,10 @@
 /* ---- quiz UI ---- */
 function mkBtn(host,text,cls,fn){var b=document.createElement('button'); b.className='btn '+(cls||''); b.textContent=text; b.addEventListener('click',fn); host.appendChild(b); return b;}
 function build(k){var q=QB[k](Q.lv); q.key=k; return q;}
+/* a quiz may ask one kind of question twice: not the very same one, though */
+function buildAll(list){
+  var seen={}; return list.map(function(k){ var q,id,n=0; do{ q=build(k); id=k+JSON.stringify([q.prompt,q.audio,q.board,q.click,q.seq]); }while(seen[id]&&++n<20); seen[id]=1; return q; });
+}
 function prepQuizView(){
   showView('quiz'); updateStat();
   if(!boardQ){
@@ -12,10 +16,10 @@ function prepQuizView(){
 }
 function showQuiz(id){
   var L=LEVELS.filter(function(l){return l.id===id})[0];
-  prepQuizView();
+  prepQuizView(); fromQuiz=false;   /* back in the quiz, whichever button did it */
   if(Q.active&&Q.resume&&Q.mode==='stop'&&Q.level&&Q.level.id===id){Q.resume=false; renderQ(); return;}
   Q.mode='stop'; Q.level=L; Q.mod=null; Q.lv=id; Q.resume=false; Q.active=true; Q.streak=0;
-  Q.queue=shuffle(L.quiz).map(build); Q.i=0; Q.first=0; Q.total=Q.queue.length; Q.marks=[];
+  Q.queue=buildAll(shuffle(L.quiz)); Q.i=0; Q.first=0; Q.total=Q.queue.length; Q.marks=[];
   if(typeof adCarry==='function'){ var cq=adCarry(id); if(cq) Q.queue.splice(Math.min(2,Q.queue.length),0,cq); }  /* one carry-over from a weak earlier topic; never counts toward passing */
   $('#qWhere').textContent=chapterTag(CHAPTERS[chapterIxOf(id)])+' · Stop '+(CHAPTERS[chapterIxOf(id)].levels.indexOf(id)+1)+' · '+placeName(id); $('#qTitle').textContent=L.title+': quiz';
   typeInto($('#qBubble'),S().quizIntro);
@@ -26,7 +30,7 @@ function beginPractice(M){
   $('#qMain').hidden=false; $('#qResult').hidden=true;
   Q.mode='practice'; Q.mod=M; Q.level=null; Q.lv=M.lv; Q.resume=false; Q.active=true; Q.streak=0;
   var list=[]; for(var i=0;i<M.rounds;i++) list.push(pick(M.pool));
-  Q.queue=list.map(build); Q.i=0; Q.first=0; Q.total=Q.queue.length; Q.marks=[]; Q.t0=Date.now();
+  Q.queue=buildAll(list); Q.i=0; Q.first=0; Q.total=Q.queue.length; Q.marks=[]; Q.t0=Date.now();
   typeInto($('#qBubble'),"Ten questions, no pressure. Your best score is saved on this device.");
   renderQ();
 }
@@ -106,6 +110,7 @@ function settle(ok){
     else {q.missed=true; if(Q.mode==='stop'){var r=build(q.key); r.retry=true; Q.queue.push(r);}}
   }
   (q.board||[]).forEach(function(o,i){if(o.reveal) boardQ.orb('q'+i,{s:o.s,f:o.f,kind:o.reveal.kind,label:o.reveal.label})});
+  if((q.after||[]).length) $('#boardQ').hidden=false;
   if(!(ok&&q.kind==='click')) (q.after||[]).forEach(function(o,i){boardQ.orb('a'+i,{s:o.s,f:o.f,kind:o.kind,label:o.label})});
   if(ok) strum([69,76],.07);
   drawDots();

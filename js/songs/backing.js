@@ -58,7 +58,7 @@ function bkSched(){
 }
 function bkStart(o){
   o=o||{}; for(var k in o) BK[k]=o[k];
-  if(!BK.seq.length) return false; if(!bkInit()) return false; if(ac.state==='suspended') ac.resume();
+  if(!BK.seq.length) return false; if(!bkInit()) return false; audioWake();
   if(MT.on) metroStop(); bkStop();
   BK.on=true; BK.n=0; BK.next=ac.currentTime+.12; BK.q=[]; BK.slotStart={}; BK.startedAt=BK.next; BK.timer=setInterval(bkSched,25);
   return true;

@@ -48,7 +48,7 @@ function prefsBuild(){
   o.addEventListener('click',function(e){if(e.target===o) o.hidden=true});
 }
 function prefsSync(){ if(typeof profilesRender==='function') profilesRender(); try{ $('#castId').value=localStorage.getItem('fretroad-cast-appid')||''; }catch(e){} $('#prefMotion').value=save.motion||'auto'; var r=save.remind||{on:false,time:'18:00'}; $('#remOn').checked=!!r.on; $('#remTime').value=r.time||'18:00'; remindNote(); var t=save.theme||'dark'; document.querySelectorAll('#prefTheme .btn').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.v===t); b.classList.toggle('primary',b.dataset.v===t)}); $('#prefLefty').checked=!!save.lefty; }
-function openPrefs(){ prefsBuild(); prefsSync(); if(typeof cloudOpen==='function') cloudOpen(); $('#prefOverlay').hidden=false; }
+function openPrefs(){ prefsBuild(); prefsSync(); if(typeof cloudOpen==='function') cloudOpen(); $('#prefOverlay').hidden=false; $('#prefOverlay .storybox').scrollTop=0; }
 applyPrefs();
 if(window.matchMedia) try{ matchMedia('(prefers-color-scheme: light)').addEventListener('change',applyPrefs) }catch(e){}
 

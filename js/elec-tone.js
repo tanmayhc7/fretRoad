@@ -60,7 +60,7 @@ if(window.__FRETROAD_TEST){ window.__FRETROAD_TEST.elBright=elBright; window.__F
 function elClearTimers(){ EL.timers.forEach(clearTimeout); EL.timers=[]; var t=EL.tour; if(t){ EL.tour=null; EL.pos[t.gt]=t.pos; elDraw(); } }   /* a tour cut short puts the player's own position back */
 /* play one note (a midi number) with the current settings, d seconds from now */
 function elVoice(m,d,vel){
-  if(!soundOn) return; initAudio(); if(!ac) return; if(ac.state==='suspended') ac.resume();
+  if(!soundOn) return; initAudio(); if(!ac) return; audioWake();
   var f0=elMidi(m),a=elHarm(EL.gt,elPosIdx(),f0),G=elG(),real=new Float32Array(a.length+1),imag=new Float32Array(a.length+1);
   a.forEach(function(v,i){ imag[i+1]=v; });
   var wave=ac.createPeriodicWave(real,imag,{disableNormalization:true}), t0=ac.currentTime+(d||0)+.005;
