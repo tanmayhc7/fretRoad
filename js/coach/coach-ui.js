@@ -131,7 +131,7 @@ function coachDrawLadder(){
 }
 /* ---------- chat ---------- */
 function coachLinks(){
-  var L=[{id:'songs',name:'Songs (import a chart, play along with a backing band)'},{id:'warmup',name:'Daily warm-up'},{id:'sandbox',name:'Chord finder and sandbox'},{id:'map',name:'The road (story lessons)'}];
+  var L=[{id:'songs',name:'Songs (import a chart, play along with a backing band)'},{id:'warmup',name:'Daily warm-up'},{id:'sandbox',name:'Chord finder and sandbox'},{id:'map',name:'The road (story lessons)'},{id:'neck',name:'Your neck (which notes you know, and a review of the ones about to fade)'}];
   if(typeof PRACTICE!=='undefined') PRACTICE.forEach(function(m){ if(/^[a-z]+$/.test(m.id)&&(typeof practiceOpen!=='function'||practiceOpen(m))) L.push({id:'practice-'+m.id,name:m.name,tier:m.tier||''}); });
   if(typeof LEVELS!=='undefined'&&typeof isDone==='function') LEVELS.forEach(function(l){ if(isDone(l.id)) L.push({id:'stop-'+l.id,name:'Stop: '+l.title}); });
   if(typeof JAMS!=='undefined') JAMS.forEach(function(j){ L.push({id:'jam-j:'+j.id+':'+j.key,name:'Jam track: '+j.name+' in '+KEYN(j.key)}); });
