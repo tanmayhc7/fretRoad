@@ -24,7 +24,7 @@ function soOn(){
   var tok=++SO.tok; SO.wait=1; SO.id=location.hash.replace(/^#jam-/,'').replace(/^(j:[a-z0-9-]+):\d+$/,'$1'); $('#jSolo').textContent='Starting...';
   micStart(function(ok,msg){
     if(tok!==SO.tok) return; SO.wait=0;   /* switched off, or left the song, while the mic was starting */
-    if(!ok){ $('#jSolo').textContent='Solo coach'; $('#jSoloCard').hidden=false; soSay((msg||'Could not start the mic.').replace(/,? ?(or |You can still )tap "I played it"[^.]*\.?/,'.').replace('..','.')); return; }
+    if(!ok){ $('#jSolo').textContent='Solo coach'; $('#jSoloCard').hidden=false; soSay((msg||'Could not start the mic.').replace(/(, or|\. You can still) tap "I played it".*$/,'')+(/ tap "I/.test(msg||'')?'.':'')); return; }
     SO.on=true; soReset(); $('#jSolo').textContent='Stop solo coach'; $('#jSoloCard').hidden=false; $('#soSum').textContent=''; $('#soBars').hidden=true; niStart(soHeard,{hold:70});
     soSay(J.running?'Listening. Play single notes.':'Press Start and play single notes over the band.'); soBoard();
   });
