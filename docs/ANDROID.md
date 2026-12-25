@@ -59,6 +59,7 @@ with the same key. If the key is lost, everyone has to uninstall, which erases t
 | --- | --- |
 | Progress | Saved in the app and left out of Google's phone backup, because it can hold your AI key. |
 | Download progress, calendar event | Android asks where to save the file. The calendar event then opens in your calendar app. |
+| Account and sync | Not available yet, because Google blocks its sign-in inside a web view. Move progress with a file. |
 | Back button | Closes an open panel, goes back a page, and leaves the app from the map. |
 | Screen | Stays on for ten minutes after your last touch, since both hands are on the guitar. |
 | Source and feedback links | Open in your browser. |

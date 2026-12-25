@@ -2,7 +2,7 @@
 /* Shown in Settings. Change it with: python3 tools/version.py bump */
 /* inside the iPhone app ('ios') or the Android app ('android'); '' on the web */
 var IN_APP=location.protocol==='fretroad:'?'ios':(window.FretRoadAndroid?'android':'');
-var APP_VERSION='0.3.0', APP_BUILD=9;
+var APP_VERSION='0.3.0', APP_BUILD=10;
 var $=function(s,r){return (r||document).querySelector(s)};
 var RM=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
 var NAMES=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
@@ -41,11 +41,12 @@ if(TESTER&&!save.done.length){ var allIds=[]; for(var ti=1;ti<=19;ti++) allIds.p
 if(!save.passed) save.passed=[];
 if(!save.best) save.best={};
 var SAVE_RAW=null; try{ SAVE_RAW=localStorage.getItem(KEY); }catch(e){}   /* what this page last read or wrote */
-function persist(){try{var s=JSON.stringify(save); localStorage.setItem(KEY,s); SAVE_RAW=s; return true;}catch(e){ storeWarn(); return false; }}
+function persist(){ if(typeof cloudTouched==='function') cloudTouched(); try{var s=JSON.stringify(save); localStorage.setItem(KEY,s); SAVE_RAW=s; return true;}catch(e){ storeWarn(); return false; }}
 /* the same player open in another tab saved something: take it over, or the next save here would undo it */
 function saveAdopt(){
   var raw,o; try{ raw=localStorage.getItem(KEY); if(!raw||raw===SAVE_RAW) return false; o=JSON.parse(raw); }catch(e){ return false; }
   if(!o||typeof o!=='object'||Array.isArray(o)||!o.done) return false;
+  if(typeof cloudAdopted==='function') cloudAdopted();
   var was=save; SAVE_RAW=raw; save=saveClean(o); if(!save.passed) save.passed=[]; if(!save.best) save.best={};
   if(typeof CO!=='undefined'&&CO.saveRef===was) CO.saveRef=CO.busy||CO.rec||!$('#v-coach').hidden?save:null;   /* a coach session in use here goes on; one that is not is read again */
   if(typeof applyPrefs==='function'){ applyPrefs(); syncLefty(); } redrawOpen(); return true;

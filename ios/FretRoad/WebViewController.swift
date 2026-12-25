@@ -19,6 +19,7 @@ final class WebViewController: UIViewController {
         configuration.mediaTypesRequiringUserActionForPlayback = []
         configuration.userContentController.addUserScript(
             WKUserScript(source: PageScript.source, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        configuration.userContentController.addScriptMessageHandler(SignIn(), contentWorld: .page, name: SignIn.name)
 
         configuration.userContentController.add(self, name: "awake")
 

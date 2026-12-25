@@ -52,26 +52,30 @@ function exportProgress(){
   setTimeout(function(){URL.revokeObjectURL(a.href)},2000);
   var n=bkCoachCount(save.coach); toast((IN_APP?'Choose where to save your progress':'Progress downloaded')+(n.facts||n.chat||n.plan?', with your coach\'s notes and plan':'')+'. Keys are not included.');
 }
+/* put another save (an imported file, or the copy from an account) into the running page; then = more to load before the screens redraw */
+function applySave(p,then){
+  p.passed=Array.isArray(p.passed)?p.passed:[]; p.best=p.best&&typeof p.best==='object'?p.best:{}; p.chSeen=Array.isArray(p.chSeen)?p.chSeen:[];
+  if(p.coach!==undefined&&(!p.coach||typeof p.coach!=='object'||Array.isArray(p.coach))) delete p.coach;
+  if(typeof CO!=='undefined'&&CO.rec&&typeof coachStopTake==='function') coachStopTake(true);
+  /* a practice timer belongs to the plan being replaced */
+  if(typeof drTimerStop==='function') drTimerStop(); if(typeof warmStop==='function') warmStop(); if(typeof drPill==='function') drPill();
+  save=saveClean(p); save.intro=true; persist(); viewCh=-1; if(then) then();
+  if(typeof applyPrefs==='function'){ applyPrefs(); syncLefty(); }
+  if(window.applyStory) applyStory(); drawMap(); redrawOpen();
+  /* drop the old coach session now, so a reply still on its way cannot write into the new save; if the coach is open, reopen it */
+  if(typeof CO!=='undefined'&&CO.loaded&&typeof coachLoadSession==='function'){ coachLoadSession(); CO.saveRef=null; }
+  if(typeof coachRefreshAI==='function'&&typeof CO!=='undefined'&&CO.built) coachRefreshAI();
+  if(typeof showCoach==='function'&&$('#v-coach')&&!$('#v-coach').hidden) showCoach();
+  if(typeof showWarm==='function'&&$('#v-warm')&&!$('#v-warm').hidden) showWarm();
+  if(typeof prefsSync==='function'&&$('#prefOverlay')&&!$('#prefOverlay').hidden) prefsSync();
+}
 function importProgress(file){
   var r=new FileReader();
   r.onload=function(){
     var o; try{o=JSON.parse(r.result)}catch(e){return toast('That file is not valid JSON.')}
     var p=o&&o.app==='fretroad'?o.progress:null;
     if(!p||typeof p!=='object'||!Array.isArray(p.done)) return toast('That does not look like a fretRoad progress file.');
-    p.passed=Array.isArray(p.passed)?p.passed:[]; p.best=p.best&&typeof p.best==='object'?p.best:{}; p.chSeen=Array.isArray(p.chSeen)?p.chSeen:[];
-    if(p.coach!==undefined&&(!p.coach||typeof p.coach!=='object'||Array.isArray(p.coach))) delete p.coach;
-    if(typeof CO!=='undefined'&&CO.rec&&typeof coachStopTake==='function') coachStopTake(true);
-    /* a practice timer belongs to the plan being replaced */
-    if(typeof drTimerStop==='function') drTimerStop(); if(typeof warmStop==='function') warmStop(); if(typeof drPill==='function') drPill();
-    save=saveClean(p); save.intro=true; persist(); viewCh=-1; var ai=bkAiIn(o.ai);
-    if(typeof applyPrefs==='function'){ applyPrefs(); syncLefty(); }
-    if(window.applyStory) applyStory(); drawMap(); redrawOpen();
-    /* drop the old coach session now, so a reply still on its way cannot write into the new save; if the coach is open, reopen it */
-    if(typeof CO!=='undefined'&&CO.loaded&&typeof coachLoadSession==='function'){ coachLoadSession(); CO.saveRef=null; }
-    if(typeof coachRefreshAI==='function'&&typeof CO!=='undefined'&&CO.built) coachRefreshAI();
-    if(typeof showCoach==='function'&&$('#v-coach')&&!$('#v-coach').hidden) showCoach();
-    if(typeof showWarm==='function'&&$('#v-warm')&&!$('#v-warm').hidden) showWarm();
-    if(typeof prefsSync==='function'&&$('#prefOverlay')&&!$('#prefOverlay').hidden) prefsSync();
+    var ai=false; applySave(p,function(){ ai=bkAiIn(o.ai); });
     var n=bkCoachCount(save.coach),bits=[save.done.length+' stops cleared'];
     if(n.facts) bits.push(n.facts+' coach note'+(n.facts===1?'':'s'));
     if(n.chat||n.plan) bits.push('your coach chat and plan');
