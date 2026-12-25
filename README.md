@@ -164,7 +164,7 @@ Only text goes to the model (the chat and timing numbers), never your audio. A p
 <td width="50%" valign="top">
 
 ### 🎸 Answer on your guitar
-Turn on the mic in a quiz and play the answer instead of clicking: find the note, name the fifth, or play back a melody.
+Turn on the mic in a quiz and play the answer instead of clicking: find the note, name the fifth, or play back a melody. **Call and Response** plays you a phrase to answer by ear, and **Bend Check** measures whether your bends reach the pitch.
 
 </td>
 </tr>

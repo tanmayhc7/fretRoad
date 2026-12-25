@@ -125,6 +125,7 @@ function coachContext(o){
   if(o.week) L.push(o.week);
   if(o.adapt) L.push(o.adapt);
   if(typeof tpText==='function'&&tpText()) L.push(tpText());
+  if(typeof bnCoachText==='function'&&bnCoachText()) L.push(bnCoachText());
   if(typeof nkCoachText==='function'&&nkCoachText()) L.push(nkCoachText());
   if(o.calibrated!==undefined) L.push('Audio delay calibrated on this device: '+(o.calibrated?'yes':'no')+'.');
   if(o.links&&o.links.length) L.push('Link targets you may use (id: name, level): '+o.links.map(function(l){ return l.id+': '+l.name+(l.tier?' ('+l.tier+')':''); }).join('; ')+'.');

@@ -593,3 +593,8 @@ html.light .sd-panel{background:rgba(0,0,0,.04)}
 .orb.nk-due .core{fill:#2a1a10;stroke:#e6b95f;stroke-width:2.6;stroke-dasharray:4.5 3}.orb.nk-due text{fill:#ffe2a0}
 .orb.nk-new .core{r:6px;fill:rgba(238,234,248,.1);stroke:#a9a8cf;stroke-width:1.2;opacity:.7}
 #boardN .orb .pop{animation:none}
+/* bend check (js/bend-check.js): the pitch of the bend on its way to the target */
+.bn{position:relative;width:min(100%,460px);height:26px;margin:4px 0 26px;border-radius:13px;background:rgba(238,234,248,.12);border:1px solid var(--line)}
+.bn-zone{position:absolute;top:0;bottom:0;background:var(--glass);opacity:.38;border-radius:5px}
+.bn-dot{position:absolute;top:50%;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;background:var(--brass);transition:left .06s linear}.bn-dot.in{background:var(--glass);box-shadow:0 0 14px var(--glass)}
+.bn span{position:absolute;top:30px;font-size:.85rem;color:var(--haze)}.bn-a{left:0}.bn-b{left:72%;transform:translateX(-50%)}

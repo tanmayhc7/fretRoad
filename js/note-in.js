@@ -14,7 +14,7 @@ function niFeed(r,now){
   var n=r.note; if(!n||Math.abs(n.cents)>45){ if(++NI.quiet>=2){ NI.mid=-1; NI.run=0; NI.fired=false; } return; }
   NI.quiet=0;
   if(n.midi!==NI.mid){ NI.mid=n.midi; NI.since=now; NI.run=1; NI.fired=false; NI.low=r.rms; } else NI.run++;
-  if(NI.fired){ NI.low=Math.min(NI.low,r.rms); if(r.rms>NI.low*1.7&&r.rms>Mic.gate*2){ NI.fired=false; NI.since=now; NI.run=1; NI.low=r.rms; } }   /* plucked again */
+  if(NI.fired){ NI.low=Math.min(NI.low,r.rms); if(r.rms>NI.low*1.4&&r.rms>Mic.gate*2){ NI.fired=false; NI.since=now; NI.run=1; NI.low=r.rms; } }   /* plucked again */
   if(!NI.fired&&NI.run>=3&&now-NI.since>=NI.hold){ NI.fired=true; NI.low=r.rms; if(NI.cb) NI.cb({midi:n.midi,pc:n.pc,name:NAMES[n.pc],cents:n.cents,t:NI.since}); }
 }
 /* a place on the neck for a heard pitch, on string s when it can be played there; null when it is off this 12-fret neck */
