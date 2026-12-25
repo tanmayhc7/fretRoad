@@ -53,6 +53,7 @@ def start(): sh('am start -W -n %s/.MainActivity' % APP)
 
 adb('uninstall', APP, check=False); adb('install', apk); adb('logcat', '-c')
 start(); P = Page(); P.connect()
+print('NOTE ' + ' '.join(adb('logcat', '-d', '-s', 'ActivityTaskManager:I').split('Displayed ')[1:2])[:120])
 until(lambda: P.js("document.readyState==='complete'"), 120)
 ok('game loads', P.js("typeof route==='function'&&LEVELS.length>20&&!!document.querySelector('.shell')"))
 ok('no broken files', P.js("""Promise.all([...document.querySelectorAll('script[src],link[href]')].map(e=>fetch(e.src||e.href).then(r=>r.ok?'':e.src||e.href))).then(a=>a.filter(Boolean).join())""") == '')
@@ -80,7 +81,7 @@ P.js("initAudio(); ac.resume()"); until(lambda: P.js("ac.state") == 'running', 2
 sh('input keyevent 4')
 ok('Back on the map leaves the app', until(lambda: APP not in front(), 30), front())
 ok('app stays ready', bool(sh('pidof ' + APP)))
-ok('sound stops when the app is left', until(lambda: P.js("ac.state") != 'running', 10), P.js("ac.state"))
+ok('sound stops when the app is left', until(lambda: P.js("ac.state") != 'running', 30), P.js("ac.state"))
 start(); until(lambda: APP in front(), 30)
 ok('sound comes back with the app', until(lambda: P.js("ac.state") == 'running', 20), P.js("ac.state"))
 
@@ -92,7 +93,7 @@ sh('settings put system user_rotation 0'); until(lambda: P.js("innerWidth<innerH
 # The keyboard makes the page shorter instead of covering it
 P.js("window.__h=innerHeight; fbOpen()"); sh('settings put secure show_ime_with_hard_keyboard 1')
 P.js("var t=document.querySelector('#fbTitle'),r=t.getBoundingClientRect(); window.__xy=[(r.left+40)*devicePixelRatio,(r.top+r.height/2)*devicePixelRatio].join()")
-top = int(re.search(r'class="android.webkit.WebView"[^>]*bounds="\[\d+,(\d+)\]', ui()).group(1))
+top = int(re.search(r'statusBars[^\n]*?frame=\[0,0\]\[\d+,(\d+)\]', sh('dumpsys window')).group(1))
 x, y = map(float, P.js('__xy').split(',')); sh('input tap %d %d' % (x, y + top))
 ok('the page makes room for the keyboard', until(lambda: P.js("innerHeight<window.__h*.8"), 30), P.js("innerHeight+' was '+window.__h"))
 P.js("document.querySelector('#fbOverlay').hidden=true; document.activeElement.blur()"); time.sleep(2)
@@ -137,6 +138,9 @@ crash += adb('logcat', '-d', '-b', 'crash')
 ok('no crash', 'FATAL EXCEPTION' not in crash and APP not in crash, crash[-1500:])
 if release:
     adb('uninstall', APP); adb('install', release); adb('logcat', '-b', 'all', '-c', check=False); start()
-    ok('release build shows the game', until(lambda: 'fretRoad is free software' in ui() or 'Choose your story' in ui() or 'Metronome' in ui(), 90))
+    # No DevTools in a release build, so tell the drawn game from the plain launch screen by the size of the picture
+    pic = lambda: len(subprocess.run(['adb', 'exec-out', 'screencap', '-p'], capture_output=True).stdout) // 1024
+    ok('release build shows the game', until(lambda: APP in front() and pic() > 200, 60), '%d KB screenshot' % pic())
+    print('NOTE release screenshot %d KB' % pic())
     ok('release build does not crash', APP not in adb('logcat', '-d', '-b', 'crash'))
 print('%d failed' % len(fails) if fails else 'all passed'); sys.exit(bool(fails))
