@@ -53,6 +53,9 @@ def back():
     if not until(lambda: APP in focus(), 30): print('NOTE before Back: ' + focus())
     sh('input keyevent 4')
 def ui(): sh('uiautomator dump /sdcard/ui.xml'); return sh('cat /sdcard/ui.xml')
+def app_ready():
+    """Waits until the player could touch the page: the app has the window focus and the page knows it is on screen."""
+    return until(lambda: APP in focus() and P.js("document.visibilityState==='visible'&&document.hasFocus()"), 40)
 def tap(text):
     """Taps the thing on screen with this text, in whichever app is open."""
     def go():
@@ -89,13 +92,13 @@ ok('Back returns to the map', until(lambda: P.js("location.hash!=='#songs'&&!vie
 P.js("aiShareDialog('Title','Text',[['Yes','primary',function(){}],['Not now','quiet',function(){window.__no=1}]])")
 back()
 ok('Back answers a question with the button that changes nothing', until(lambda: P.js("window.__no===1&&document.querySelector('#aiAskOverlay').hidden"), 10))
-start(); until(lambda: APP in front(), 30)
+start(); app_ready()
 P.js("initAudio(); ac.resume()"); until(lambda: P.js("ac.state") == 'running', 20)
 back()
 ok('Back on the map leaves the app', until(lambda: APP not in front(), 30), front())
 ok('app stays ready', bool(sh('pidof ' + APP)))
 ok('sound stops when the app is left', until(lambda: P.js("ac.state") != 'running', 30), P.js("ac.state"))
-start(); until(lambda: APP in front(), 30)
+start(); app_ready()
 ok('sound comes back with the app', until(lambda: P.js("ac.state") == 'running', 20), P.js("ac.state"))
 
 # Turning the phone keeps the page
@@ -116,24 +119,27 @@ P.js("document.querySelector('#fbOverlay').hidden=true; document.activeElement.b
 # Saving a file and opening links hand over to other apps
 P.js("save.done=[1,2,3]; persist(); exportProgress()")
 ok('Save progress asks where to put it', until(lambda: 'documentsui' in front(), 40), front())
-sh('rm -f /sdcard/Download/fretroad-progress*'); tap('SAVE'); until(lambda: APP in front(), 30)
+sh('rm -f /sdcard/Download/fretroad-progress*'); tap('SAVE')
+ok('back in the app after saving', app_ready(), focus())
 saved = until(lambda: sh('cat /sdcard/Download/fretroad-progress*.json'), 20) or ''
 ok('the saved file holds the progress', '"app": "fretroad"' in saved, saved[:200])
 P.js("save.done=[]; persist(); document.querySelector('#bkFile').click()")
-ok('Load progress opens the file picker', until(lambda: 'documentsui' in front(), 40), front())
+ok('Load progress opens the file picker', until(lambda: 'documentsui' in front(), 40),
+   P.js("document.visibilityState+' focus '+document.hasFocus()") + ' | ' + ' '.join(adb('logcat', '-d', '-s', 'ActivityTaskManager:I', 'chromium:*').splitlines()[-6:]))
 tap(r'fretroad-progress[^"]*\.json')
 ok('the saved file loads back', until(lambda: P.js("save.done.join()") == '1,2,3', 30), P.js("save.done.join()"))
-if APP not in front(): sh('input keyevent 4'); until(lambda: APP in front(), 30)
+if APP not in front(): sh('input keyevent 4')
+app_ready()
 P.js("window.open('https://github.com/tanmayhc7/FretRoad','_blank','noopener')")
 time.sleep(3)
 ok('links open outside the app', 'act=android.intent.action.VIEW' in adb('logcat', '-d', '-s', 'ActivityTaskManager:I') and P.js("location.host") == 'appassets.androidplatform.net')
-start(); until(lambda: APP in front(), 30)
+start(); app_ready()
 
 # Microphone: Android's own question first, then sound arrives
 P.js("window.__mic='wait'; navigator.mediaDevices.getUserMedia({audio:true}).then(s=>{__mic='on'; s.getTracks().forEach(t=>t.stop())},e=>{__mic=e.name})&&0")
 ok('microphone asks for permission', until(lambda: 'GrantPermissions' in front(), 40), front())
 sh('pm grant %s android.permission.RECORD_AUDIO' % APP); sh('input keyevent 4')
-until(lambda: APP in front() and 'GrantPermissions' not in front(), 30)
+app_ready()
 P.js("window.__mic='wait'; navigator.mediaDevices.getUserMedia({audio:true}).then(s=>{__mic='on'; s.getTracks().forEach(t=>t.stop())},e=>{__mic=e.name})&&0")
 ok('microphone works once allowed', until(lambda: P.js('__mic') == 'on', 30), P.js('__mic'))
 
