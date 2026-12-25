@@ -21,7 +21,8 @@ Firebase project. The free Spark plan is enough and needs no card.
    Without this step every sync is refused.
 4. **Project settings > Your apps**: add a **Web** app. Copy `apiKey`, `authDomain`, `projectId` and `appId` to `cloud-config.js`.
 5. Add an **Apple** app with bundle ID `io.github.tanmayhc7.fretroad`, after step 2. Copy `CLIENT_ID` from its
-   `GoogleService-Info.plist` to `iosClientId`. The file itself is not needed in the app.
+   `GoogleService-Info.plist` to `iosClientId`. The file itself is not needed in the app. Until it is filled in, the iPhone app
+   hides Account.
 
 These values are not secrets. The rules are what keep each save private.
 

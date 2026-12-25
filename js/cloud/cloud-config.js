@@ -2,10 +2,10 @@
    the data is firebase/firestore.rules. While projectId is empty, accounts are off and nothing about them is shown.
    Setup steps: docs/ACCOUNTS.md */
 var CLOUD_CONFIG={
-  apiKey:'',
-  authDomain:'',
-  projectId:'',
-  appId:'',
+  apiKey:'AIzaSyChNzF6fLHLzt_-Q-5cafV97DIvpHSBbo8',
+  authDomain:'fretroad.firebaseapp.com',
+  projectId:'fretroad',
+  appId:'1:374980067656:web:4ef3a9c2921a1e1c0cb37d',
   iosClientId:'',      /* CLIENT_ID in GoogleService-Info.plist: Google sign-in in the iPhone app */
   apple:false          /* Sign in with Apple needs a paid Apple Developer membership. Turn on after the steps in docs/ACCOUNTS.md */
 };
