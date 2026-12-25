@@ -598,3 +598,11 @@ html.light .sd-panel{background:rgba(0,0,0,.04)}
 .bn-zone{position:absolute;top:0;bottom:0;background:var(--glass);opacity:.38;border-radius:5px}
 .bn-dot{position:absolute;top:50%;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;background:var(--brass);transition:left .06s linear}.bn-dot.in{background:var(--glass);box-shadow:0 0 14px var(--glass)}
 .bn span{position:absolute;top:30px;font-size:.85rem;color:var(--haze)}.bn-a{left:0}.bn-b{left:72%;transform:translateX(-50%)}
+/* loop one part of a song (js/songs/loop.js) */
+.jloop{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:0 0 10px}.jloop label{display:flex;gap:8px;align-items:center;color:var(--haze);font-size:.9rem}.jloop select{background:rgba(0,0,0,.25);color:inherit;border:1px solid var(--line);border-radius:10px;padding:9px 12px;font:inherit;max-width:60vw}.jloop[hidden]{display:none}
+html.light .jloop select{background:rgba(255,255,255,.8)}
+#jChart .seg.inloop{box-shadow:inset 0 -3px 0 var(--glass)}#jChart .seg.first{outline:2px dashed var(--glass)}#jChart.picking .seg[data-i]{cursor:pointer}#jChart.picking{outline:2px dashed var(--glass);outline-offset:4px;border-radius:12px}
+/* solo coach (js/songs/solo.js) */
+.solo{margin:0 0 14px}.so-now{font-size:1.2rem;font-weight:700;min-height:1.5em;margin:4px 0}.so-now.good{color:var(--glass)}.so-now.bad{color:var(--rose)}
+.so-bars{display:flex;flex-wrap:wrap;gap:8px 28px;margin:8px 0}.so-bars[hidden]{display:none}.so-bars div{display:flex;flex-direction:column}.so-bars strong{font-size:1.15rem}.so-bars span{font-size:.85rem;color:var(--haze)}.so-sum{margin:6px 0}
+#boardSo[hidden]{display:none}#boardSo .orb .pop{animation:none}

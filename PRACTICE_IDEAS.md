@@ -32,6 +32,8 @@ Status: ✅ built, 🎤 uses the mic, 🔜 planned.
 - ✅ Rhythm Reading 🎤 (read a one-bar rhythm, play it back against the click)
 - ✅ Scale Runner timing score 🎤 (how evenly the notes land, shown after every run)
 - ✅ Call and Response 🎤 (hear a phrase, play it back by ear; phrases grow as you get them right)
+- ✅ Solo coach 🎤 (Songs, any song or jam track: how each note sits on the chord, and whether you land on the changes)
+- ✅ Loop one part (Songs: a section, or any stretch picked on the chart, with the band or the recording)
 - ✅ Bend Check 🎤 (quarter, half and whole-step bends, measured in cents)
 - ✅ Melody by Ear (four-note tune, name the scale degrees)
 - ✅ Melody on the Neck (three-note tune, first note given, click it on the fretboard)

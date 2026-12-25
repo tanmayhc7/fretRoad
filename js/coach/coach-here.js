@@ -52,7 +52,7 @@ function chSongs(){
 }
 function chJam(){
   var u=typeof uniqueChords==='function'?uniqueChords(J.seq||[]):[],L=[],Qs=[];
-  L.push('The play-along screen for "'+J.title+'": chords '+u.slice(0,10).join(' ')+(J.capo?', capo '+J.capo:'')+', '+J.bpm+' bpm, '+J.bpc+' beats per chord'+(J.drill?', drilling the change '+J.drill.pair.join(' to '):'')+'.');
+  L.push('The play-along screen for "'+J.title+'": chords '+u.slice(0,10).join(' ')+(J.capo?', capo '+J.capo:'')+', '+J.bpm+' bpm, '+J.bpc+' beats per chord'+(J.drill?', drilling the change '+J.drill.pair.join(' to '):'')+(J.loop&&!J.drill?', looping '+J.loop.name:'')+'.');
   Qs.push('Which change in this song is the hardest, and how do I practise it?');
   Qs.push('What strumming pattern fits this song?');
   Qs.push(u.length>1?'Is there an easier way to play '+(u.filter(function(c){ return /^(F|B|C#|G#|D#|A#|Bb|Eb|Ab|Db|Gb|F#)/.test(c); })[0]||u[0])+'?':'How do I keep time with the band?');
