@@ -40,6 +40,20 @@ with sync_playwright() as p:
         if g.evaluate(HID): break
         g.keyboard.press('Enter'); g.wait_for_timeout(700)
     a=g.evaluate("document.activeElement.id"); out('keyboard: focus moves to the last button when the arrow goes',a=='snd',a); g.context.close()
+    # iPhones let a scripted scroll run past the end and leave a gap there, so every distance asked for must stop at the end
+    for w in (320,390,430):
+        g=page(w); r=g.evaluate('''async()=>{var t=document.querySelector('.tools'),b=document.getElementById('toolCue'),max=t.scrollWidth-t.clientWidth,asked=[];
+          var to=t.scrollTo.bind(t); t.scrollTo=o=>{asked.push(o.left);to({left:o.left,behavior:'instant'})}; t.scrollBy=o=>{asked.push(t.scrollLeft+o.left);to({left:t.scrollLeft+o.left,behavior:'instant'})};
+          for(var i=0;i<8&&!b.hidden&&!b.classList.contains('gone');i++){ b.click(); await new Promise(f=>setTimeout(f,120)); } await new Promise(f=>setTimeout(f,800)); return {max:max,asked:asked,end:b.hidden}; }''')
+        out('%d: a tap never asks to scroll past the end'%w,r['end'] and len(r['asked'])>0 and max(r['asked'])<=r['max'],r); g.context.close()
+    # a quick extra tap as the arrow goes must not land on the Sound button that slides in under it
+    for w in (320,390,430):
+        for gap in (60,100,150):
+            g=page(w,has_touch=True,is_mobile=True); x=g.evaluate("(()=>{var r=document.getElementById('toolCue').getBoundingClientRect();return [r.left+8,r.top+19]})()")
+            g.evaluate("window.__s=0;document.getElementById('snd').addEventListener('click',()=>{window.__s++})"); n=0
+            while not g.evaluate(HID+"||document.getElementById('toolCue').classList.contains('gone')") and n<20: g.touchscreen.tap(*x); n+=1; g.wait_for_timeout(gap)
+            for _ in range(2): g.touchscreen.tap(*x); g.wait_for_timeout(gap)
+            r=g.evaluate('window.__s'); g.wait_for_timeout(800); out('%d: extra taps every %d ms leave Sound alone, and the arrow still goes'%(w,gap),r==0 and g.evaluate(HID),r); g.context.close()
     g=page(844,390); out('sideways phone: hidden when everything fits',not g.is_visible('#toolCue') and g.evaluate("(()=>{var t=document.querySelector('.tools');return t.scrollWidth-t.clientWidth<25})()")); g.context.close()
     g=page(390,reduced_motion='reduce'); a=g.evaluate("getComputedStyle(document.querySelector('#toolCue svg')).animationName"); out('reduced motion: still, but there',a=='none' and g.is_visible('#toolCue'),a); g.context.close()
     out('no page errors',not errs,errs); b.close()

@@ -76,6 +76,7 @@ body[data-world="valley"] #world{background:linear-gradient(180deg,
 @media (max-width:720px){
   .toolcue:not([hidden]){position:absolute;right:0;top:10px;z-index:1;display:grid;place-items:center;width:44px;height:38px;padding:0;border:0;background:none;color:var(--brass,#f2c14e);cursor:pointer;-webkit-tap-highlight-color:transparent}
   .toolcue svg{display:block;animation:cueflash 1.2s ease-in-out infinite}
+  .toolcue.gone{opacity:0}
   .toolcue:focus-visible{outline:2px solid currentColor;outline-offset:-3px;border-radius:8px}
   .tools{scroll-padding:0 48px 0 14px}
   .tools.more{-webkit-mask-image:linear-gradient(90deg,transparent,#000 14px,#000 calc(100% - 76px),transparent calc(100% - 46px));mask-image:linear-gradient(90deg,transparent,#000 14px,#000 calc(100% - 76px),transparent calc(100% - 46px))}
