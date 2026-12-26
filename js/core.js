@@ -2,7 +2,7 @@
 /* Shown in Settings. Change it with: python3 tools/version.py bump */
 /* inside the iPhone app ('ios') or the Android app ('android'); '' on the web */
 var IN_APP=location.protocol==='fretroad:'?'ios':(window.FretRoadAndroid?'android':'');
-var APP_VERSION='0.3.0', APP_BUILD=10;
+var APP_VERSION='0.3.0', APP_BUILD=11;
 var $=function(s,r){return (r||document).querySelector(s)};
 var RM=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
 var NAMES=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];

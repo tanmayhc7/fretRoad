@@ -63,3 +63,15 @@ function showChapterIntroOnce(){
   window.addEventListener('scroll',sync,{passive:true});
   new MutationObserver(sync).observe(v,{attributes:true,attributeFilter:['hidden']}); sync();
 })();
+
+/* phone toolbar cue: a wavy arrow shown while the toolbar still has buttons off its right edge; a tap brings them in */
+(function(){
+  var b=document.getElementById('toolCue'), t=document.querySelector('.tools'); if(!b||!t) return;
+  function sync(){ var more=t.scrollWidth-t.clientWidth-t.scrollLeft>24; t.classList.toggle('more',more);
+    if(!more&&document.activeElement===b){ var l=[].filter.call(t.querySelectorAll('.btn'),function(e){ return !e.hidden; }).pop(); if(l) l.focus({preventScroll:true}); }   /* a keyboard player keeps their place when the arrow goes */
+    b.hidden=!more; }
+  b.addEventListener('click',function(){ t.scrollBy({left:t.clientWidth*.7,behavior:RM?'auto':'smooth'}); });
+  t.addEventListener('scroll',sync,{passive:true}); window.addEventListener('resize',sync);
+  if(window.ResizeObserver){ var ro=new ResizeObserver(sync); ro.observe(t); [].forEach.call(t.children,function(c){ ro.observe(c); }); }  /* the TV button appears later, Sound on and off differ in width */
+  sync();
+})();
