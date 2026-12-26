@@ -40,6 +40,12 @@ with sync_playwright() as p:
         if g.evaluate(HID): break
         g.keyboard.press('Enter'); g.wait_for_timeout(700)
     a=g.evaluate("document.activeElement.id"); out('keyboard: focus moves to the last button when the arrow goes',a=='snd',a); g.context.close()
+    # a double tap on a button must not zoom the page (iPhone); a swipe that starts on a button must still scroll the toolbar
+    g=page(390,has_touch=True,is_mobile=True); r=g.evaluate("[...document.querySelectorAll('button')].filter(b=>getComputedStyle(b).touchAction!=='manipulation').map(b=>b.id||b.className)"); out('no button lets a double tap zoom',r==[],r)
+    c=g.context.new_cdp_session(g); y=g.evaluate("(()=>{var r=document.getElementById('metroBtn').getBoundingClientRect();return r.top+r.height/2})()")
+    d=lambda t,x:c.send('Input.dispatchTouchEvent',{'type':t,'touchPoints':[{'x':x,'y':y}] if x else []}); d('touchStart',200)
+    for k in range(1,16): d('touchMove',200-8*k); g.wait_for_timeout(16)
+    d('touchEnd',0); g.wait_for_timeout(400); r=g.evaluate("document.querySelector('.tools').scrollLeft"); out('a swipe on a button still scrolls the toolbar',r>60,r); g.context.close()
     # iPhones let a scripted scroll run past the end and leave a gap there, so every distance asked for must stop at the end
     for w in (320,390,430):
         g=page(w); r=g.evaluate('''async()=>{var t=document.querySelector('.tools'),b=document.getElementById('toolCue'),max=t.scrollWidth-t.clientWidth,asked=[];

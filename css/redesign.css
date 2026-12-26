@@ -12,6 +12,7 @@
 }
 html{overflow-x:clip;scroll-behavior:smooth;scrollbar-color:rgba(255,255,255,.28) transparent}
 body{font-family:var(--f-body);font-variant-numeric:tabular-nums;overflow-x:clip}
+button{touch-action:manipulation}   /* quick taps on a button never zoom the page on iPhones; pinch zoom and scrolling still work */
 h1,h2,h3{font-family:var(--f-display);font-weight:700;letter-spacing:-.02em}
 ::selection{background:rgba(255,176,103,.45);color:#fff}
 input,textarea{caret-color:var(--first-light)}
