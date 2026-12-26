@@ -71,6 +71,19 @@ body[data-world="valley"] #world{background:linear-gradient(180deg,
   .top .btn{padding:8px 10px;font-size:.9rem}.top #snd{margin-left:4px;margin-right:16px}
 }
 
+/* phone toolbar: a finger flashes at the right edge while more buttons wait there (js/chapters.js) */
+.toolcue{display:none}
+@media (max-width:720px){
+  .toolcue:not([hidden]){position:absolute;right:0;top:10px;z-index:1;display:grid;place-items:center;width:44px;height:38px;padding:0;border:0;background:none;color:var(--brass,#f2c14e);cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .toolcue svg{display:block;animation:cueflash 1.2s ease-in-out infinite}
+  .toolcue:focus-visible{outline:2px solid currentColor;outline-offset:-3px;border-radius:8px}
+  .tools{scroll-padding:0 48px 0 14px}
+  .tools.more{-webkit-mask-image:linear-gradient(90deg,transparent,#000 14px,#000 calc(100% - 72px),transparent calc(100% - 40px));mask-image:linear-gradient(90deg,transparent,#000 14px,#000 calc(100% - 72px),transparent calc(100% - 40px))}
+  html.light .toolcue{color:#8a5a00}
+}
+@keyframes cueflash{0%,100%{opacity:1;transform:translateX(2px)}50%{opacity:.2;transform:translateX(-2px)}}
+@media (prefers-reduced-motion:reduce){.toolcue svg{animation:none}}
+
 /* ===== hero: left-aligned, the chapter number as a big quiet mark ===== */
 .hero{position:relative;text-align:left;max-width:1120px;margin:0 auto;padding:clamp(34px,7vw,92px) 4px clamp(26px,4vw,44px)}
 .hero::before{content:attr(data-n);position:absolute;right:2px;top:clamp(10px,3vw,40px);font-family:var(--f-display);font-weight:800;font-size:clamp(7rem,22vw,17rem);line-height:.8;letter-spacing:-.06em;
