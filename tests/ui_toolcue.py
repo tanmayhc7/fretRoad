@@ -1,4 +1,4 @@
-"""Phone toolbar finger: shown while buttons wait off the right edge. Prints OK or BUG per line. Run: python3 tests/ui_toolcue.py [SHOTS_DIR]"""
+"""Phone toolbar arrow: shown while buttons wait off the right edge. Prints OK or BUG per line. Run: python3 tests/ui_toolcue.py [SHOTS_DIR]"""
 import json, os, sys
 from playwright.sync_api import sync_playwright
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); URL='file://'+ROOT+'/index.html'
@@ -7,7 +7,7 @@ ALL=list(range(1,26)); BASE={'done':ALL,'passed':ALL,'best':{},'intro':True,'sto
 bad=[]
 def out(n,ok,x=''): bad.append(n) if not ok else None; print(('OK  ' if ok else 'BUG ')+n,'' if ok else x,flush=True)
 HID="document.getElementById('toolCue').hidden"
-# a button's left and right edge, and where the finger (or the screen's edge) starts
+# a button's left and right edge, and where the arrow (or the screen's edge) starts
 BRIGHT='.toolcue svg{animation:none!important}'   # screenshots: hold the flash at its bright end
 SEE="id=>{var r=document.getElementById(id).getBoundingClientRect(),c=document.getElementById('toolCue');var edge=c.hidden?innerWidth:c.getBoundingClientRect().left;return [r.left,r.right,edge]}"
 with sync_playwright() as p:
@@ -17,7 +17,7 @@ with sync_playwright() as p:
         g=c.new_page(); g.on('pageerror',lambda e:errs.append(str(e)[:200])); g.goto(URL); g.wait_for_timeout(500); return g
     for w in (320,360,390,430):
         g=page(w,has_touch=True,is_mobile=True,device_scale_factor=2)
-        out('%d: finger shows at the start'%w,not g.evaluate(HID))
+        out('%d: arrow shows at the start'%w,not g.evaluate(HID))
         r=g.evaluate("()=>{var c=document.getElementById('toolCue').getBoundingClientRect(),m=document.getElementById('metroBtn').getBoundingClientRect();return [c.right<=innerWidth,Math.abs((c.top+c.bottom)/2-(m.top+m.bottom)/2)<4,document.documentElement.scrollWidth<=innerWidth]}"); out('%d: in line with the buttons, page not widened'%w,r==[True]*3,r)
         if SHOTS and w==390: g.add_style_tag(content=BRIGHT); g.screenshot(path=SHOTS+'/phone-1-start.png',clip={'x':0,'y':0,'width':w,'height':420})
         n=0
@@ -27,7 +27,7 @@ with sync_playwright() as p:
         if SHOTS and w==390: g.screenshot(path=SHOTS+'/phone-2-end.png',clip={'x':0,'y':0,'width':w,'height':420})
         g.evaluate("document.querySelector('.tools').scrollTo({left:0,behavior:'instant'})"); g.wait_for_timeout(150); out('%d: scrolling back brings it back'%w,not g.evaluate(HID))
         for i in ('songsBtn','goSandbox'):
-            g.evaluate("document.querySelector('.tools').scrollTo({left:0,behavior:'instant'})"); g.wait_for_timeout(100); g.evaluate("id=>document.getElementById(id).focus()",i); g.wait_for_timeout(500); r=g.evaluate(SEE,i); out('%d: focused %s is clear of the finger'%(w,i),r[1]<=r[2]+1,r)
+            g.evaluate("document.querySelector('.tools').scrollTo({left:0,behavior:'instant'})"); g.wait_for_timeout(100); g.evaluate("id=>document.getElementById(id).focus()",i); g.wait_for_timeout(500); r=g.evaluate(SEE,i); out('%d: focused %s is clear of the arrow'%(w,i),r[1]<=r[2]+1,r)
         g.evaluate("location.hash='sandbox'"); g.wait_for_timeout(500); g.evaluate("document.querySelector('.tools').scrollTo({left:0,behavior:'instant'})"); g.wait_for_timeout(150); out('%d: also on other screens'%w,not g.evaluate(HID)); g.context.close()
     g=page(390,save={'theme':'light'},device_scale_factor=2); out('light theme: shows',g.is_visible('#toolCue'))
     if SHOTS: g.add_style_tag(content=BRIGHT); g.screenshot(path=SHOTS+'/phone-3-light.png',clip={'x':0,'y':0,'width':390,'height':420})
@@ -39,7 +39,7 @@ with sync_playwright() as p:
     for _ in range(6):
         if g.evaluate(HID): break
         g.keyboard.press('Enter'); g.wait_for_timeout(700)
-    a=g.evaluate("document.activeElement.id"); out('keyboard: focus moves to the last button when the finger goes',a=='snd',a); g.context.close()
+    a=g.evaluate("document.activeElement.id"); out('keyboard: focus moves to the last button when the arrow goes',a=='snd',a); g.context.close()
     g=page(844,390); out('sideways phone: hidden when everything fits',not g.is_visible('#toolCue') and g.evaluate("(()=>{var t=document.querySelector('.tools');return t.scrollWidth-t.clientWidth<25})()")); g.context.close()
     g=page(390,reduced_motion='reduce'); a=g.evaluate("getComputedStyle(document.querySelector('#toolCue svg')).animationName"); out('reduced motion: still, but there',a=='none' and g.is_visible('#toolCue'),a); g.context.close()
     out('no page errors',not errs,errs); b.close()

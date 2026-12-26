@@ -71,14 +71,14 @@ body[data-world="valley"] #world{background:linear-gradient(180deg,
   .top .btn{padding:8px 10px;font-size:.9rem}.top #snd{margin-left:4px;margin-right:16px}
 }
 
-/* phone toolbar: a finger flashes at the right edge while more buttons wait there (js/chapters.js) */
+/* phone toolbar: a wavy arrow flashes at the right edge while more buttons wait there (js/chapters.js) */
 .toolcue{display:none}
 @media (max-width:720px){
   .toolcue:not([hidden]){position:absolute;right:0;top:10px;z-index:1;display:grid;place-items:center;width:44px;height:38px;padding:0;border:0;background:none;color:var(--brass,#f2c14e);cursor:pointer;-webkit-tap-highlight-color:transparent}
   .toolcue svg{display:block;animation:cueflash 1.2s ease-in-out infinite}
   .toolcue:focus-visible{outline:2px solid currentColor;outline-offset:-3px;border-radius:8px}
   .tools{scroll-padding:0 48px 0 14px}
-  .tools.more{-webkit-mask-image:linear-gradient(90deg,transparent,#000 14px,#000 calc(100% - 72px),transparent calc(100% - 40px));mask-image:linear-gradient(90deg,transparent,#000 14px,#000 calc(100% - 72px),transparent calc(100% - 40px))}
+  .tools.more{-webkit-mask-image:linear-gradient(90deg,transparent,#000 14px,#000 calc(100% - 76px),transparent calc(100% - 46px));mask-image:linear-gradient(90deg,transparent,#000 14px,#000 calc(100% - 76px),transparent calc(100% - 46px))}
   html.light .toolcue{color:#8a5a00}
 }
 @keyframes cueflash{0%,100%{opacity:1;transform:translateX(2px)}50%{opacity:.2;transform:translateX(-2px)}}
