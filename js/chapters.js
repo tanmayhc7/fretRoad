@@ -66,11 +66,13 @@ function showChapterIntroOnce(){
 
 /* phone toolbar cue: a wavy arrow shown while the toolbar still has buttons off its right edge; a tap brings them in */
 (function(){
-  var b=document.getElementById('toolCue'), t=document.querySelector('.tools'); if(!b||!t) return;
+  var b=document.getElementById('toolCue'), t=document.querySelector('.tools'), tapped=-1e4, later=0; if(!b||!t) return;
   function sync(){ var more=t.scrollWidth-t.clientWidth-t.scrollLeft>24; t.classList.toggle('more',more);
     if(!more&&document.activeElement===b){ var l=[].filter.call(t.querySelectorAll('.btn'),function(e){ return !e.hidden; }).pop(); if(l) l.focus({preventScroll:true}); }   /* a keyboard player keeps their place when the arrow goes */
-    b.hidden=!more; }
-  b.addEventListener('click',function(){ t.scrollBy({left:t.clientWidth*.7,behavior:RM?'auto':'smooth'}); });
+    /* after a tap it fades first and still catches taps for a moment, so a quick extra one does not press Sound, which has just slid in under it */
+    var left=600-(performance.now()-tapped), hold=!more&&!b.hidden&&left>0; clearTimeout(later); if(hold) later=setTimeout(sync,left+1);
+    b.classList.toggle('gone',hold); b.hidden=!more&&!hold; }
+  b.addEventListener('click',function(){ tapped=performance.now(); t.scrollTo({left:Math.min(t.scrollWidth-t.clientWidth,t.scrollLeft+t.clientWidth*.7),behavior:RM?'auto':'smooth'});   /* stop at the end: iPhones scroll past it and leave a gap */ });
   t.addEventListener('scroll',sync,{passive:true}); window.addEventListener('resize',sync);
   if(window.ResizeObserver){ var ro=new ResizeObserver(sync); ro.observe(t); [].forEach.call(t.children,function(c){ ro.observe(c); }); }  /* the TV button appears later, Sound on and off differ in width */
   sync();
