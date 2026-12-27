@@ -1,7 +1,7 @@
 # Accounts and sync
 
 A player can link a Google account under **Settings > Account**, and their progress then follows them between the website and the
-iPhone app. It is optional: without one, nothing is sent anywhere. Accounts are **off** until `js/cloud/cloud-config.js` names a
+iPhone app. It is optional: without one, none of your progress is sent anywhere. Accounts are **off** until `js/cloud/cloud-config.js` names a
 Firebase project. The free Spark plan is enough and needs no card.
 
 ## What it does
