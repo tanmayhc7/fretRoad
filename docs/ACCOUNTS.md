@@ -1,7 +1,7 @@
 # Accounts and sync
 
 A player can link a Google account under **Settings > Account**, and their progress then follows them between the website and the
-iPhone app. It is optional: without one, nothing is sent anywhere. Accounts are **off** until `js/cloud/cloud-config.js` names a
+iPhone app. It is optional: without one, none of your progress is sent anywhere. Accounts are **off** until `js/cloud/cloud-config.js` names a
 Firebase project. The free Spark plan is enough and needs no card.
 
 ## What it does
@@ -32,6 +32,8 @@ Needs the paid Apple Developer Program, for the website too. The code is in plac
 
 1. In Apple's developer site, turn on **Sign in with Apple** for the app's identifier, then create a **Services ID** for the website
    with the return URL `https://<project>.firebaseapp.com/__/auth/handler`, and a **Sign in with Apple key**.
+   Also add the website itself, as in `appleWeb` in `cloud-config.js`: domain `tanmayhc7.github.io`, return URL
+   `https://tanmayhc7.github.io/fretRoad/`. Without it Apple refuses sign-in on the website.
 2. In Firebase, **Authentication > Sign-in method > Apple**: enter the Services ID, team ID, key ID and key.
 3. The Xcode project already asks for the capability (`ios/FretRoad.entitlements`), and `apple:true` in `cloud-config.js` shows the button.
 4. Test signing in and deleting an account on the website and on an iPhone.

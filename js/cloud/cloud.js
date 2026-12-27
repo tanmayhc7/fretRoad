@@ -77,10 +77,26 @@ function cloudNativeCred(via){
     if(!r||r.cancelled) throw cloudErr('cancelled'); CLD.appleCode=r.code||null;
     return via==='apple'?new CLD.mod.OAuthProvider('apple.com').credential({idToken:r.idToken,rawNonce:r.nonce}):CLD.mod.GoogleAuthProvider.credential(r.idToken,r.accessToken||null); });
 }
+/* On the website Apple's window opens straight on Apple's page: Firebase's window shows a blank white page first. It needs Apple's script
+   and a fresh nonce before the tap, or the browser blocks the window. Without them (or at another address) Firebase's window is used */
+function cloudAppleReady(){
+  var w=cloudCfg().appleWeb; CLD.nonce=null; if(!w||cloudNative()||!cloudCfg().apple||location.href.split(/[?#]/)[0].replace(/index\.html$/,'')!==w.redirectURI||!window.crypto||!crypto.subtle) return Promise.resolve();
+  CLD.appleJs=CLD.appleJs||new Promise(function(ok,no){ if(window.AppleID) return ok(); var s=document.createElement('script'); s.src='https://appleid.cdn-apple.com/appleauth/static/jsapi/appleid/1/en_US/appleid.auth.js'; s.onload=ok; s.onerror=function(){ s.remove(); no(); }; document.head.appendChild(s); });
+  var hex=function(a){ return Array.from(new Uint8Array(a)).map(function(x){ return ('0'+x.toString(16)).slice(-2); }).join(''); },raw=hex(crypto.getRandomValues(new Uint8Array(32)));
+  return Promise.all([CLD.appleJs,crypto.subtle.digest('SHA-256',new TextEncoder().encode(raw))]).then(function(r){ CLD.nonce={raw:raw,hash:hex(r[1])}; },function(){ CLD.appleJs=null; });
+}
+function cloudAppleWeb(){
+  var n=CLD.nonce,w=cloudCfg().appleWeb,state=n.raw.slice(0,16); CLD.nonce=null;
+  AppleID.auth.init({clientId:w.clientId,scope:'email',redirectURI:w.redirectURI,state:state,nonce:n.hash,usePopup:true});
+  return AppleID.auth.signIn().then(function(r){ var a=r&&r.authorization||{}; if(!a.id_token||a.state!==state) throw cloudErr('apple'); return new CLD.mod.OAuthProvider('apple.com').credential({idToken:a.id_token,rawNonce:n.raw}); },
+    function(e){ var c=String(e&&e.error||''); throw cloudErr(/closed|cancel|new_signin/.test(c)?'cancelled':/blocked/.test(c)?'popup-blocked':'apple'); })
+    .then(function(c){ cloudAppleReady(); return c; },function(e){ cloudAppleReady(); throw e; });
+}
 function cloudEnter(via,again){
   var F=CLD.mod,a=CLD.auth; if(!a) return Promise.reject(cloudErr('auth/network-request-failed'));
   if(cloudNative()) return cloudNativeCred(via).then(function(c){ return again?F.reauthenticateWithCredential(a.currentUser,c):F.signInWithCredential(a,c); });
-  /* called straight from the click, or the browser blocks the window */
+  /* called straight from the click, or the browser blocks the window. Deleting keeps Firebase's window: its answer is what lets Apple's permission be handed back */
+  if(via==='apple'&&!again&&CLD.nonce) return cloudAppleWeb().then(function(c){ return F.signInWithCredential(a,c); });
   return again?F.reauthenticateWithPopup(a.currentUser,cloudProvider(via)):F.signInWithPopup(a,cloudProvider(via));
 }
 function cloudErrText(e){
