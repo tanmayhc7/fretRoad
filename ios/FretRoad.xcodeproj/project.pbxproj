@@ -18,8 +18,9 @@
 		F0E7A0AD0000000000000069 /* LICENSE */ = {isa = PBXFileReference; lastKnownFileType = text; name = LICENSE; path = ../LICENSE; sourceTree = SOURCE_ROOT; };
 		F0E7A0AD0000000000000001 /* FretRoad.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = FretRoad.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		F0E7A0AD0000000000000002 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		F0E7A0AD0000000000000010 /* FretRoad.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = FretRoad.entitlements; sourceTree = "<group>"; };
 		F0E7A0AD0000000000000003 /* FretRoad */ = {isa = PBXFileSystemSynchronizedRootGroup; path = FretRoad; sourceTree = "<group>"; };
-		F0E7A0AD0000000000000004 = {isa = PBXGroup; children = (F0E7A0AD0000000000000003, F0E7A0AD0000000000000002, F0E7A0AD0000000000000005, F0E7A0AD0000000000000006); sourceTree = "<group>"; };
+		F0E7A0AD0000000000000004 = {isa = PBXGroup; children = (F0E7A0AD0000000000000003, F0E7A0AD0000000000000002, F0E7A0AD0000000000000010, F0E7A0AD0000000000000005, F0E7A0AD0000000000000006); sourceTree = "<group>"; };
 		F0E7A0AD0000000000000005 /* Web */ = {isa = PBXGroup; children = (F0E7A0AD0000000000000064, F0E7A0AD0000000000000065, F0E7A0AD0000000000000066, F0E7A0AD0000000000000067, F0E7A0AD0000000000000068, F0E7A0AD0000000000000069); name = Web; sourceTree = "<group>"; };
 		F0E7A0AD0000000000000006 /* Products */ = {isa = PBXGroup; children = (F0E7A0AD0000000000000001); name = Products; sourceTree = "<group>"; };
 		F0E7A0AD0000000000000007 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
@@ -84,14 +85,15 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = FretRoad.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 12;
+				CURRENT_PROJECT_VERSION = 13;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Info.plist;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.education";
 				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks");
-				MARKETING_VERSION = 0.3.0;
+				MARKETING_VERSION = 1.0.0;
 				PRODUCT_BUNDLE_IDENTIFIER = io.github.tanmayhc7.fretroad;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;
@@ -103,14 +105,15 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = FretRoad.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 12;
+				CURRENT_PROJECT_VERSION = 13;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Info.plist;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.education";
 				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks");
-				MARKETING_VERSION = 0.3.0;
+				MARKETING_VERSION = 1.0.0;
 				PRODUCT_BUNDLE_IDENTIFIER = io.github.tanmayhc7.fretroad;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;

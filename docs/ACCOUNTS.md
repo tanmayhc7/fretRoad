@@ -33,8 +33,8 @@ Needs the paid Apple Developer Program, for the website too. The code is in plac
 1. In Apple's developer site, turn on **Sign in with Apple** for the app's identifier, then create a **Services ID** for the website
    with the return URL `https://<project>.firebaseapp.com/__/auth/handler`, and a **Sign in with Apple key**.
 2. In Firebase, **Authentication > Sign-in method > Apple**: enter the Services ID, team ID, key ID and key.
-3. In Xcode, add the **Sign in with Apple** capability to the FretRoad target.
-4. Set `apple:true` in `cloud-config.js`, then test signing in and deleting an account on the website and on an iPhone.
+3. The Xcode project already asks for the capability (`ios/FretRoad.entitlements`), and `apple:true` in `cloud-config.js` shows the button.
+4. Test signing in and deleting an account on the website and on an iPhone.
 
 Turn it on before the app goes to the App Store: Apple expects a private option such as its own beside Google sign-in.
 

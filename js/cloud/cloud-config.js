@@ -7,5 +7,5 @@ var CLOUD_CONFIG={
   projectId:'fretroad',
   appId:'1:374980067656:web:4ef3a9c2921a1e1c0cb37d',
   iosClientId:'374980067656-lhkr99c9sala7m3ibgkfn5v75d42ef14.apps.googleusercontent.com',      /* CLIENT_ID in GoogleService-Info.plist: Google sign-in in the iPhone app */
-  apple:false          /* Sign in with Apple needs a paid Apple Developer membership. Turn on after the steps in docs/ACCOUNTS.md */
+  apple:true           /* Sign in with Apple needs the steps in docs/ACCOUNTS.md. The App Store expects it beside Google */
 };

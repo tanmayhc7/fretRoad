@@ -49,6 +49,7 @@ function aiAsk(req,cfg){
   var msgs=Array.isArray(req.messages)?req.messages.filter(function(m){ return m&&(m.role==='user'||m.role==='assistant')&&typeof m.content==='string'&&m.content.trim(); }).map(function(m){ return {role:m.role,content:m.content.slice(0,30000)}; }):null;
   if(msgs&&!msgs.length) msgs=null; var user=String(req.user||(msgs?msgs[msgs.length-1].content:''));
   if(!msgs) msgs=[{role:'user',content:user}];
+  if(!iosAiAllowed(p,v)) return Promise.reject(new Error('Nothing was sent, because you did not allow it. Ask again to choose.'));
   /* cacheSystem: how many leading characters of the system prompt stay the same from one message to the next (the coach's standing
      instructions), so a provider that caches prompts can reuse them */
   var sys=String(req.system||''),cacheAt=Math.max(0,Math.min(sys.length,+req.cacheSystem||0));

@@ -21,7 +21,7 @@ res=[]
 def check(n,c,x=''):
     res.append(bool(c)); print(('PASS ' if c else 'FAIL ')+n+(' '+str(x) if (x!='' and not c) else ''),flush=True)
 CFG="window.__FRETROAD_TEST={}; window.__FRETROAD_CLOUD={apiKey:'fake',authDomain:'x',projectId:'%s',appId:'1',iosClientId:'t.apps.googleusercontent.com',fakeApp:true,emulator:{auth:'%s',firestore:'%s'}};"%(P,AUTH,FS)
-BRIDGE="window.WHO=localStorage.getItem('who')||'ana'; Object.defineProperty(window,'webkit',{value:{messageHandlers:{signIn:{postMessage:function(m){ window.ASKED=m; if(window.WHO==='cancel') return Promise.resolve({cancelled:true}); return Promise.resolve({idToken:JSON.stringify({sub:window.WHO,email:window.WHO+'@example.com',email_verified:true})}); }}}}});"
+BRIDGE="window.WHO=localStorage.getItem('who')||'ana'; Object.defineProperty(window,'webkit',{value:{messageHandlers:{signIn:{postMessage:function(m){ window.ASKED=m; if(window.WHO==='cancel') return Promise.resolve({cancelled:true}); return Promise.resolve({idToken:JSON.stringify({sub:window.WHO,email:window.WHO+'@example.com',email_verified:true}),nonce:m.provider==='apple'?'n':undefined,code:m.provider==='apple'?'c':undefined}); }}}}});"
 def sv(**k): return {'done':[],'passed':[],'best':{},'intro':True,'story':'road','chSeen':[1],'tour':1,**k}
 errs=[]
 def device(b,save=None,cfg=CFG,**k):
@@ -96,5 +96,9 @@ with sync_playwright() as p:
     A.evaluate("window.WHO='ana'"); A.click('#clDel'); A.click('#clDel'); check('delete works',state(A,'idle'),A.evaluate("CLD.note")); left=docs(); check('the stored copy is gone',len(left)==1 and left[0][0]!=ana['localId'])
     check('the account is gone',not [u for u in http_('POST',AUTH+'/identitytoolkit.googleapis.com/v1/projects/'+P+'/accounts:query',{},'owner')[1].get('userInfo',[]) if u.get('email')=='ana@example.com']); check('progress on this device stays',A.evaluate("save.done.length")==had and had>0)
     B.evaluate("save.done.push(8); persist(); cloudSync(true)"); B.wait_for_function("!CLD.running"); check('another device does not upload it again',len(docs())==1); check('and keeps its own progress',B.evaluate("save.done.indexOf(8)>=0"),B.evaluate("CLD.state+CLD.note"))
+    # Apple: its own button, and deleting goes through even when Apple does not take the permission back
+    D=device(b,cfg=CFG.replace("appId:'1'","appId:'1',apple:true")); asked=[]; D.context.route('https://identitytoolkit.googleapis.com/**',lambda r:(asked.append(r.request.post_data),r.fulfill(status=400,json={'error':{'message':'no'}})))
+    before=len(docs()); settings(D); D.evaluate("save.done.push(1); persist(); window.WHO='cat'"); D.wait_for_selector('#cl-apple:not([disabled])'); D.click('#cl-apple'); check('Apple sign-in works',state(D,'synced') and D.evaluate("cloudMeta().via")=='apple' and len(docs())==before+1,D.evaluate("CLD.note"))
+    D.click('#clDel'); D.click('#clDel'); check('an Apple account is deleted even if Apple refuses the hand-back',state(D,'idle') and len(docs())==before,D.evaluate("CLD.note")); check('and Apple was asked',len(asked)==1 and 'apple.com' in asked[0],asked)
     check('model keys never leave the device',all('sk-' not in json.dumps(x) for x in docs())); check('no page errors',not errs,errs); b.close()
 print('ui_cloud:','ALL PASS' if all(res) else 'FAILURES')
