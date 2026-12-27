@@ -135,8 +135,9 @@ function cloudDelete(){
   CLD.hold=true; cloudState('busy','Confirm it is you to delete the account...');
   return cloudEnter(m.via,true).then(function(r){
     var c=m.via==='apple'&&!cloudNative()&&F.OAuthProvider.credentialFromResult(r);
-    /* Apple asks apps to hand the permission back when an account is deleted */
-    var give=m.via!=='apple'?Promise.resolve():(c&&c.accessToken?F.revokeAccessToken(CLD.auth,c.accessToken):cloudAppleCode()); return give; })
+    /* Apple asks apps to hand the permission back when an account is deleted. Deleting goes on if Apple does not answer:
+       the player can also remove it in their Apple Account settings */
+    var give=m.via!=='apple'?Promise.resolve():(c&&c.accessToken?F.revokeAccessToken(CLD.auth,c.accessToken):cloudAppleCode()); return Promise.race([Promise.resolve(give).catch(function(){}),new Promise(function(ok){ setTimeout(ok,10000); })]); })
     .then(function(){ cloudState('busy','Deleting...'); return CLD.running; }).then(function(){ CLD.gen++; return cloudFetch('DELETE',''); })
     .then(function(){ return F.deleteUser(CLD.auth.currentUser); })
     .then(function(){ cloudSetMeta(null); cloudState('idle','Account deleted. Your progress is still on this device.'); },function(e){ var t=cloudErrText(e); if(t) cloudState('error','The account was not deleted. '+t); else cloudState('synced'); })

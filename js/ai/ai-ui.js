@@ -67,7 +67,7 @@ function aiSettingsInto(box){
   mkBtn(row,'Test','',function(){ var c=collect(); var was=JSON.stringify(c); if(main){ if(!keep(c)) return; } else if(!aiCfgDone(c)){ keep(c); return; } note.textContent='Asking...'; aiAsk({task:'test',system:'Reply with the single word: ready',user:'Are you there?'},main?null:c).then(function(t){
     /* forgotten, saved differently or edited while it was asking: an answer to the old setup must not bring that one back */
     if(!main){ if(!note.isConnected) return; if(JSON.stringify(collect())!==was){ note.textContent='It answered, but the settings changed meanwhile. Test again to use the new ones.'; return; } if(!keep(c)) return; aiAnswered(); if(typeof coachRefreshAI==='function') coachRefreshAI(); } note.textContent='It answered: '+t.slice(0,80); riffRefreshAsk(); aiDailyRefresh(); }).catch(function(e){ note.textContent=(e&&e.message)||'Failed'; }); });
-  mkBtn(row,'Forget my settings','quiet',function(){ try{ localStorage.removeItem(aiKeyOf(aiMeId())); }catch(e){} aiSettingsInto(host); riffRefreshAsk(); if(typeof coachRefreshAI==='function') coachRefreshAI(); aiDailyRefresh(); });
+  mkBtn(row,'Forget my settings','quiet',function(){ iosAiForget(); try{ localStorage.removeItem(aiKeyOf(aiMeId())); }catch(e){} aiSettingsInto(host); riffRefreshAsk(); if(typeof coachRefreshAI==='function') coachRefreshAI(); aiDailyRefresh(); });
   box.appendChild(note);
   aiCostInto(box); if(main) aiShareListInto(host);
 }

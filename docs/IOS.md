@@ -34,10 +34,22 @@ pull request was merged first with the same build number, update your branch and
 
 Every upload needs a new build number. See above.
 
-### Before external testing
+## App Store
 
-- **Film characters.** Guideline 5.2.1 bars protected third-party material without permission. Both
-  stories are tributes to *Rockstar* using its character names, so review may reject the build.
+1. Finish [Turn on Sign in with Apple](ACCOUNTS.md#turn-on-sign-in-with-apple) and try it on an iPhone, deleting the account too.
+2. Upload a build as in TestFlight above, then choose it on the version page in App Store Connect.
+3. Fill in the listing, privacy answers, age rating and review notes, then **Add for Review**.
+
+What the app does for review, in `js/ios-app.js` unless said otherwise:
+
+- **Film characters (5.2.1).** The guides are called Dev and Noor in the iPhone app, with no mention of *Rockstar*. The website keeps the tribute.
+- **AI models (5.1.2).** The app asks before anything is sent to a model, and names the address. A new address asks again.
+- **Beta (2.2).** No "beta" labels.
+- **Login (4.8, 5.1.1).** Sign in with Apple sits beside Google, and Settings > Account deletes the account.
+- **Privacy.** `ios/FretRoad/PrivacyInfo.xcprivacy` lists what an account stores. Keep it, `privacy.html` and the App Store answers the same.
+
+Still worth knowing:
+
 - **Minimum functionality (4.2).** Review can reject apps that look like a repackaged website. Offline
   play and the mic drills are the points to describe in the review notes.
 - **Downloaded code (2.5.2).** PDF and photo import load pdf.js and Tesseract from a CDN. Bundling them
@@ -52,7 +64,7 @@ Every upload needs a new build number. See above.
 | --- | --- |
 | Opening | A short intro plays while the game loads: stars come out, the road winds up through the pick and the pin drops in. It is a plain fade with Reduce Motion on. The intro is `ios/FretRoad/OpeningAnimation.swift`. |
 | Progress | Saved in the app. Move it from Safari with an account, or with Save / Load progress to file. |
-| Signing in | Google's page opens in the system sign-in window (`ios/FretRoad/SignIn.swift`), because Google blocks it inside a web view. Works in the simulator. |
+| Signing in | Apple's own sheet, or Google's page in the system sign-in window (`ios/FretRoad/SignIn.swift`), because Google blocks it inside a web view. Works in the simulator. |
 | Save progress, calendar event | Opens the share sheet. |
 | Source and feedback links | Open in Safari. |
 | Chromecast | Not available; the TV setting is hidden. |
@@ -72,4 +84,4 @@ Every upload needs a new build number. See above.
 - [ ] Calendar event from the share sheet
 - [ ] Import an mp3, a PDF and a camera photo
 - [ ] Footer links open Safari
-- [ ] Settings > Account: sign in with Google, cancel half way, sync with the website, sign out, delete the account
+- [ ] Settings > Account: sign in with Google and with Apple, cancel half way, sync with the website, sign out, delete the account
