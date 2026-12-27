@@ -32,7 +32,7 @@ function cloudRender(){
 function cloudStops(s){ var n=(s.done||[]).length,g=(s.songs||[]).length; return n+' stop'+(n===1?'':'s')+' cleared'+(g?' and '+g+' song'+(g===1?'':'s'):''); }
 /* Settings opened: get the sign-in code ready now, because the sign-in window has to open straight from the tap */
 function cloudOpen(){
-  if(!cloudOn()) return; cloudRender();
+  if(!cloudOn()) return; cloudRender(); cloudAppleReady();
   cloudAuth().then(function(a){ if(a.currentUser&&!cloudMeta()&&CLD.state==='idle'&&!CLD.note) return cloudLink(a.currentUser).catch(function(e){ cloudState('idle',cloudErrText(e)); }); cloudRender(); },
     function(){ if(CLD.state!=='busy') cloudState(CLD.state,'Sign-in could not load. Check your connection, then open Settings again.'); });
 }
