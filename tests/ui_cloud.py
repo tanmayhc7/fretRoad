@@ -99,6 +99,6 @@ with sync_playwright() as p:
     # Apple: its own button, and deleting goes through even when Apple does not take the permission back
     D=device(b,cfg=CFG.replace("appId:'1'","appId:'1',apple:true")); asked=[]; D.context.route('https://identitytoolkit.googleapis.com/**',lambda r:(asked.append(r.request.post_data),r.fulfill(status=400,json={'error':{'message':'no'}})))
     before=len(docs()); settings(D); D.evaluate("save.done.push(1); persist(); window.WHO='cat'"); D.wait_for_selector('#cl-apple:not([disabled])'); D.click('#cl-apple'); check('Apple sign-in works',state(D,'synced') and D.evaluate("cloudMeta().via")=='apple' and len(docs())==before+1,D.evaluate("CLD.note"))
-    D.click('#clDel'); D.click('#clDel'); check('an Apple account is deleted even if Apple refuses the hand-back',state(D,'idle') and len(docs())==before,D.evaluate("CLD.note")); check('and Apple was asked',len(asked)==1 and 'apple.com' in asked[0],asked)
+    D.click('#clDel'); D.click('#clDel'); check('an Apple account is deleted even if Apple refuses the hand-back',state(D,'idle') and len(docs())==before,D.evaluate("CLD.note")); check('and Apple was asked',len(asked)==1 and json.loads(asked[0])['providerId']=='apple.com',asked)
     check('model keys never leave the device',all('sk-' not in json.dumps(x) for x in docs())); check('no page errors',not errs,errs); b.close()
 print('ui_cloud:','ALL PASS' if all(res) else 'FAILURES')

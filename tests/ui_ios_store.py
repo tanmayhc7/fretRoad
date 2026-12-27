@@ -28,7 +28,7 @@ with sync_playwright() as p:
     check('app: no beta label shows',g.evaluate("[...document.querySelectorAll('.beta')].every(e=>!e.offsetParent)"))
     ans=['dismiss']; g.on('dialog',lambda d:(words.append(d.message),getattr(d,ans[0])()))
     r=g.evaluate(ASK); check('app: no means nothing is sent',r.startswith('no:Nothing was sent') and not sent,(r,sent))
-    check('app: it says who gets it and what','Anthropic' in words[0] and 'api.anthropic.com' in words[0] and 'Audio is never sent' in words[0],words)
+    check('app: it says who gets it and what',words[0].startswith('Share with Anthropic?') and ' will be sent to api.anthropic.com so ' in words[0] and 'Audio is never sent' in words[0],words)
     ans[0]='accept'; r=g.evaluate(ASK); check('app: yes sends it',r=='ok:hi' and sent,r)
     n=len(words); g.evaluate(ASK); g.reload(); g.wait_for_timeout(500); g.evaluate(ASK); check('app: a yes is remembered',len(words)==n,len(words))
     g.evaluate("iosAiForget()"); g.evaluate(ASK); check('app: forgetting the settings takes the yes back',len(words)==n+1)
