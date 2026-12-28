@@ -28,7 +28,7 @@ final class Reminder: NSObject, WKScriptMessageHandlerWithReply {
               origin.host == BundleSchemeHandler.host,
               let request = message.body as? [String: Any] else { return (nil, "Not allowed") }
         if request["settings"] as? Bool == true {
-            if let url = URL(string: UIApplication.openNotificationSettingsURLString) { UIApplication.shared.open(url) }
+            if let url = URL(string: UIApplication.openNotificationSettingsURLString) { _ = await UIApplication.shared.open(url) }
             return ("opened", nil)
         }
         if request["ask"] as? Bool == true {
