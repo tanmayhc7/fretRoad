@@ -1,7 +1,7 @@
 /* Chord Fusion (#fusion): the notes of two major or minor chords, mixed in one stretch of the neck. Name both chords. Five wrong
    guesses end it, and each of the first four gives a hint. Only pairs whose mix can be made by no other two chords are used, so there
    is always exactly one right answer. */
-var FU={P:null,root:-1,q:'',say:''},FU_MAX=5,FU_ALL=null;
+var FU={P:null,root:-1,q:'',say:'',seen:{}},FU_MAX=5,FU_ALL=null;
 function fuPcs(c){ return CHORD_Q[c.q].map(function(i){ return (c.r+i)%12; }); }
 function fuCode(c){ return c.r+c.q; }
 function fuOf(code){ var m=/^(\d+)(m?)$/.exec(code); return {r:+m[1],q:m[2]}; }
@@ -15,7 +15,7 @@ function fuPairs(){
 }
 /* n = the day's number: every pair comes up once before any comes back */
 function fuPuzzle(n){
-  var L=fuPairs(),cyc=Math.floor(n/L.length),p=sshuffle(L,srand(cyc*2654435761+91))[((n%L.length)+L.length)%L.length],r=srand(n*2654435761+17); r(); r();
+  var p=dgTurn(fuPairs(),n,91,1),r=srand(n*2654435761+17); r(); r();
   var a=fuPcs(p[0]),b=fuPcs(p[1]),all=a.concat(b.filter(function(x){ return a.indexOf(x)<0; })),lo=Math.floor(r()*9),cells=[]; if(r()<.5) p=[p[1],p[0]];
   for(var s=0;s<6;s++) for(var f=lo;f<lo+5;f++) if(all.indexOf(pcOf(s,f))>-1) cells.push({s:s,f:f,pc:pcOf(s,f)});
   return {pair:p,all:all,both:a.filter(function(x){ return b.indexOf(x)>-1; }),lo:lo,cells:cells};
@@ -36,13 +36,13 @@ function fuWhy(c){
   var no=fuPcs(c).filter(function(x){ return FU.P.all.indexOf(x)<0; }).map(dgNote);
   return fuName(c)+': '+(no.length?'it needs '+dgAnd(no)+', and '+(no.length>1?'they are':'that is')+' not in the mix.':'all its notes are here, but it is not one of today\'s two.');
 }
-function fuShow(){ FU.P=fuPuzzle(DG.n); FU.root=-1; FU.q=''; FU.say=''; fuDraw(); boardG.see(); }
+function fuShow(){ FU.P=fuPuzzle(DG.n); FU.root=-1; FU.q=''; FU.say=''; FU.seen={}; fuDraw(); boardG.see(); }
 function fuDraw(){
   var st=fuState(),P=FU.P,top=$('#dgTop'),bot=$('#dgBot'),B=dgBoard(true); top.innerHTML=''; bot.innerHTML='';
   $('#dgLead').textContent=st.over?'':'These notes belong to two chords, each major or minor. Tap a note to hear it and see its name, then name both chords.';
   var A=P.pair.map(fuPcs);
   P.cells.forEach(function(c){ var x=[0,1].filter(function(i){ return (st.hit[i]||st.over)&&A[i].indexOf(c.pc)>-1; });
-    B.orb('g'+c.s+','+c.f,{s:c.s,f:c.f,kind:x.length>1?'root dg-both':(x.length?(x[0]?'root':'found'):'ghost'),label:x.length?NAMES[c.pc]:''}); });
+    B.orb('g'+c.s+','+c.f,{s:c.s,f:c.f,kind:x.length>1?'root dg-both':(x.length?(x[0]?'root':'found'):'ghost'),label:x.length||FU.seen[c.s+','+c.f]?NAMES[c.pc]:''}); });
   var sl=dgEl('div','dg-slots'); P.pair.forEach(function(c,i){ var on=st.hit[i],b=dgEl('div','dg-slot s'+i+(on?' on':(st.over?' lost':'')),on||st.over?fuName(c):'?'); if(!on&&!st.over) b.setAttribute('aria-label','Chord '+(i+1)+', not found yet'); sl.appendChild(b); }); top.appendChild(sl);
   var m=dgEl('p','dg-left',st.over?'':(FU_MAX-st.miss.length)+(FU_MAX-st.miss.length===1?' wrong guess':' wrong guesses')+' left'); if(!st.over) top.appendChild(m);
   if(st.over) return fuEnd(st);
@@ -61,7 +61,7 @@ function fuPick(){
   var g=$('#fuGo'); g.disabled=FU.root<0; g.textContent=FU.root<0?'Guess':'Guess '+fuName({r:FU.root,q:FU.q});
 }
 function fuTap(s,f){
-  var pc=pcOf(s,f),k='g'+s+','+f,c=FU.P.cells.some(function(x){ return x.s===s&&x.f===f; }); pluck(OPEN[s]+f); boardG.vib(s); if(!c) return;
+  var pc=pcOf(s,f),k='g'+s+','+f,c=FU.P.cells.some(function(x){ return x.s===s&&x.f===f; }); pluck(OPEN[s]+f); boardG.vib(s); if(!c) return; FU.seen[s+','+f]=1;
   if(!$('#dgBot .dg-say')) return; var hitAll=fuState(),known=[0,1].some(function(i){ return hitAll.hit[i]&&fuPcs(FU.P.pair[i]).indexOf(pc)>-1; }); if(!known) boardG.orb(k,{s:s,f:f,kind:'ghost',label:NAMES[pc]});
 }
 function fuGuess(){

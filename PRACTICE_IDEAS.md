@@ -2,6 +2,10 @@
 
 Status: ✅ built, 🎤 uses the mic, 🔜 planned.
 
+## Every day
+- ✅ Chord Fusion (two chords mixed on one neck, name both, five misses, a hint for each)
+- ✅ Deep Cuts (seven open questions, rarer answers score more)
+
 ## Beginner
 - ✅ Note Hunt, Name That Fret, Open Strings (names and numbers)
 - ✅ Your Neck (which notes you know, string by string, with a timed review of the ones about to fade)

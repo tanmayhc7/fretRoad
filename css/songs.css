@@ -629,6 +629,7 @@ html.light .jloop select{background:rgba(255,255,255,.8)}
 .dg-say{min-height:1.6em;margin:12px 0 0;font-weight:500}.dg-say.good{color:var(--glass)}.dg-say.bad{color:var(--rose)}.dg-tip{color:var(--haze);margin:6px 0 0}
 .dg-hints{margin:10px 0 0;padding-left:1.2em;display:grid;gap:8px}
 .dg-roots{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;max-width:640px;margin-top:14px}
+.dg-roots .btn,.dg-go .btn:not(.primary),.dg-hints .btn,.dg-slot,.dg-sign{background:var(--panel)}
 .dg-roots .btn{justify-content:center;padding:10px 4px;min-height:44px;white-space:nowrap}
 .dg-roots .btn[aria-pressed="true"],.dg-go .btn[aria-pressed="true"]{border-color:var(--brass);background:rgba(230,185,95,.24);color:var(--moon)}
 .dg-go .btn:disabled{opacity:.45;cursor:default}

@@ -13,17 +13,19 @@ function dcCell(s,f){ return dcLv((f<5||f===12?0:(f<8?1:2))+(s>0&&s<4?1:0)); }
 function dcHas(iv,root,pcs){ return pcs.every(function(p){ return iv.some(function(i){ return (root+i)%12===p; }); }); }
 
 /* ---------- the day's seven ---------- */
-function dcSet(n){
-  var r=srand(n*2654435761+7),i; for(i=0;i<3;i++) r();
-  function of(l){ return l[Math.floor(r()*l.length)]; }
-  /* only questions that have both an easy answer and a deep cut */
-  function fair(make){ var p,k=0,l; do { p=make(); l=dcAll(p).map(function(x){ return x.lv; }); } while((l.indexOf(0)<0||l.indexOf(3)<0)&&++k<50); return p; }
-  function neck(){ var p=NECK.pop(); return {kind:'neck',pcs:[p],text:'Tap a '+dgNote(p)+' on the neck.'}; }
-  function key(m){ var k=of(m?[9,4,11,2,7]:[0,7,2,9,4,5,10]); return {kind:'key',key:k,minor:m,pcs:[],text:'Name a chord that fits the key of '+dgSpell(k,CHORD_Q[m?'m':''])[0]+(m?' minor':' major')+'.'}; }
-  function two(kind,word){ var a=Math.floor(r()*12),b=(a+3+Math.floor(r()*3))%12; return {kind:kind,pcs:[a,b],text:'Name a '+word+' with both '+dgNote(a)+' and '+dgNote(b)+' in it.'}; }
-  var NECK=sshuffle([0,1,2,3,4,5,6,7,8,9,10,11].filter(function(p){ var l=dcAll({kind:'neck',pcs:[p]}).map(function(x){ return x.lv; }); return l.indexOf(0)>-1&&l.indexOf(3)>-1; }),r),c=Math.floor(r()*12);
-  return [neck(),{kind:'chord',pcs:[c],text:'Name a chord with '+dgNote(c)+' in it.'},key(false),neck(),fair(function(){ return two('scale','scale'); }),fair(function(){ return two('chord','chord'); }),key(true)];
+/* each kind of question runs through its whole list before it starts again, so no question comes up two days in a row */
+var DC_POOL=null;
+function dcFair(p){ var l=dcAll(p).map(function(x){ return x.lv; }); return l.indexOf(0)>-1&&l.indexOf(3)>-1; }   /* it has both an easy answer and a deep cut */
+function dcPools(){
+  if(DC_POOL) return DC_POOL; var P={neck:[],chord:[],chord2:[],scale:[],key:[],keym:[]},a,d;
+  function two(kind,word,b){ return {kind:kind,pcs:[a,b],text:'Name a '+word+' with both '+dgNote(a)+' and '+dgNote(b)+' in it.'}; }
+  function key(k,m){ return {kind:'key',key:k,minor:m,pcs:[],text:'Name a chord that fits the key of '+dgSpell(k,CHORD_Q[m?'m':''])[0]+(m?' minor':' major')+'.'}; }
+  for(a=0;a<12;a++){ P.neck.push({kind:'neck',pcs:[a],text:'Tap a '+dgNote(a)+' on the neck.'}); P.chord.push({kind:'chord',pcs:[a],text:'Name a chord with '+dgNote(a)+' in it.'});
+    for(d=3;d<6;d++){ P.scale.push(two('scale','scale',(a+d)%12)); P.chord2.push(two('chord','chord',(a+d)%12)); } }
+  [0,7,2,9,4,5,10,3].forEach(function(k){ P.key.push(key(k,false)); }); [9,4,11,2,7,6,0].forEach(function(k){ P.keym.push(key(k,true)); });
+  Object.keys(P).forEach(function(k){ P[k]=P[k].filter(dcFair); }); DC_POOL=P; return P;
 }
+function dcSet(n){ var P=dcPools(); return [dgTurn(P.neck,2*n,11,3),dgTurn(P.chord,n,23,1),dgTurn(P.key,n,37,1),dgTurn(P.neck,2*n+1,11,3),dgTurn(P.scale,n,41,1),dgTurn(P.chord2,n,53,1),dgTurn(P.keym,n,67,1)]; }
 
 /* ---------- reading what was typed ---------- */
 function dcRoot(t){
@@ -86,7 +88,7 @@ function dcIntro(r){
   var a=dgEl('div','acts'); top.appendChild(a); mkBtn(a,n?'Carry on from question '+(n+1):'Start','primary',function(){ var rec=dgRec(DG.day,'c'); if(c.checked) rec.calm=1; else delete rec.calm; dcAsk(); });
 }
 function dcAsk(){
-  var rec=dgRec(DG.day,'c'); DC.i=rec.t.length; if(DC.i>=7) return dcDone(); var p=DC.L[DC.i],top=$('#dgTop'),bot=$('#dgBot'),B=dgBoard(p.kind==='neck'); top.innerHTML=''; bot.innerHTML=''; $('#dgLead').textContent='';
+  var rec=dgRec(DG.day,'c'); DC.i=rec.t.length; if(DC.i>=7||dgOver(DG.day,'c')) return dcDone(); var p=DC.L[DC.i],top=$('#dgTop'),bot=$('#dgBot'),B=dgBoard(p.kind==='neck'); top.innerHTML=''; bot.innerHTML=''; $('#dgLead').textContent='';
   var m=dgEl('div','lesson-meta'); m.appendChild(dgEl('span','','Question '+(DC.i+1)+' of 7')); m.appendChild(dgEl('span','','Score '+dcScore(rec.t))); top.appendChild(m);
   if(!rec.calm){ var t=dgEl('div','dg-time'); t.appendChild(dgEl('i')); t.appendChild(dgEl('b','',String(DC_SECS))); t.setAttribute('aria-hidden','true'); top.appendChild(t); }
   var h=dgEl('h2','ltitle',p.text); h.tabIndex=-1; top.appendChild(h);
@@ -117,7 +119,7 @@ function dcTap(s,f){
   dcTry({s:s,f:f});
 }
 function dcSettle(j,late,x){
-  if(!DC.on) return; dcStop(); var p=DC.L[DC.i],rec=dgRec(DG.day,'c'),top=$('#dgTop'); rec.t.push(j?j.lv:-1); rec.a[rec.t.length-1]=j?j.id:''; persist();
+  if(!DC.on) return; dcStop(); var p=DC.L[DC.i],rec=dgRec(DG.day,'c'),top=$('#dgTop'); if(rec.t.length!==DC.i) return dcAsk();   /* answered in another tab */ rec.t.push(j?j.lv:-1); rec.a[rec.t.length-1]=j?j.id:''; persist();
   var fm=$('#dgTop .dg-form'); if(fm) fm.remove(); var tm=$('#dgTop .dg-time'); if(tm) tm.remove(); var fb=$('#dgTop .dg-say'),a=$('#dgTop .acts'); a.innerHTML='';
   fb.className='dg-say '+(j?'good':'bad'); fb.textContent=j?DC_LV[j.lv].e+' '+DC_LV[j.lv].n+', '+DC_LV[j.lv].p+' points. '+j.name+'.'+(j.why?' '+j.why:''):(late?'Time is up.':'Skipped.');
   if(j&&p.kind!=='neck'){ var c=p.kind==='scale'?null:dcChord(x); if(c) dgPlay(c.r,c.q); else { var s=dcScale(x); SCL[s.k].iv.concat(12).forEach(function(i,n){ pluck(48+s.r+i,n*.16,.6); }); } }

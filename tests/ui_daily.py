@@ -33,6 +33,7 @@ with sync_playwright() as p:
     r=ev("""()=>{ var day=dayIndex(new Date()),seen={},o={dup:0,bad:[],same:0}; for(var n=day;n<day+1500;n++){ var L=dcSet(n),k=L.map(p=>p.text).join('|'); if(seen[k]) o.dup++; seen[k]=1; if(new Set(L.map(p=>p.text)).size<7) o.same++;
         if(n<day+400) L.forEach(function(p,i){ var a=dcAll(p); if(!a.some(x=>x.lv===3)||!a.some(x=>x.lv===0)) o.bad.push([n-day,p.text,a.map(x=>x.lv).join('')]); }); } o.n=o.bad.length; o.bad=o.bad.slice(0,6); return o; }""")
     check('deep cuts: 1500 days, no two the same',r['dup']==0,r); check('deep cuts: seven different questions every day',r['same']==0,r); check('deep cuts: every question has an easy answer and a deep cut',r['n']==0,r)
+    r=ev("()=>{var d=dayIndex(new Date()),o=[]; for(var i=-20;i<1500;i++){var a=dcSet(d+i).map(p=>p.text),b=dcSet(d+i+1).map(p=>p.text); b.filter(x=>a.indexOf(x)>-1).forEach(x=>o.push(i+' '+x))} return [o.length,o.slice(0,4),JSON.stringify(Object.keys(dcPools()).map(k=>dcPools()[k].length))]}"); check('deep cuts: no question from one day comes back the next (1500 days)',r[0]==0,r)
     check('the same date gives the same puzzle',ev("JSON.stringify(dcSet(20815))===JSON.stringify(dcSet(20815))&&JSON.stringify(fuPuzzle(20815))===JSON.stringify(fuPuzzle(20815))"))
     # ---- reading answers ----
     for t,w in {'Am':'9 m','am':'9 m','a minor':'9 m','Eb':'3 ','eb':'3 ','e flat major 7':'3 maj7','E♭maj7':'3 maj7','F#m7':'6 m7','f sharp minor 7':'6 m7','Bb':'10 ','bb':'10 ','b':'11 ','Bdim':'11 dim','C major':'0 ','CM7':'0 maj7','Cm7b5':'0 m7b5','c half diminished':'0 m7b5','B°7':'11 dim7','Dsus4':'2 sus4','d sus':'2 sus4','G dominant 7':'7 7','E5':'4 5','A power chord':'9 5','Cadd9':'0 add9','C minor 7 flat 5':'0 m7b5','C aug':'0 aug','G7sus4':'7 7sus4','Abm':'8 m','C-7':'0 m7','A minor chord':'9 m','C major chord':'0 '}.items():
@@ -53,6 +54,7 @@ with sync_playwright() as p:
     check('no note is named before it is tapped',ev("[...document.querySelectorAll('#boardG .orb text')].every(t=>!t.textContent)")); check('Guess waits for a root',pg.is_disabled('#fuGo'))
     ev("()=>{var c=FU.P.cells[0]; document.querySelector('#boardG .hit[data-s=\"'+c.s+'\"][data-f=\"'+c.f+'\"]').dispatchEvent(new MouseEvent('click',{bubbles:true}))}"); check('tapping a note names it',ev("[...document.querySelectorAll('#boardG .orb text')].filter(t=>t.textContent===NAMES[FU.P.cells[0].pc]).length")>=1)
     guess(pg,bad[0]); check('a miss says why and unlocks the shared notes','share' in pg.inner_text('.dg-hints') and len(pg.inner_text('.dg-say'))>20 and '4 wrong guesses left' in pg.inner_text('.dg-left'),pg.inner_text('#dgBot'))
+    check('a note named by tapping stays named after a guess',ev("[...document.querySelectorAll('#boardG .orb text')].filter(t=>t.textContent).length")>=1)
     guess(pg,bad[0]); check('the same guess twice is free','already tried' in pg.inner_text('.dg-say') and ev("fuState().miss.length")==1)
     guess(pg,bad[1]); guess(pg,bad[2]); check('three hints after three misses',pg.locator('.dg-hints li').count()==3)
     guess(pg,pair[0]); check('one found: it is named and its notes light up',pg.locator('.dg-slot.on').count()==1 and pg.locator('#boardG .orb.found, #boardG .orb.root').count()>0)
@@ -98,6 +100,11 @@ with sync_playwright() as p:
     check('five misses end it and name both',q.inner_text('#dgBot h3')=='Not this time' and '?' not in q.inner_text('.dg-slots') and q.evaluate("save.daily.d[dayKey()].f.w")==0)
     # a new day brings new puzzles
     q.evaluate("location.hash='map'"); q.evaluate("()=>{ var O=Date,add=864e5; window.Date=class extends O{ constructor(...a){ if(a.length) super(...a); else super(O.now()+add); } static now(){ return O.now()+add; } }; location.hash='fusion'; }"); q.wait_for_selector('#fuGo'); check('tomorrow there is a new one to play',q.evaluate("fuState().g.length")==0)
+    # the same question answered in two tabs counts once
+    cx=b.new_context(); cx.add_init_script("if(!localStorage.getItem('fretroad-v1')) localStorage.setItem('fretroad-v1',%s)"%json.dumps(json.dumps(SAVE))); A=cx.new_page(); B=cx.new_page()
+    for t in (A,B): t.goto(URL+'#deepcuts'); t.locator('#dgTop .btn.primary').click()
+    B.locator('#dgTop .btn',has_text='Skip').click(); A.wait_for_function("dgRec(DG.day,'c').t.length===1"); A.locator('#dgTop .btn',has_text='Skip').click()
+    check('two tabs: the first question is counted once',A.evaluate("dgRec(DG.day,'c').t.length")==1 and 'Question 2 of 7' in A.inner_text('#dgTop'))
     # ---- new player, phone, light, left-handed ----
     n=page(b,{**SAVE,'done':[],'passed':[]}); check('no card before the first stop is cleared',not n.is_visible('#dgCard'))
     for tag,extra in (('phone',{}),('phone-light',{'theme':'light'}),('phone-left',{'lefty':True})):

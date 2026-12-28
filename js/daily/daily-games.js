@@ -24,6 +24,13 @@ function dgTrim(){ var D=dgDays(),o=new Date(); o.setDate(o.getDate()-DG_KEEP); 
   if(dgObj(D[k].f)) delete D[k].f.g; if(dgObj(D[k].c)) delete D[k].c.a; }); }
 function dgFinish(k,w){ dgRec(DG.day,k).w=w; dgTrim(); persist(); }
 
+/* the k-th of an endless run through a list: a new shuffle every round, and the last `gap` of one round never open the next */
+function dgTurn(L,k,salt,gap){
+  var n=L.length,c=Math.floor(k/n),order=function(j){ return sshuffle(L.map(function(_,i){ return i; }),srand(j*2654435761+salt)); },o=order(c),tail=order(c-1).slice(-gap);
+  for(var h=0;h<gap;h++) if(tail.indexOf(o[h])>-1) for(var m=gap;m<n-gap;m++) if(tail.indexOf(o[m])<0){ var t=o[h]; o[h]=o[m]; o[m]=t; break; }
+  return L[o[((k%n)+n)%n]];
+}
+
 /* ---------- names: one letter per chord tone, so E♭ minor reads E♭ G♭ B♭ ---------- */
 var DG_DEG={0:0,2:1,3:2,4:2,5:3,6:4,7:4,8:4,9:5,10:6,11:6,14:1};
 function dgAcc(L,pc){ return ((pc-NOTE_PC[L]+18)%12)-6; }
