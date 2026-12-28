@@ -1,10 +1,16 @@
 // fretRoad. Copyright (C) 2026 Tanmay Chandavarkar. GNU AGPL-3.0.
 import SwiftUI
+import UserNotifications
 
 @main
 struct FretRoadApp: App {
     @State private var pageReady = false
     @State private var showIntro = true
+
+    init() {
+        // Set before the app finishes launching, or a tap on a reminder that starts the app is lost.
+        UNUserNotificationCenter.current().delegate = Reminder.shared
+    }
 
     var body: some Scene {
         WindowGroup {

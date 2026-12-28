@@ -20,6 +20,7 @@ final class WebViewController: UIViewController {
         configuration.userContentController.addUserScript(
             WKUserScript(source: PageScript.source, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         configuration.userContentController.addScriptMessageHandler(SignIn(), contentWorld: .page, name: SignIn.name)
+        configuration.userContentController.addScriptMessageHandler(Reminder.shared, contentWorld: .page, name: Reminder.name)
 
         configuration.userContentController.add(self, name: "awake")
 
@@ -85,6 +86,7 @@ extension WebViewController: WKNavigationDelegate {
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        Reminder.shared.openPractice = { [weak webView] in webView?.evaluateJavaScript("location.hash='warmup'") }
         // Give the page a moment to lay out its first frame before the intro fades.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in
             self?.onFirstLoad?()
@@ -103,6 +105,7 @@ extension WebViewController: WKNavigationDelegate {
     }
 
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        Reminder.shared.openPractice = nil  // until the page is back
         // iOS can end the page's process, often while the app is in the background.
         // Reload the same URL so the player comes back to the screen they were on.
         if webView.url != nil {

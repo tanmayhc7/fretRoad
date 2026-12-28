@@ -25,3 +25,43 @@ function iosAiAllowed(p,v){
   l.push(id); try{ localStorage.setItem(IOS_AI_KEY,JSON.stringify(l)); }catch(e){} return true;
 }
 function iosAiForget(){ if(IN_APP!=='ios') return; try{ var l=JSON.parse(localStorage.getItem(IOS_AI_KEY)||'[]'); localStorage.setItem(IOS_AI_KEY,JSON.stringify((Array.isArray(l)?l:[]).filter(function(x){ return x.indexOf(PROFILES.active+'|')!==0; }))); }catch(e){} }
+/* ---------- the daily reminder ---------- */
+/* In the iPhone app iOS shows it, also while the app is closed (ios/FretRoad/Reminder.swift). It belongs to this device, so it is kept
+   beside the save and not in it: an account would otherwise switch it on or off on other devices.
+   on = what the player wants. IR.may = what iOS allows: 'allowed', 'denied', 'unasked', or '' before it has answered.
+   by = the player who set it, whose practice today makes that day's reminder unneeded */
+var IOS_REMIND_KEY='fretroad-ios-reminder', IR={may:'',sent:'',n:0};
+function iosBridge(){ var w=window.webkit; return w&&w.messageHandlers&&w.messageHandlers.reminder; }
+function iosRemindOn(){ return IN_APP==='ios'&&!!iosBridge(); }
+function iosRemind(){
+  var r; try{ r=JSON.parse(localStorage.getItem(IOS_REMIND_KEY)); }catch(e){} if(!r||typeof r!=='object') r={};
+  return {on:r.on===true,time:/^([01]\d|2[0-3]):[0-5]\d$/.test(r.time)?r.time:'18:00',by:typeof r.by==='string'?r.by:PROFILES.active};
+}
+function iosRemindDone(by){
+  var s=save; if(by!==PROFILES.active) try{ s=JSON.parse(localStorage.getItem(profileKey(by))); }catch(e){ s=null; }
+  return !!(s&&s.warm&&s.warm.days&&s.warm.days.hasOwnProperty(ymd(new Date())));
+}
+function iosRemindSet(x,ask){
+  var r=iosRemind(); if(x.on!==undefined) r.on=x.on; if(x.time) r.time=x.time; r.by=PROFILES.active;
+  try{ localStorage.setItem(IOS_REMIND_KEY,JSON.stringify(r)); }catch(e){}
+  return iosRemindSync(true,ask).then(function(){ if(ask&&r.on&&IR.may==='allowed') toast('Reminder on, every day at '+iosClock(r.time)+'.'); });
+}
+/* tells iOS what to show from today on. Runs often (remindDue), so it only speaks up when something changed, or when all is true */
+function iosRemindSync(all,ask){
+  var r=iosRemind(),m={on:r.on,time:r.time,done:iosRemindDone(r.by),ask:!!ask},k=[r.on,r.time,m.done,ymd(new Date())].join('|');
+  if(!all&&k===IR.sent) return Promise.resolve(); IR.sent=k; var n=++IR.n;
+  return iosBridge().postMessage(m).then(function(may){ if(n===IR.n){ IR.may=may; iosRemindDraw(); } },function(){ if(n===IR.n){ IR.sent=''; IR.may=''; iosRemindDraw(true); } });
+}
+function iosClock(t){ var d=new Date(2026,0,1,+t.slice(0,2),+t.slice(3)); try{ return d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}); }catch(e){ return t; } }
+function iosRemindDraw(failed){
+  var n=$('#remNote'); if(!n) return; var r=iosRemind(),off=r.on&&IR.may==='denied',on=r.on&&(IR.may==='allowed'||IR.may===''&&!failed);
+  $('#remOn').checked=on; $('#remTime').value=r.time; $('#remOpen').hidden=!off;
+  var t=failed?'The reminder could not be set. Please try again, or use the calendar event.':
+    off?'Notifications are off for fretRoad. Turn on Allow Notifications in iPhone settings, then come back here.':
+    on?'Your iPhone reminds you every day at '+iosClock(r.time)+', also when fretRoad is closed. It skips days you have already practised.':
+    'Your iPhone can remind you every day, also when fretRoad is closed.';
+  if(n.textContent!==t) n.textContent=t;
+}
+function iosRemindOpen(){ iosBridge().postMessage({settings:true}).catch(function(){}); }
+/* leaving: a practice just finished cancels today's reminder. Coming back: notifications may have been allowed or turned off meanwhile */
+document.addEventListener('visibilitychange',function(){ if(iosRemindOn()) iosRemindSync(!document.hidden); });

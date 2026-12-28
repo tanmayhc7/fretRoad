@@ -31,7 +31,7 @@ function prefsBuild(){
     '<div class="prefrow"><b>Left-handed</b><label class="chk"><input type="checkbox" id="prefLefty"> Mirror the fretboard and chord diagrams</label></div>'+
     '<div class="prefrow"><b>Scenery motion</b><select id="prefMotion" aria-label="Scenery motion"><option value="auto">Automatic</option><option value="full">Full</option><option value="calm">Calm (still scenery)</option></select></div>'+
     '<div class="prefrow"><b>Daily reminder</b><div class="remind"><label class="chk"><input type="checkbox" id="remOn"> Remind me to practise</label><label>at <input type="time" id="remTime" value="18:00"></label>'+
-      '<p class="jsub" id="remNote"></p><button class="btn" id="remIcs">Add a repeating event to my calendar</button></div></div>'+
+      '<p class="jsub" id="remNote" role="status"></p><button class="btn" id="remOpen" hidden>Open iPhone settings</button><button class="btn" id="remIcs">Add a repeating event to my calendar</button></div></div>'+
     '<div class="row"><button class="btn quiet" id="prefClose">Close</button></div></div>';
   document.body.appendChild(o);
   if(typeof backupInto==='function') backupInto($('#prefBackup'),{exp:'prefExp',imp:'prefImp'});
@@ -42,12 +42,12 @@ function prefsBuild(){
   $('#prefMotion').addEventListener('change',function(){ save.motion=this.value; window.__calmAuto=false; window.__probed=(this.value!=='auto')?true:false; persist(); applyPrefs(); if(this.value==='auto') motionProbe(); });
   $('#castId').addEventListener('change',function(){ var v=this.value.trim().replace(/[^A-Za-z0-9]/g,''); try{ localStorage.setItem('fretroad-cast-appid',v); }catch(e){} toast(v?'Saved. Reload this page to connect to the TV app.':'Cast ID cleared.'); });
   $('#remOn').addEventListener('change',function(){ remindSet(this.checked); });
-  $('#remTime').addEventListener('change',function(){ var r=save.remind||(save.remind={on:false,time:'18:00'}); r.time=this.value||'18:00'; persist(); });
-  $('#remIcs').addEventListener('click',remindIcs);
+  $('#remTime').addEventListener('change',function(){ if(iosRemindOn()) return iosRemindSet({time:this.value||'18:00'}); var r=save.remind||(save.remind={on:false,time:'18:00'}); r.time=this.value||'18:00'; persist(); });
+  $('#remIcs').addEventListener('click',remindIcs); $('#remOpen').addEventListener('click',iosRemindOpen);
   $('#prefClose').addEventListener('click',function(){o.hidden=true});
   o.addEventListener('click',function(e){if(e.target===o) o.hidden=true});
 }
-function prefsSync(){ if(typeof profilesRender==='function') profilesRender(); try{ $('#castId').value=localStorage.getItem('fretroad-cast-appid')||''; }catch(e){} $('#prefMotion').value=save.motion||'auto'; var r=save.remind||{on:false,time:'18:00'}; $('#remOn').checked=!!r.on; $('#remTime').value=r.time||'18:00'; remindNote(); var t=save.theme||'dark'; document.querySelectorAll('#prefTheme .btn').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.v===t); b.classList.toggle('primary',b.dataset.v===t)}); $('#prefLefty').checked=!!save.lefty; }
+function prefsSync(){ if(typeof profilesRender==='function') profilesRender(); try{ $('#castId').value=localStorage.getItem('fretroad-cast-appid')||''; }catch(e){} $('#prefMotion').value=save.motion||'auto'; var r=save.remind||{on:false,time:'18:00'}; $('#remOn').checked=!!r.on; $('#remTime').value=r.time||'18:00'; if(iosRemindOn()){ iosRemindDraw(); iosRemindSync(true); } else remindNote(); var t=save.theme||'dark'; document.querySelectorAll('#prefTheme .btn').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.v===t); b.classList.toggle('primary',b.dataset.v===t)}); $('#prefLefty').checked=!!save.lefty; }
 function openPrefs(){ prefsBuild(); prefsSync(); if(typeof cloudOpen==='function') cloudOpen(); $('#prefOverlay').hidden=false; $('#prefOverlay .storybox').scrollTop=0; }
 applyPrefs();
 if(window.matchMedia) try{ matchMedia('(prefers-color-scheme: light)').addEventListener('change',applyPrefs) }catch(e){}
@@ -62,11 +62,13 @@ syncLefty();
    the calendar event (.ics) is the reliable way to get a nudge when it is closed. */
 function remindNote(){
   var n=$('#remNote'); if(!n) return; var r=save.remind||{};
-  if(!('Notification' in window)) n.textContent='This browser cannot show notifications. Use the calendar event instead.';
+  if(IN_APP==='android') n.textContent='The Android app cannot show notifications yet. Use the calendar event instead.';
+  else if(!('Notification' in window)) n.textContent='This browser cannot show notifications. Use the calendar event instead.';
   else if(Notification.permission==='denied') n.textContent='Notifications are blocked for this page in your browser settings. The calendar event still works.';
   else n.textContent=r.on?'You will get a notification at that time while fretRoad is open in a tab. For a nudge when it is closed, add the calendar event.':'Notifications only appear while fretRoad is open in a tab. For other times, add the calendar event.';
 }
 function remindSet(on){
+  if(iosRemindOn()) return iosRemindSet({on:on},on);
   var r=save.remind||(save.remind={on:false,time:'18:00'});
   if(!on){ r.on=false; persist(); remindNote(); return; }
   if(!('Notification' in window)){ r.on=false; $('#remOn').checked=false; remindNote(); return; }
@@ -74,7 +76,7 @@ function remindSet(on){
   if(Notification.permission==='granted') done('granted'); else Notification.requestPermission().then(done,function(){done('denied')});
 }
 function remindDue(){
-  saveAdopt(); var r=save.remind; if(!r||!r.on||!('Notification' in window)||Notification.permission!=='granted') return;
+  saveAdopt(); if(iosRemindOn()) return iosRemindSync(); var r=save.remind; if(!r||!r.on||!('Notification' in window)||Notification.permission!=='granted') return;
   var n=new Date(), hm=('0'+n.getHours()).slice(-2)+':'+('0'+n.getMinutes()).slice(-2), tk=ymd(n);
   if(hm<(r.time||'18:00')||r.last===tk) return;
   if(save.warm&&save.warm.days&&save.warm.days.hasOwnProperty(tk)) { r.last=tk; persist(); return; }
