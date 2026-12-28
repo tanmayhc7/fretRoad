@@ -37,6 +37,7 @@ with sync_playwright() as p:
     g.click('#remOpen'); check('the button opens iPhone settings',last(g)=={'settings':True})
     g.evaluate("MAY='allowed'; document.dispatchEvent(new Event('visibilitychange'))"); g.wait_for_timeout(100); check('allowed again: back on by itself',on(g) and not g.is_visible('#remOpen'))
     g.click('#remOn'); g.wait_for_timeout(100); check('unticking switches it off',last(g)['on'] is False and not on(g)); g.reload(); ready(g); settings(g); check('and it stays off',not on(g))
+    settings(g); g.evaluate("iosRemindTapped()"); g.wait_for_timeout(300); check('tapping the reminder shows the practice, not Settings',g.is_visible('#v-warm') and not g.is_visible('#prefOverlay'))
     g=page(); g.evaluate("SAYS='denied'"); settings(g); g.click('#remOn'); g.wait_for_timeout(100); check('saying no to iOS explains the way back',not on(g) and g.is_visible('#remOpen'))
     g=page(); g.evaluate("BROKEN=true"); settings(g); g.click('#remOn'); g.wait_for_timeout(100); check('a failure is said, not hidden',not on(g) and 'could not be set' in note(g),note(g))
     g=page(); g.evaluate("localStorage.setItem(IOS_REMIND_KEY,'{\"on\":\"x\",\"time\":\"99:99\"}')"); settings(g); check('a damaged setting is off at 18:00',not on(g) and g.input_value('#remTime')=='18:00')

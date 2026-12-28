@@ -57,11 +57,13 @@ function iosRemindDraw(failed){
   var n=$('#remNote'); if(!n) return; var r=iosRemind(),off=r.on&&IR.may==='denied',on=r.on&&(IR.may==='allowed'||IR.may===''&&!failed);
   $('#remOn').checked=on; $('#remTime').value=r.time; $('#remOpen').hidden=!off;
   var t=failed?'The reminder could not be set. Please try again, or use the calendar event.':
-    off?'Notifications are off for fretRoad. Turn on Allow Notifications in iPhone settings, then come back here.':
+    off?'Notifications are off for fretRoad. In iPhone settings, open Notifications, then fretRoad, and turn on Allow Notifications.':
     on?'Your iPhone reminds you every day at '+iosClock(r.time)+', also when fretRoad is closed. It skips days you have already practised.':
     'Your iPhone can remind you every day, also when fretRoad is closed.';
   if(n.textContent!==t) n.textContent=t;
 }
 function iosRemindOpen(){ iosBridge().postMessage({settings:true}).catch(function(){}); }
+/* the player tapped the reminder. Settings is where it was set, so it may still be open and would cover the practice */
+function iosRemindTapped(){ var o=$('#prefOverlay'); if(o) o.hidden=true; location.hash='warmup'; }
 /* leaving: a practice just finished cancels today's reminder. Coming back: notifications may have been allowed or turned off meanwhile */
 document.addEventListener('visibilitychange',function(){ if(iosRemindOn()) iosRemindSync(!document.hidden); });

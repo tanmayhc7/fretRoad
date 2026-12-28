@@ -14,7 +14,7 @@ final class Reminder: NSObject, WKScriptMessageHandlerWithReply {
     /// Each time the app is opened the list starts again from today.
     private static let days = 60
     private let center = UNUserNotificationCenter.current()
-    /// Goes up with every change, so an older one that is still being written stops.
+    /// Goes up with every change, so an older one that is still being worked out is dropped.
     private var change = 0
     private var tapped = false
     /// Opens the daily practice. Set once the page is ready; a tap that started the app waits for it.
@@ -71,10 +71,12 @@ final class Reminder: NSObject, WKScriptMessageHandlerWithReply {
         let old = await center.pendingNotificationRequests().map(\.identifier).filter { !keep.contains($0) }
         guard mine == change else { return }
         center.removePendingNotificationRequests(withIdentifiers: old)
-        for request in requests {
-            guard mine == change else { return }
-            try? await center.add(request)
-        }
+        add(requests)
+    }
+
+    /// Hands all of them to iOS at once. Waiting for each took seconds, and leaving the app could cut that short.
+    private func add(_ requests: [UNNotificationRequest]) {
+        for request in requests { center.add(request, withCompletionHandler: nil) }
     }
 
     private func openIfTapped() {

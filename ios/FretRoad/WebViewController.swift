@@ -86,7 +86,7 @@ extension WebViewController: WKNavigationDelegate {
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-        Reminder.shared.openPractice = { [weak webView] in webView?.evaluateJavaScript("location.hash='warmup'") }
+        Reminder.shared.openPractice = { [weak webView] in webView?.evaluateJavaScript("iosRemindTapped()") }
         // Give the page a moment to lay out its first frame before the intro fades.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in
             self?.onFirstLoad?()
