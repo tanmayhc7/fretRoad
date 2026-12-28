@@ -29,6 +29,7 @@ python3 ui_profiles.py      # player profiles in Settings
 python3 ui_cloud.py         # accounts: sign-in, sync, combining, deleting, access rules (needs the Firebase emulators, see the file)
 python3 ui_cloud_qa.py      # accounts: regression checks for the QA findings (needs the Firebase emulators)
 python3 ui_apple_web.py     # accounts: the website's own Sign in with Apple window
+python3 ui_ios_reminder.py  # the daily reminder in the iPhone app
 python3 ui_cast.py          # Chromecast sender + receiver (fake Cast framework)
 - `ui_tuning.py`: DADGAD chord shapes, the tuning picker on Songs and in the jam, standard tuning untouched.
 python3 ui_ai.py            # bring-your-own-model plumbing and the riff helper

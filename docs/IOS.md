@@ -68,7 +68,7 @@ Still worth knowing:
 | Save progress, calendar event | Opens the share sheet. |
 | Source and feedback links | Open in Safari. |
 | Chromecast | Not available; the TV setting is hidden. |
-| Reminder notifications | Not available; use the calendar event. |
+| Daily reminder | A real iPhone notification, also while the app is closed (`ios/FretRoad/Reminder.swift`). It skips days already practised, opens the daily practice when tapped, and is planned 60 days ahead each time the app is opened. It belongs to the device and does not sync. |
 | PDF and photo import | Needs a network connection. |
 
 ## Device checklist
@@ -81,6 +81,7 @@ Still worth knowing:
 - [ ] Progress survives force-quitting the app
 - [ ] Add, rename and switch players
 - [ ] Save progress to file, then load it back
+- [ ] Daily reminder: asks once, arrives with the app closed, opens the daily practice; after saying no, Settings explains it and links to iPhone settings
 - [ ] Calendar event from the share sheet
 - [ ] Import an mp3, a PDF and a camera photo
 - [ ] Footer links open Safari
