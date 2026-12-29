@@ -33,7 +33,7 @@ var QB={
  findNote:function(lv){
   var s=lv===3?1+rnd(3):rnd(6),p=rnd(12),fr=[];
   for(var f=0;f<=FRETS;f++) if(pcOf(s,f)===p) fr.push(f);
-  return {lesson:[lv||1,0],kind:'click',prompt:'Click a '+NAMES[p]+' on the '+SNAME[s]+' string.',click:{s:s,pc:p},
+  return {lesson:[lv||1,0],kind:'click',prompt:'Tap '+aNote(p)+' on the '+SNAME[s]+' string.',click:{s:s,pc:p},
    after:fr.map(function(f){return {s:s,f:f,kind:'found',label:NAMES[p]}}),
    explain:NAMES[p]+' is at '+fretWords(fr)+' on the '+SNAME[s]+' string.'};
  },
@@ -139,7 +139,7 @@ var QB={
  },
  octaveFind:function(){
   var r=rnd(6),p=pcOf(5,r);
-  return {lesson:[5,0],kind:'click',prompt:'Your finger is on fret '+r+' of the low E string. Click the same note, one octave higher, on the D string.',
+  return {lesson:[5,0],kind:'click',prompt:'Your finger is on fret '+r+' of the low E string. Tap the same note, one octave higher, on the D string.',
    board:[{s:5,f:r,kind:'root',label:NAMES[p]}],click:{s:3,pc:p},
    after:[{s:3,f:r+2,kind:'found',label:NAMES[p]}],
    explain:'Two strings up, two frets over: '+NAMES[p]+' on fret '+(r+2)+' of the D string.'};
@@ -164,7 +164,7 @@ LEVELS[2].quiz=['chordTones','thirdOf','shapeName','earInterval','findNote'];
 LEVELS[3].quiz=['minorTones','thirdMinor','earQuality','shapeNameMinor','earInterval'];
 LEVELS[4].quiz=['octaveFret','octaveFind','octaveGap','earOctave','semisOct'];
 var PRACTICE=[
- {id:'hunt',name:'Note Hunt',desc:'Click the note you are asked for.',needs:1,lv:1,rounds:10,pool:['findNote']},
+ {id:'hunt',name:'Note Hunt',desc:'Tap the note you are asked for.',needs:1,lv:1,rounds:10,pool:['findNote']},
  {id:'names',name:'Name That Fret',desc:'Name the note under the marker.',needs:1,lv:1,rounds:10,pool:['noteAt']},
  {id:'fifths',name:'Fifth Finder',desc:'Find fifths on one string and across strings.',needs:2,lv:2,rounds:10,pool:['fifthOf','fifthFret']},
  {id:'chords',name:'Chord Builder',desc:'Spell major chords and name their shapes.',needs:3,lv:3,rounds:10,pool:['chordTones','thirdOf','shapeName']},

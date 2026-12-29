@@ -101,7 +101,7 @@ function jamShow(i,beat,bpc){
 function jamStart(){
   if(!J.seq.length) return; if(typeof recPause==='function') recPause(); J.cur=null; J.log=[]; SO.ch=[]; $('#jLog').innerHTML='';
   var ok=bkStart({bpm:J.bpm,bpc:J.bpc,bpb:J.bpb,style:J.style,seq:lpCut(J.snd),loop:true,countIn:J.count?1:0,vol:+$('#jVol').value});
-  if(!ok){toast('Audio is not available in this browser.'); return;}
+  if(!ok){toast('Sound is not available on this device.'); return;}
   J.running=true; $('#jGo').textContent='Stop'; $('#jGo').classList.remove('primary'); cancelAnimationFrame(J.raf); J.raf=requestAnimationFrame(jamTick);
 }
 /* the count is over, or was cut short: the card says again whether it is listening */

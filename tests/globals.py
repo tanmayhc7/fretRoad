@@ -27,6 +27,7 @@ def var_names(src,start):
         if m: names.append(m.group(1))
     return names
 for f in glob.glob('js/**/*.js',recursive=True):
+    if f.replace(os.sep,'/').startswith('js/vendor/'): continue   # other people's code: it runs in modules, workers or a namespace of its own
     src=open(f).read()
     for m in re.finditer(r'^function\s+(\w+)',src,re.M): defs[m.group(1)].add(f)
     for m in re.finditer(r'^var\s',src,re.M):

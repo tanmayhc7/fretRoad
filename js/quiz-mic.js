@@ -48,5 +48,5 @@ function qmHeard(n){
   if(!at){ var mm=n.midi; while(mm>OPEN[0]+FRETS) mm-=12; while(mm<OPEN[5]) mm+=12; at=niCell(mm); }
   qmSay('I heard '+n.name+'.'); if(at) onCellQ(at.s,at.f,true);
 }
-document.addEventListener('miclost',function(){ if(!QM.want||$('#v-quiz').hidden) return; qmOff(); qmSay('The microphone stopped: it was unplugged or switched off. Tap the button to go on, or click the neck.'); });
+document.addEventListener('miclost',function(){ if(!QM.want||$('#v-quiz').hidden) return; qmOff(); qmSay('The microphone stopped: it was unplugged or switched off. Tap the button to go on, or tap the neck.'); });
 $('#qMic button').addEventListener('click',qmToggle);

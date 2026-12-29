@@ -82,7 +82,7 @@ function recAttach(blob,name,fresh){
   REC.url=URL.createObjectURL(blob); var a=new Audio(); a.src=REC.url; a.preload='auto'; a.preservesPitch=true; a.webkitPreservesPitch=true; a.playbackRate=+$('#jRecRate').value; REC.audio=a;
   a.addEventListener('ended',function(){ if(lpSpan()&&!REC.tapping){ lpRec(true); recPlay(); return; } soEnd(); recPause(); }); a.addEventListener('loadedmetadata',recRender);
   a.addEventListener('pause',function(){ if(REC.audio!==a||a.ended||!a.paused||J.running) return; soEnd(); recRender(); });   /* stopped from outside: a call, headphones pulled out */
-  a.addEventListener('error',function(){ $('#jRecMsg').textContent='This browser could not play that file. Try an mp3 or m4a.'; });
+  a.addEventListener('error',function(){ $('#jRecMsg').textContent='That file could not be played here. Try an mp3 or m4a.'; });
   recRender(); if(fresh) return recAutoRun();
 }
 function recRender(){
@@ -93,7 +93,7 @@ function recRender(){
   $('#jRecUndo').hidden=!REC.tapping; $('#jRecDone').hidden=!REC.tapping; $('#jRecTap').hidden=!REC.tapping;
   $('#jRecClear').hidden=!ready||REC.tapping; $('#jRecEarly').hidden=$('#jRecLate').hidden=!ready||REC.tapping;
   if(has) $('#jRecMsg').textContent=REC.tapping?('Tap each time the chord changes: '+n+' of '+tot+' marked. Space works too. Slow the speed down if it is hard to keep up.')
-    :(ready?('Ready: '+n+' of '+tot+' changes marked. Press Play and follow the sweep across the lyrics. Click any chord to jump there.'+(n<tot?' The chart has more chords than you marked, so the rest will not light up.':''))
+    :(ready?('Ready: '+n+' of '+tot+' changes marked. Press Play and follow the sweep across the lyrics. Tap any chord to jump there.'+(n<tot?' The chart has more chords than you marked, so the rest will not light up.':''))
     :'Press "Mark the changes" and tap along once: the first tap is when the first chord starts, then one tap for every change.');
   $('#jRecPlay').textContent=has&&!REC.audio.paused?'Pause':'Play'; if(J.loop) $('#jLoopMsg').textContent=lpText(J.loop);
 }
@@ -115,7 +115,7 @@ function recPlaying(){ return !!(REC.audio&&!REC.audio.paused); }
 function recPlay(){
   if(!REC.audio) return; if(J.running) jamStop(); if(J.drill) jamEndDrill();
   if(typeof initAudio==='function') initAudio();
-  var p=REC.audio.play(); if(p&&p.catch) p.catch(function(){ $('#jRecMsg').textContent='Tap Play again: the browser wants a tap before it plays sound.'; });
+  var p=REC.audio.play(); if(p&&p.catch) p.catch(function(){ $('#jRecMsg').textContent='Tap Play again to start the sound.'; });
   if(!REC.tapping) lpRec(recIndexAt(REC.marks,REC.audio.currentTime)<(J.loop?J.loop.a:0)); SO.ch=[]; REC.idx=-2;
   cancelAnimationFrame(REC.raf); REC.raf=requestAnimationFrame(recTickLoop); recRender();
 }

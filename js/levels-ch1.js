@@ -42,7 +42,7 @@ LEVELS[0].lesson=[
   demo:function(b){for(var f=0;f<=12;f++) dOrb(b,4,f,(f===0||f===12)?'root':'scale')},
   actions:[{label:'Hear the string climb',fn:function(b){var c=[];for(var f=0;f<=12;f++)c.push([4,f]);playSeq(b,c,230)}}]},
  {title:'Twelve frets later',
-  text:"After twelve semitones the list has gone all the way around, so you land on the same note again, one octave higher. That is why fret 12 on the A string is another A. Click either A to hear how they differ.",
+  text:"After twelve semitones the list has gone all the way around, so you land on the same note again, one octave higher. That is why fret 12 on the A string is another A. Tap either A to hear how they differ.",
   demo:function(b){dOrb(b,4,0,'root'); dOrb(b,4,12,'root'); b.link([4,0],[4,12],'12 semitones = 1 octave')},
   actions:[{label:'Hear both A notes',fn:function(b){playSeq(b,[[4,0],[4,12]],700)}}]},
  {title:'Strings overlap',

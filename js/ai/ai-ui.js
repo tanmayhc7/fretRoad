@@ -50,7 +50,7 @@ function aiSettingsInto(box){
   box.innerHTML='';
   var main=aiIsMain(); if(!main) aiShareInto(box);
   var cfg=aiOwnCfg(), cur=AI.providers[cfg.provider]?cfg.provider:AI.order[0];
-  var p1=document.createElement('p'); p1.className='jsub'; p1.textContent='Requests go straight from this browser to the address you give. Only text is sent: your chat with the coach, the coach\'s notes about you (kept on this device), take reports (timing numbers), and riff notes. Never audio. Your key is stored only in this browser.';
+  var p1=document.createElement('p'); p1.className='jsub'; p1.textContent='Requests go straight from this device to the address you give. Only text is sent: your chat with the coach, the coach\'s notes about you (kept on this device), take reports (timing numbers), and riff notes. Never audio. Your key is stored only on this device.';
   var host=box; if(!main){ box=document.createElement('details'); box.className='ai-own'; box.id='aiOwn'; box.open=aiStatus(aiMeId())!=='shared'; box.innerHTML='<summary>Connect my own model</summary>'; host.appendChild(box); }
   box.appendChild(p1);
   var lab=document.createElement('label'); lab.className='fld'; lab.textContent='Provider '; var sel=document.createElement('select'); sel.id='aiProv'; AI.order.forEach(function(id){ var o=document.createElement('option'); o.value=id; o.textContent=AI.providers[id].name; if(id===cur) o.selected=true; sel.appendChild(o); }); lab.appendChild(sel); box.appendChild(lab);
@@ -61,7 +61,7 @@ function aiSettingsInto(box){
   function collect(){ var c=aiOwnCfg(); delete c.needKey; c.provider=sel.value; c.vals=c.vals||{}; var o={}; fields.querySelectorAll('input').forEach(function(i){ o[i.dataset.k]=i.value.trim(); }); c.vals[sel.value]=o; return c; }
   var note=document.createElement('p'); note.className='jsub'; note.id='aiNote'; note.textContent=aiCfgDone(cfg)?(main?'A model is set up on this device.':'Your own model is set up.'):'No model set up yet.';
   /* another player's own model takes over from the main player's, but only once it is filled in, and with Test once it has answered */
-  function keep(c){ if(!main&&!aiCfgDone(c)){ note.textContent='Something is missing: fill in the fields above first.'; return false; } if(!aiSaveCfg(c)){ note.textContent='This browser could not save it. Free up some storage, or leave private browsing, and try again.'; return false; } if(!main){ aiSharePut(aiMeId(),{use:'own'}); redrawShare(); } return true; }
+  function keep(c){ if(!main&&!aiCfgDone(c)){ note.textContent='Something is missing: fill in the fields above first.'; return false; } if(!aiSaveCfg(c)){ note.textContent='This could not be saved. Free up some storage, or leave private browsing, and try again.'; return false; } if(!main){ aiSharePut(aiMeId(),{use:'own'}); redrawShare(); } return true; }
   function redrawShare(){ if(main) return; var old=$('#aiShare',host),t=document.createElement('div'); aiShareInto(t); if(old) old.replaceWith(t.firstChild); }
   mkBtn(row,'Save','primary',function(){ if(!keep(collect())) return; note.textContent='Saved on this device.'; riffRefreshAsk(); if(typeof coachRefreshAI==='function') coachRefreshAI(); aiDailyRefresh(); });
   mkBtn(row,'Test','',function(){ var c=collect(); var was=JSON.stringify(c); if(main){ if(!keep(c)) return; } else if(!aiCfgDone(c)){ keep(c); return; } note.textContent='Asking...'; aiAsk({task:'test',system:'Reply with the single word: ready',user:'Are you there?'},main?null:c).then(function(t){

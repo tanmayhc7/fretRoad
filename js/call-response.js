@@ -20,7 +20,7 @@ function ecRound(){
   PL.items.forEach(function(_,i){ d+='<i class="'+(i<PL.i?'ok':(i===PL.i?'on':''))+'"></i>'; }); $('#pDots').innerHTML=d;
   $('#pPrompt').textContent='Listen, then play it back'; boardP.clearOrbs(); boardP.clearLinks(); ecDraw();
   var a=$('#pActs'); a.innerHTML=''; mkBtn(a,'Hear it again','',ecPlay); mkBtn(a,'Show me the notes','',ecShow); mkBtn(a,'Skip','quiet',function(){ if(!EC.busy){ EC.miss++; ecEnd(); } });
-  playSetFb(''); typeInto($('#pBubble'),'It starts on '+NAMES[EC.seq[0]%12]+'. '+(Mic.on?'Play it back on your guitar, any octave.':'Turn on the mic and play it back, or click the notes on the neck.'));
+  playSetFb(''); typeInto($('#pBubble'),'It starts on '+NAMES[EC.seq[0]%12]+'. '+(Mic.on?'Play it back on your guitar, any octave.':'Turn on the mic and play it back, or tap the notes on the neck.'));
   ecPlay();
 }
 function ecPlay(){

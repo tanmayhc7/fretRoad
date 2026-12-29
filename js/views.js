@@ -121,7 +121,7 @@ function showLesson(step){
   clearLater(); phase='lesson'; lstep=step; levelDone=false;
   var L=cur.lesson,S=L[step];
   $('#goalbox').hidden=true; $('#lessonbox').hidden=false; $('#reveal').hidden=true; $('#reveal').innerHTML='';
-  setFb('Click any fret to hear it and see its note name.');
+  setFb('Tap any fret to hear it and see its note name.');
   boardL.clearOrbs(); boardL.clearLinks();
   typeInto($('#bubble'),S.text);
   $('#lStep').textContent='Lesson '+(step+1)+' of '+L.length;

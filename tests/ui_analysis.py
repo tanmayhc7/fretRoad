@@ -65,6 +65,17 @@ with sync_playwright() as p:
     pg.evaluate("location.hash='songs'"); pg.wait_for_timeout(300)
     o=run(pg,'an44.wav'); print(o['info'])
     check('flags the wrong chord in the chart','chord 6 is written Dm' in o['info'],o['info'])
+    # syncopated strumming (D DU UDU) without drums, once read as three quarters of its tempo; an even strum and a waltz stay right
+    def strums(bpm,bpb,hits):
+        rng=np.random.default_rng(5); R=11025; spb=60/bpm; bars=int(36/(bpb*spb)); y=np.zeros(int(R*(bars*bpb*spb+2)))
+        for b in range(bars):
+            for at,v in hits:
+                t0=.5+(b*bpb+at)*spb+rng.uniform(-.008,.008); up=at%1>0
+                for j,pc in enumerate(CH[PROG[b%4]][::-1 if up else 1]):
+                    n=int(R*1.1); t=np.arange(n)/R; i=int((t0+j*.008)*R); f=440*2**((pc+48-69)/12); w=sum(np.sin(2*np.pi*f*h*t+rng.uniform(0,6))*np.exp(-(2.5+h)*t)/h for h in range(1,9)); w[:110]+=rng.uniform(-.5,.5,110); m=y[i:i+n]; m+=v*.15*w[:len(m)]
+        return [round(float(x),4) for x in y+rng.uniform(-.001,.001,len(y))]
+    for n,bpm,bpb,hits in [('syncopated strumming',126,4,[(0,1),(1,.75),(1.5,.6),(2.5,.6),(3,.75),(3.5,.6)]),('even strumming',110,4,[(0,1),(1,.6),(2,.8),(3,.6)]),('waltz strumming',100,3,[(0,1),(1,.6),(2,.6)])]:
+        r=pg.evaluate("x=>{var a=Float32Array.from(x);return anOnsetEnv(a,AN.sr).then(o=>{var b=anTempo(o.env,o.fr);return anFitBpm(anBeats(o.env,o.fr,b).times)||b})}",strums(bpm,bpb,hits)); check(n+' at %d without drums'%bpm,abs(r-bpm)<3,r)
     check('no errors',not errs,errs)
     b.close()
 print('ui_analysis:',('ALL PASS' if all(res) else 'FAILURES'))

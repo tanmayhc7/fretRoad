@@ -310,7 +310,7 @@ function sdTickAt(t){ var o=ac.createOscillator(),g=ac.createGain(); o.type='tri
 /* the click keeps time; when just listening it stays out of the way of bends and vibrato, where the pitch is what to listen for */
 function sdClickOn(D,practice){ return SD.click!==null?SD.click:(!!practice||!D.phrases.some(function(p){ return p.ev.some(function(e){ return e.bend||e.vib; }); })); }
 function sdPlay(only,practice){
-  var g=sdNow(); if(!g) return; sdStop(); initAudio(); if(!ac){ toast('This browser cannot play sound.'); return; } audioWake(); if(!soundOn) toast('Sound is off. Turn it on in the top bar to hear the demo.');
+  var g=sdNow(); if(!g) return; sdStop(); initAudio(); if(!ac){ toast('Sound is not available on this device.'); return; } audioWake(); if(!soundOn) toast('Sound is off. Turn it on in the top bar to hear the demo.');
   /* one exercise sounds at a time */
   if(MT.on) metroStop(); if(W.timer||FA.playing||(window.PK&&PK.playing)) warmStop();
   SD.only=only===undefined||only===null?-1:only; SD.at=-1; var spb=60/sdBpm(g),T=sdLay(g.D,spb,SD.only),lead=practice?4:0;

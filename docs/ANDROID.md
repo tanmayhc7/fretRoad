@@ -64,7 +64,7 @@ with the same key. If the key is lost, everyone has to uninstall, which erases t
 | Screen | Stays on for ten minutes after your last touch, since both hands are on the guitar. |
 | Source and feedback links | Open in your browser. |
 | Chromecast, voice input, reading aloud, reminder notifications | Not available in a web view. Use the calendar event for reminders. |
-| PDF and photo import | Needs a network connection. |
+| PDF and photo import | Works offline: the readers are in the app (`js/vendor/`). |
 | AI model on the phone itself | Works over `http://localhost`. Any other address must be https. |
 
 ## Device checklist

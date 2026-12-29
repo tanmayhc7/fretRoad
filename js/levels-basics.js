@@ -23,8 +23,8 @@ var FS_OPEN6=[[5,0],[4,0],[3,0],[2,0],[1,0],[0,0]];
 
 LEVELS.push(
 makeLevel({id:20,title:'Meet the Strings',desc:'Pluck all six open strings.',frets:[0,0],goal:[4,9,2,7,11],unit:'open strings found',
-  want:'We want an open string.',outMsg:'Click the open strings, the spots at the nut, before the first fret.',chime:[40,45,50,55,59,64],
-  pre:'Now pluck all six open strings. Click the spot at the end of each string, just before the first fret.',
+  want:'We want an open string.',outMsg:'Tap the open strings, the spots at the nut, before the first fret.',chime:[40,45,50,55,59,64],
+  pre:'Now pluck all six open strings. Tap the spot at the end of each string, just before the first fret.',
   post:'Six strings, five different names. The low E and the high E share a name because they sound two octaves apart: one thick and low, one thin and high.',
   lesson:[
    {title:'Parts of the guitar',text:'The strings run from the tuning pegs on the headstock, over the nut, down the neck and over the frets, to the bridge on the body. The frets are the metal bars across the neck, and the numbers under the board count them from the headstock. You will spend most of your time between the nut and the twelfth fret.',
@@ -36,7 +36,7 @@ makeLevel({id:20,title:'Meet the Strings',desc:'Pluck all six open strings.',fre
    {title:'Six strings',text:'A guitar has six strings. From the thickest to the thinnest they are E, A, D, G, B and E. A rhyme helps: Eddie Ate Dynamite, Good Bye Eddie. The thickest is called the low E and the thinnest is the high E. Press the buttons to hear them.',
     demo:function(b){b.clearOrbs(); b.clearLinks(); for(var s=0;s<6;s++) dOrb(b,s,0,(s===0||s===5)?'root':'scale')},
     actions:[{label:'Hear them low to high',fn:function(b){playSeq(b,[[5,0],[4,0],[3,0],[2,0],[1,0],[0,0]],520)}},{label:'Strum all six',fn:function(b){playTogether(FS_OPEN6)}}]},
-   {title:'Numbered from the thin end',text:'Strings also have numbers, and the numbers run the other way. String 1 is the thinnest, the high E. String 6 is the thickest, the low E. Chord charts and tab use these numbers, so it is worth learning them now. Click any string to hear it.',
+   {title:'Numbered from the thin end',text:'Strings also have numbers, and the numbers run the other way. String 1 is the thinnest, the high E. String 6 is the thickest, the low E. Chord charts and tab use these numbers, so it is worth learning them now. Tap any string to hear it.',
     demo:function(b){b.clearOrbs(); b.clearLinks(); for(var s=0;s<6;s++) dOrb(b,s,0,'scale',String(s+1))},
     actions:[{label:'Hear string 1',fn:function(b){playSeq(b,[[0,0]],0,function(){return '1'})}},{label:'Hear string 6',fn:function(b){playSeq(b,[[5,0]],0,function(){return '6'})}}]},
    {title:'High and low',text:'High and low mean pitch, not position. The thickest string sounds lowest, and it sits closest to your chin when you hold the guitar. Tab and the board below draw the thin high E on top and the thick low E at the bottom, which feels upside down until you have seen it a few times.',

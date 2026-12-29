@@ -8,7 +8,7 @@ function playSetFb(msg,kind){var f=$('#pFb'); f.textContent=msg||''; f.className
 function micUI(on,msg){
   $('#micBtn').textContent=on?'Mic is on':'Turn on the mic'; $('#micBtn').disabled=false; $('#micBtn').classList.toggle('primary',!on);
   if(msg&&!/^(call|bend|tune|rhythm)$/.test((PL.mod||{}).kind)) msg+=' You can still tap "I played it" to check yourself.';
-  $('#micState').textContent=msg||(on?'Listening. Play near the mic, one note at a time.':(PL.mod&&PL.mod.kind==='call'?'Off. You can still click the notes on the neck.':(PL.mod&&PL.mod.kind==='bend'?'Off. You can still compare your bend with the target by ear.':'Off. You can still tap "I played it" to check yourself.')));
+  $('#micState').textContent=msg||(on?'Listening. Play near the mic, one note at a time.':(PL.mod&&PL.mod.kind==='call'?'Off. You can still tap the notes on the neck.':(PL.mod&&PL.mod.kind==='bend'?'Off. You can still compare your bend with the target by ear.':'Off. You can still tap "I played it" to check yourself.')));
 }
 function showPlay(M0){
   leavePlay(); PL.mod=M0; showView('play'); updateStat();

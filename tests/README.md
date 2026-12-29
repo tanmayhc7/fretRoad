@@ -53,6 +53,7 @@ python3 ui_whole_hunt_qa.py  # whole app: regression checks for the bug hunt of 
 python3 ui_whole_hunt2_qa.py # whole app: regression checks for the bug hunt of 2026-12-25
 python3 ui_whole_hunt3_qa.py # whole app: regression checks for the third bug hunt, 2026-12-25
 python3 ui_recording.py     # play along with an audio file: mark changes, follow, reload
+python3 ui_import.py        # import a real PDF, a picture and a scanned PDF with the bundled readers and no network
 python3 ui_ocr.py           # picture import: word boxes -> chords-over-lyrics text (synthetic)
 python3 ui_strum.py         # strum check fed a C chord and a wrong chord
 python3 ui_prefs.py         # daily practice and calendar, sandbox chord shapes, theme, left-handed

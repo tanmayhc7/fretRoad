@@ -45,6 +45,7 @@ What the app does for review, in `js/ios-app.js` unless said otherwise:
 - **Film characters (5.2.1).** The guides are called Dev and Noor in the iPhone app, with no mention of *Rockstar*. The website keeps the tribute.
 - **AI models (5.1.2).** The app asks before anything is sent to a model, and names the address. A new address asks again.
 - **Beta (2.2).** No "beta" labels.
+- **No downloaded code (2.5.2).** The PDF and photo readers are in the app (`js/vendor/`), not loaded from the network.
 - **Login (4.8, 5.1.1).** Sign in with Apple sits beside Google, and Settings > Account deletes the account.
 - **Privacy.** `ios/FretRoad/PrivacyInfo.xcprivacy` lists what an account stores. Keep it, `privacy.html` and the App Store answers the same.
 
@@ -52,8 +53,6 @@ Still worth knowing:
 
 - **Minimum functionality (4.2).** Review can reject apps that look like a repackaged website. Offline
   play and the mic drills are the points to describe in the review notes.
-- **Downloaded code (2.5.2).** PDF and photo import load pdf.js and Tesseract from a CDN. Bundling them
-  in the app would remove that risk.
 - **Licence.** fretRoad is AGPL-3.0 and App Store terms can conflict with GPL-family licences. As the
   copyright holder you can distribute it yourself; consider adding an explicit App Store exception to
   the licence, especially before accepting outside contributions.
@@ -69,7 +68,7 @@ Still worth knowing:
 | Source and feedback links | Open in Safari. |
 | Chromecast | Not available; the TV setting is hidden. |
 | Daily reminder | A real iPhone notification, also while the app is closed (`ios/FretRoad/Reminder.swift`). It skips days already practised, opens the daily practice when tapped, and is planned 60 days ahead each time the app is opened. It belongs to the device and does not sync. |
-| PDF and photo import | Needs a network connection. |
+| PDF and photo import | Works offline: the readers are in the app (`js/vendor/`). |
 
 ## Device checklist
 

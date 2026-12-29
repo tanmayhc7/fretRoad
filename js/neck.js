@@ -46,7 +46,7 @@ function nkTopics(){
 /* ---------- the review ---------- */
 function nkAsk(s,f){
   var p=pcOf(s,f),q,find=f>0&&f<FRETS&&Math.random()<.5;   /* the open string and fret 12 share a name, so they are always asked by place */
-  if(find) q={kind:'click',key:'findNote',prompt:'Click a '+NAMES[p]+' on the '+SNAME[s]+' string.',click:{s:s,pc:p},after:[{s:s,f:f,kind:'found',label:NAMES[p]}],explain:NAMES[p]+' is at fret '+f+' on the '+SNAME[s]+' string.'};
+  if(find) q={kind:'click',key:'findNote',prompt:'Tap '+aNote(p)+' on the '+SNAME[s]+' string.',click:{s:s,pc:p},after:[{s:s,f:f,kind:'found',label:NAMES[p]}],explain:NAMES[p]+' is at fret '+f+' on the '+SNAME[s]+' string.'};
   else q={key:'noteAt',prompt:f?'Which note is on fret '+f+' of the '+SNAME[s]+' string?':'Which note is the open string '+(s+1)+'? String 1 is the thinnest.',
     board:[{s:s,f:f,kind:'ghost',label:'?',reveal:{kind:'found',label:NAMES[p]}}],choices:noteChoices(p),
     explain:f?'Fret '+f+' is '+f+' semitone'+(f===1?'':'s')+' above the open '+NAMES[pcOf(s,0)]+', which makes it '+NAMES[p]+'.':'Open, it is '+NAMES[p]+'.'};
@@ -94,7 +94,7 @@ function nkShow(){
   if(due||fresh) mkBtn(a,due?'Review now':(n['new']===n.all?'Start':'Learn new notes'),'primary',function(){ location.hash='neckreview'; });
   if(!due&&n.learn+n.known) mkBtn(a,'Practise anyway','',function(){ location.hash='neckextra'; });
   ['known','learn','due','new'].forEach(function(k){ $('#nkKey .nk-'+k+' b').textContent=n[k]; });
-  $('#nkSay').textContent='Click any place on the neck to hear it and see how well you know it.';
+  $('#nkSay').textContent='Tap any place on the neck to hear it and see how well you know it.';
 }
 function nkTell(s,f){
   var e=nkGet(s,f),st=nkState(s,f),where=f?'fret '+f+' on the '+SNAME[s]+' string':'the open '+SNAME[s]+' string',p=$('#nkSay');

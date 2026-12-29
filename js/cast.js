@@ -21,7 +21,7 @@ function castDaily(){
 }
 function castStopShow(){ castSend({t:'lobby'}); }
 function castUpdateUi(){
-  var on=castConnected(), b=document.getElementById('castBtn'); if(b){ b.hidden=!CAST.ready; b.classList.toggle('on',on); b.setAttribute('aria-pressed',on?'true':'false'); b.title=on?'Casting to the TV. Click to stop.':'Show on the TV (Chromecast)'; }
+  var on=castConnected(), b=document.getElementById('castBtn'); if(b){ b.hidden=!CAST.ready; b.classList.toggle('on',on); b.setAttribute('aria-pressed',on?'true':'false'); b.title=on?'Casting to the TV. Tap to stop.':'Show on the TV (Chromecast)'; }
   document.querySelectorAll('.cast-only').forEach(function(e){ e.hidden=!on; });
 }
 function castToggle(){
