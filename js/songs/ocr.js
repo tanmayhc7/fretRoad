@@ -49,6 +49,8 @@ function ocrChordLineFix(ln){
   return ln.replace(/\S+/g,function(t){ return ocrLooksChord(t)?t:t.charAt(0).toUpperCase()+t.slice(1); });
 }
 function ocrWordsToText(words){
+  /* a chord C standing alone can come back as "Cc": the two letters have one shape. No word or chord is written that way */
+  words=(words||[]).map(function(w){ return w.text==='Cc'?Object.assign({},w,{text:'C'}):w; });
   /* keep everything the engine found except short, doubtful scraps (logos and smudges) */
   var ws=(words||[]).filter(function(w){ if(!w.text) return false; var low=!(w.conf===undefined||isNaN(w.conf))&&w.conf<30;
     return !(low&&w.text.length<=3&&!ocrLooksChord(w.text.charAt(0).toUpperCase()+w.text.slice(1))); });
