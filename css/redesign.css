@@ -209,3 +209,11 @@ html.light .storycard .who,html.light .where,html.light .who.mentor,html.light #
 html.light .fbfoot{background:linear-gradient(180deg,transparent,rgba(255,255,255,.55))}
 html.light .co-in textarea{background:rgba(255,255,255,.8)}
 html.light .co-form select{background-color:rgba(255,255,255,.8)}html.light .co-form select option{background:#fff;color:#1c2033}
+
+/* the options at the foot of the map: see-through ovals: the scenery behind them is blurred and dimmed, so the white words read over any scenery behind them */
+.foot>span{flex-basis:100%}
+.foot{gap:10px}
+.foot .btn,.fbfoot .btn{border-radius:999px;border:1.5px solid rgba(255,255,255,.6);background:rgba(255,255,255,.2);color:#fff;-webkit-backdrop-filter:blur(14px) brightness(.55);backdrop-filter:blur(14px) brightness(.55);padding:9px 18px;min-height:44px}
+.foot .btn:hover,.fbfoot .btn:hover{background:rgba(255,255,255,.28);border-color:var(--brass,#f2c14e)}
+html.light .foot .btn,html.light .fbfoot .btn{background:rgba(255,255,255,.94);border-color:rgba(28,32,51,.5);color:#1c2033;-webkit-backdrop-filter:none;backdrop-filter:none}
+html.light .foot .btn:hover,html.light .fbfoot .btn:hover{background:#fff;border-color:#1c2033}

@@ -22,6 +22,8 @@ with sync_playwright() as p:
     check('every pattern parses and fills whole beats',all(isinstance(v,int) and v>0 for v in r.values()),r)
     check('every chord exists',pg.evaluate("__FRETROAD_TEST.PICK_DRILLS.every(function(m){return m.chords.every(function(c){return !!PK_CHORDS[c]})})"))
     # open a strum drill
+    more=pg.locator('#modsBeginner + .mods-more')
+    if more.count() and not pg.locator('.mod[data-id="strumfolk"]').is_visible(): more.click()   # a stage the player has left behind is folded
     pg.locator('.mod[data-id="strumfolk"]').click(); pg.wait_for_selector('#v-path:not([hidden]) #pkGrid .pk-cell')
     check('header metronome hidden, box at the top right',not pg.locator('#metroBtn').is_visible() and pg.evaluate("(()=>{var r=document.querySelector('#drMetro').getBoundingClientRect(); return r.left>innerWidth/2&&r.top<260})()"))
     check('chord shape is lit on the board (G: 5 sounding strings + muted none)',pg.locator('#boardK .orb').count()==6,pg.locator('#boardK .orb').count())
