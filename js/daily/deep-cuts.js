@@ -4,7 +4,8 @@
    used today. */
 var DC={L:null,i:0,left:0,t:0,last:0,on:false,wrong:0,shown:0},DC_SECS=25;
 var DC_LV=[{n:'Radio hit',p:10,e:'📻'},{n:'Album track',p:25,e:'💿'},{n:'B-side',p:50,e:'📼'},{n:'Deep cut',p:100,e:'💎'}];
-var DC_CQ={'':0,'m':0,'5':1,'7':1,'m7':1,'sus2':1,'sus4':1,'dim':1,'maj7':2,'6':2,'m6':2,'add9':2,'9':2,'aug':2,'m9':3,'dim7':3,'m7b5':3,'7sus4':3};
+var DC_CQ={'':0,'m':0,'5':1,'7':1,'m7':1,'sus2':1,'sus4':1,'dim':1,'maj7':2,'6':2,'m6':2,'add9':2,'9':2,'aug':2,'m9':3,'dim7':3,'m7b5':3,'7sus4':3,'maj9':3,'11':3,'13':3,'m11':3,'mmaj7':3,'69':3,'7#9':3,'7b9':3};
+var DC_QALIAS={'ma7':'maj7','ma9':'maj9','M9':'maj9','△':'maj7','△7':'maj7','mi':'m','mi7':'m7','mM7':'mmaj7','m/maj7':'mmaj7','-maj7':'mmaj7','6/9':'69','6add9':'69','7+9':'7#9','7-9':'7b9'};
 var DC_SQ={'major':0,'natural minor':0,'major pentatonic':1,'minor pentatonic':1,'blues':1,'dorian':2,'mixolydian':2,'harmonic minor':2,'major blues':2};
 function dcSharp(pc){ return NAMES[pc].length>1?1:0; }
 function dcLv(n){ return Math.max(0,Math.min(3,n)); }
@@ -19,7 +20,7 @@ function dcFair(p){ var l=dcAll(p).map(function(x){ return x.lv; }); return l.in
 function dcPools(){
   if(DC_POOL) return DC_POOL; var P={neck:[],chord:[],chord2:[],scale:[],key:[],keym:[]},a,d;
   function two(kind,word,b){ return {kind:kind,pcs:[a,b],text:'Name a '+word+' with both '+dgNote(a)+' and '+dgNote(b)+' in it.'}; }
-  function key(k,m){ return {kind:'key',key:k,minor:m,pcs:[],text:'Name a chord that fits the key of '+dgSpell(k,CHORD_Q[m?'m':''])[0]+(m?' minor':' major')+'.'}; }
+  function key(k,m){ return {kind:'key',key:k,minor:m,pcs:[],text:'Name a chord that fits the key of '+dgSpell(k,DG_Q[m?'m':''])[0]+(m?' minor':' major')+'.'}; }
   for(a=0;a<12;a++){ P.neck.push({kind:'neck',pcs:[a],text:'Tap a '+dgNote(a)+' on the neck.'}); P.chord.push({kind:'chord',pcs:[a],text:'Name a chord with '+dgNote(a)+' in it.'});
     for(d=3;d<6;d++){ P.scale.push(two('scale','scale',(a+d)%12)); P.chord2.push(two('chord','chord',(a+d)%12)); } }
   [0,7,2,9,4,5,10,3].forEach(function(k){ P.key.push(key(k,false)); }); [9,4,11,2,7,6,0].forEach(function(k){ P.keym.push(key(k,true)); });
@@ -29,15 +30,15 @@ function dcSet(n){ var P=dcPools(); return [dgTurn(P.neck,2*n,11,3),dgTurn(P.cho
 
 /* ---------- reading what was typed ---------- */
 function dcRoot(t){
-  var m=/^([a-g])(?:(#|♯|b|♭)|[\s-]*(sharp|flat))?\s*(.*)$/i.exec(t.trim()); if(!m) return null;
-  var a=m[2]||m[3]||'',d=!a?0:(/^(#|♯|sharp)$/i.test(a)?1:-1); return {r:(NOTE_PC[m[1].toUpperCase()]+d+12)%12,rest:m[4]};
+  var m=/^([a-g])(?:\s*(#|♯|♭)|(b)|[\s-]*(sharp|flat))?\s*(.*)$/i.exec(t.replace(/[\s.,!?]+$/,'').trim()); if(!m) return null;
+  var a=m[2]||m[3]||m[4]||'',d=!a?0:(/^(#|♯|sharp)$/i.test(a)?1:-1); return {r:(NOTE_PC[m[1].toUpperCase()]+d+12)%12,rest:m[5]};
 }
 function dcChord(t){
   var R=dcRoot(t); if(!R) return null; var q=R.rest.replace(/^-(?=\d|$)/,'m').replace(/♭/g,'b').replace(/♯/g,'#').replace(/\s*chord\s*$/i,'').replace(/seventh|seven/ig,'7').replace(/flat\s*(five|5)/i,'b5')
-    .replace(/half[\s-]*dim(inished)?\s*7?/i,'m7b5').replace(/dim(inished)?/i,'dim').replace(/aug(mented)?/i,'aug').replace(/^maj(or)?/i,'maj').replace(/^min(or)?/i,'m').replace(/^dom(inant)?\s*7?/i,'7').replace(/^power/i,'5').replace(/^sus(pended)?/i,'sus').replace(/^add/i,'add').replace(/[\s-]+/g,'');
-  q=normQuality(q); return q===null||!Object.prototype.hasOwnProperty.call(DC_CQ,q)?null:{r:R.r,q:q};
+    .replace(/half[\s-]*dim(inished)?\s*7?/i,'m7b5').replace(/dim(inished)?/i,'dim').replace(/aug(mented)?/i,'aug').replace(/maj(or)?/i,'maj').replace(/^min(or)?/i,'m').replace(/[()]/g,'').replace(/^dom(inant)?\s*7?/i,'7').replace(/^power/i,'5').replace(/^sus(pended)?/i,'sus').replace(/^add/i,'add').replace(/[\s-]+/g,'');
+  if(Object.prototype.hasOwnProperty.call(DC_QALIAS,q)) q=DC_QALIAS[q]; else if(!Object.prototype.hasOwnProperty.call(DC_CQ,q)) q=normQuality(q); return q===null||!Object.prototype.hasOwnProperty.call(DC_CQ,q)?null:{r:R.r,q:q};
 }
-var DC_SALIAS={'':'major','m':'natural minor','minor':'natural minor','aeolian':'natural minor','ionian':'major','pentatonic':'major pentatonic','pentatonic major':'major pentatonic','pentatonic minor':'minor pentatonic','minor blues':'blues','m pentatonic':'minor pentatonic','m blues':'blues','m harmonic':'harmonic minor','m melodic':'melodic minor','diminished':'diminished (whole-half)','whole half diminished':'diminished (whole-half)','half whole diminished':'diminished (half-whole)','wholetone':'whole tone','maj':'major','min':'natural minor'};
+var DC_SALIAS={'':'major','m':'natural minor','minor':'natural minor','aeolian':'natural minor','ionian':'major','pentatonic':'major pentatonic','pentatonic major':'major pentatonic','pentatonic minor':'minor pentatonic','minor blues':'blues','blues minor':'blues','blues major':'major blues','m pentatonic':'minor pentatonic','m blues':'blues','m harmonic':'harmonic minor','m melodic':'melodic minor','diminished':'diminished (whole-half)','whole half diminished':'diminished (whole-half)','half whole diminished':'diminished (half-whole)','wholetone':'whole tone','maj':'major','min':'natural minor'};
 function dcScale(t){
   var R=dcRoot(t); if(!R) return null; var n=R.rest.toLowerCase().replace(/\s*(scale|mode|key)\s*$/,'').replace(/[-()]/g,' ').replace(/\bpent\b/,'pentatonic').replace(/\bmin\b/,'minor').replace(/\bmaj\b/,'major').replace(/\s+/g,' ').trim();
   if(Object.prototype.hasOwnProperty.call(DC_SALIAS,n)) n=DC_SALIAS[n]; else if(n==='diminished whole half') n='diminished (whole-half)'; else if(n==='diminished half whole') n='diminished (half-whole)';
@@ -57,13 +58,13 @@ function dcJudge(p,x,used,wrong){
     if(!dcHas(sp,sc.r,p.pcs)) return {ok:false,name:name,why:dcMiss(name,sp,sc.r,p.pcs)};
     lv=(Object.prototype.hasOwnProperty.call(DC_SQ,sc.k)?DC_SQ[sc.k]:3)+dcSharp(sc.r);
   } else {
-    var c=dcChord(x); if(!c) return null; var iv=CHORD_Q[c.q]; name=dgChord(c.r,c.q); id='#'+c.r+' '+c.q;
+    var c=dcChord(x); if(!c) return null; var iv=DG_Q[c.q]; name=dgChord(c.r,c.q); id='#'+c.r+' '+c.q;
     if(p.kind==='key'){ var K=SCL[p.minor?'natural minor':'major'].iv.map(function(i){ return (p.key+i)%12; }),out=iv.map(function(i){ return (c.r+i)%12; }).filter(function(n){ return K.indexOf(n)<0; });
       if(out.length) return {ok:false,name:name,why:name+' has '+dgAnd(out.map(dgNote))+', outside the key.'};
       lv=DC_CQ[c.q]+([0,5,7].indexOf((c.r-p.key+12)%12)>-1?0:1); }
     else { if(!dcHas(iv,c.r,p.pcs)) return {ok:false,name:name,why:dcMiss(name,iv,c.r,p.pcs)};
       lv=DC_CQ[c.q]+dcSharp(c.r)-(p.pcs.length===1&&p.pcs[0]===c.r?1:0); }
-    again=U.some(function(u){ return u.charAt(0)==='#'&&u.split(' ')[1]===c.q; }); if(again&&dcLv(lv)>0) why='You already used '+({'':'a major chord','m':'a minor chord','5':'a power chord'}[c.q]||'a '+c.q.replace('b5','♭5')+' chord')+' today, so it counts one level lower.';
+    again=U.some(function(u){ return u.charAt(0)==='#'&&u.split(' ')[1]===c.q; }); if(again&&dcLv(lv)>0) why='You already used '+({'':'a major chord','m':'a minor chord','5':'a power chord'}[c.q]||(/^(11|m(?!aj))/.test(c.q)?'an ':'a ')+dgQ(c.q)+' chord')+' today, so it counts one level lower.';
   }
   lv=dcLv(dcLv(lv)-(again?1:0)-(wrong||0)); return {ok:true,lv:lv,name:name,why:why,id:id};
 }
@@ -101,9 +102,10 @@ function dcAsk(){
   DC.wrong=0; DC.left=DC_SECS*1000; DC.last=DC.shown=Date.now(); DC.on=true; if(!rec.calm) DC.t=setInterval(dcTick,100);
   if(p.kind==='neck') h.focus({preventScroll:true}); else $('#dcIn').focus({preventScroll:true});
 }
-/* the clock waits while the page is in the background */
+/* the clock waits while the page is in the background or Settings, the story picker or the feedback form lies over it */
+function dcCovered(){ return ['#prefOverlay','#storyOverlay','#fbOverlay'].some(function(x){ var o=$(x); return !!o&&!o.hidden; }); }
 function dcTick(){
-  var now=Date.now(),d=Math.max(0,Math.min(1000,now-DC.last)); DC.last=now; if(document.hidden||!DC.on) return; DC.left-=d; var b=$('#dgTop .dg-time'); if(!b) return;
+  var now=Date.now(),d=Math.max(0,Math.min(1000,now-DC.last)); DC.last=now; if(document.hidden||!DC.on||dcCovered()) return; DC.left-=d; var b=$('#dgTop .dg-time'); if(!b) return;
   b.firstChild.style.width=Math.max(0,DC.left/DC_SECS/10)+'%'; b.lastChild.textContent=Math.max(0,Math.ceil(DC.left/1000)); b.classList.toggle('low',DC.left<6000); if(DC.left<=0) dcSettle(null,true);
 }
 function dcStop(){ clearInterval(DC.t); DC.t=0; DC.on=false; }
@@ -127,10 +129,10 @@ function dcSettle(j,late,x){
   var all=dcAll(p),r=srand(DG.n*31+DC.i*977+5); r(); r(); function ex(lv){ var l=all.filter(function(o){ return o.lv===lv; }); return l.length?l[Math.floor(r()*l.length)]:null; }
   var hi=ex(3),lo=ex(0),say=[]; if(!j&&lo) say.push('An easy one: '+dcTell(p,lo)+'.'); if(hi&&(!j||j.lv<3)) say.push('A deep cut: '+dcTell(p,hi)+'.'); if(say.length) top.insertBefore(dgEl('p','dg-tip',say.join(' ')),a);
   if(p.kind==='neck'&&boardG) all.forEach(function(o){ if(j&&j.id==='@'+o.x.s+','+o.x.f) return; boardG.orb('x'+o.x.s+','+o.x.f,{s:o.x.s,f:o.x.f,kind:'ghost',label:NAMES[p.pcs[0]]}); });
-  var n=mkBtn(a,DC.i<6?'Next question':'See your score','primary',dcAsk); n.focus({preventScroll:true});
+  var n=mkBtn(a,DC.i<6?'Next question':'See your score','primary',dcAsk); n.addEventListener('keydown',function(e){ if(e.repeat) e.preventDefault(); }); n.focus({preventScroll:true});   /* an Enter key still held from the answer must not skip the explanation */
 }
 function dcTell(p,o){
-  if(p.kind==='neck') return o.name.replace(/^[^,]*, /,''); if(p.kind==='scale') return o.name; var c=dcChord(o.x); return o.name+' ('+dgSpell(c.r,CHORD_Q[c.q]).join(' ')+')';
+  if(p.kind==='neck') return o.name.replace(/^[^,]*, /,''); if(p.kind==='scale') return o.name; var c=dcChord(o.x); return o.name+' ('+dgSpell(c.r,DG_Q[c.q]).join(' ')+')';
 }
 function dcDone(){ if(!dgOver(DG.day,'c')) dgFinish('c',1); dcEnd(); }
 function dcEnd(){

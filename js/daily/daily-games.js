@@ -32,7 +32,9 @@ function dgTurn(L,k,salt,gap){
 }
 
 /* ---------- names: one letter per chord tone, so E♭ minor reads E♭ G♭ B♭ ---------- */
-var DG_DEG={0:0,2:1,3:2,4:2,5:3,6:4,7:4,8:4,9:5,10:6,11:6,14:1};
+/* the app's chords, and the bigger ones a player may well name */
+var DG_Q=Object.assign({},CHORD_Q,{'maj9':[0,4,7,11,14],'11':[0,4,7,10,14,17],'13':[0,4,7,10,14,21],'m11':[0,3,7,10,14,17],'mmaj7':[0,3,7,11],'69':[0,4,7,9,14],'7#9':[0,4,7,10,15],'7b9':[0,4,7,10,13]});
+var DG_DEG={13:1,15:1,17:3,21:5,0:0,2:1,3:2,4:2,5:3,6:4,7:4,8:4,9:5,10:6,11:6,14:1};
 function dgAcc(L,pc){ return ((pc-NOTE_PC[L]+18)%12)-6; }
 function dgSign(d){ return d===2?'♯♯':d===1?'♯':d===-1?'♭':d===-2?'♭♭':''; }
 function dgSpell(root,iv){
@@ -43,13 +45,16 @@ function dgSpell(root,iv){
 }
 /* a black key has two names and the player may know either */
 function dgNote(pc){ var s=NAMES[pc]; return s.length>1?s+'/'+'CDEFGAB'['CDEFGAB'.indexOf(s[0])+1]+'♭':s; }
-function dgChord(root,q){ return dgSpell(root,CHORD_Q[q])[0]+q.replace('b5','♭5'); }
+function dgChord(root,q){ return dgSpell(root,DG_Q[q])[0]+dgQ(q); }
+function dgQ(q){ return q==='69'?'6/9':q==='mmaj7'?'m(maj7)':q.replace(/b(\d)/,'♭$1').replace(/#(\d)/,'♯$1'); }
 function dgAnd(l){ return l.length<2?l.join(''):l.slice(0,-1).join(', ')+' and '+l[l.length-1]; }
-function dgPlay(root,q,at){ var b=48+(root+12)%12; CHORD_Q[q].forEach(function(i,n){ pluck(b+i,(at||0)+n*.07,.6); }); pluck(b+12,(at||0)+CHORD_Q[q].length*.07,.5); }
+function dgPlay(root,q,at){ var b=48+(root+12)%12; DG_Q[q].forEach(function(i,n){ pluck(b+i,(at||0)+n*.07,.6); }); pluck(b+12,(at||0)+DG_Q[q].length*.07,.5); }
 
 /* ---------- the screen ---------- */
 function dgEl(tag,cls,text){ var e=document.createElement(tag); if(cls) e.className=cls; if(text!==undefined) e.textContent=text; return e; }
-function dgBoard(on){ $('#boardG').hidden=!on; if(!on) return null; if(!boardG) boardG=createBoard($('#boardG'),function(s,f){ if(DG.game==='fusion') fuTap(s,f); else dcTap(s,f); }); boardG.clearOrbs(); return boardG; }
+function dgBoard(on){ $('#boardG').hidden=!on; if(!on) return null; if(!boardG) boardG=createBoard($('#boardG'),function(s,f){ if(DG.game==='fusion') fuTap(s,f); else dcTap(s,f); }); boardG.clearOrbs(); dgMarks([]); return boardG; }
+/* a screen reader hears which places are marked */
+function dgMarks(cells){ document.querySelectorAll('#boardG .hit').forEach(function(h){ var t=SNAME[+h.dataset.s]+' string, '+(+h.dataset.f?'fret '+h.dataset.f:'open'); h.setAttribute('aria-label',t+(cells.some(function(c){ return c.s===+h.dataset.s&&c.f===+h.dataset.f; })?', in the mix':'')); }); }
 function dgOpen(game){
   showView('daily'); updateStat(); var g=DG_GAMES[game]; DG.game=game; DG.day=dayKey(); DG.n=dayIndex(new Date());
   $('#dgTitle').textContent=g.name; $('#dgWhere').textContent=dgDate(DG.day); $('#dgTop').innerHTML=''; $('#dgBot').innerHTML='';

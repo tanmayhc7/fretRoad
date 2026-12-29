@@ -43,7 +43,7 @@ function fuDraw(){
   var A=P.pair.map(fuPcs);
   P.cells.forEach(function(c){ var x=[0,1].filter(function(i){ return (st.hit[i]||st.over)&&A[i].indexOf(c.pc)>-1; });
     B.orb('g'+c.s+','+c.f,{s:c.s,f:c.f,kind:x.length>1?'root dg-both':(x.length?(x[0]?'root':'found'):'ghost'),label:x.length||FU.seen[c.s+','+c.f]?NAMES[c.pc]:''}); });
-  var sl=dgEl('div','dg-slots'); P.pair.forEach(function(c,i){ var on=st.hit[i],b=dgEl('div','dg-slot s'+i+(on?' on':(st.over?' lost':'')),on||st.over?fuName(c):'?'); if(!on&&!st.over) b.setAttribute('aria-label','Chord '+(i+1)+', not found yet'); sl.appendChild(b); }); top.appendChild(sl);
+  dgMarks(P.cells); var sl=dgEl('div','dg-slots'); P.pair.forEach(function(c,i){ var on=st.hit[i],b=dgEl('div','dg-slot s'+i+(on?' on':(st.over?' lost':'')),on||st.over?fuName(c):'?'); if(!on&&!st.over) b.setAttribute('aria-label','Chord '+(i+1)+', not found yet'); sl.appendChild(b); }); top.appendChild(sl);
   var m=dgEl('p','dg-left',st.over?'':(FU_MAX-st.miss.length)+(FU_MAX-st.miss.length===1?' wrong guess':' wrong guesses')+' left'); if(!st.over) top.appendChild(m);
   if(st.over) return fuEnd(st);
   var fb=dgEl('p','dg-say',FU.say); fb.setAttribute('role','status'); bot.appendChild(fb);
@@ -62,7 +62,7 @@ function fuPick(){
 }
 function fuTap(s,f){
   var pc=pcOf(s,f),k='g'+s+','+f,c=FU.P.cells.some(function(x){ return x.s===s&&x.f===f; }); pluck(OPEN[s]+f); boardG.vib(s); if(!c) return; FU.seen[s+','+f]=1;
-  if(!$('#dgBot .dg-say')) return; var hitAll=fuState(),known=[0,1].some(function(i){ return hitAll.hit[i]&&fuPcs(FU.P.pair[i]).indexOf(pc)>-1; }); if(!known) boardG.orb(k,{s:s,f:f,kind:'ghost',label:NAMES[pc]});
+  if(!$('#dgBot .dg-say')) return; $('#dgBot .dg-say').textContent='That is '+dgNote(pc)+'.'; var hitAll=fuState(),known=[0,1].some(function(i){ return hitAll.hit[i]&&fuPcs(FU.P.pair[i]).indexOf(pc)>-1; }); if(!known) boardG.orb(k,{s:s,f:f,kind:'ghost',label:NAMES[pc]});
 }
 function fuGuess(){
   var c={r:FU.root,q:FU.q},code=fuCode(c),rec=dgRec(DG.day,'f'),st=fuState(); if(FU.root<0||st.over) return;
