@@ -90,6 +90,7 @@ function dcIntro(r){
 }
 function dcAsk(){
   var rec=dgRec(DG.day,'c'); DC.i=rec.t.length; if(DC.i>=7||dgOver(DG.day,'c')) return dcDone(); var p=DC.L[DC.i],top=$('#dgTop'),bot=$('#dgBot'),B=dgBoard(p.kind==='neck'); top.innerHTML=''; bot.innerHTML=''; $('#dgLead').textContent='';
+  $('#v-daily').classList.add('dg-ask');   /* on a phone the title steps aside, so the answer row stays above the keyboard */
   var m=dgEl('div','lesson-meta'); m.appendChild(dgEl('span','','Question '+(DC.i+1)+' of 7')); m.appendChild(dgEl('span','','Score '+dcScore(rec.t))); top.appendChild(m);
   if(!rec.calm){ var t=dgEl('div','dg-time'); t.appendChild(dgEl('i')); t.appendChild(dgEl('b','',String(DC_SECS))); t.setAttribute('aria-hidden','true'); top.appendChild(t); }
   var h=dgEl('h2','ltitle',p.text); h.tabIndex=-1; top.appendChild(h); var fb=dgEl('p','dg-say'); fb.setAttribute('role','status'); top.appendChild(fb);   /* above the answer box: a phone's keyboard covers what is below it */
@@ -137,6 +138,7 @@ function dcTell(p,o){
 }
 function dcDone(){ if(!dgOver(DG.day,'c')) dgFinish('c',1); dcEnd(); }
 function dcEnd(){
+  $('#v-daily').classList.remove('dg-ask');
   dgBoard(false); var rec=dgRec(DG.day,'c'),top=$('#dgTop'),s=dcScore(rec.t),n=rec.t.filter(function(x){ return x===3; }).length; top.innerHTML=''; $('#dgBot').innerHTML=''; $('#dgLead').textContent=''; if(!dgOver(DG.day,'c')) dgFinish('c',1);
   var box=dgEl('div','reveal'); $('#dgBot').appendChild(box); box.appendChild(dgEl('h3','',s+' of 700'));
   box.appendChild(dgEl('p','',n?n+(n===1?' deep cut':' deep cuts')+' today.':(s?'No deep cuts today. Look for sevenths, ninths and roots with a sharp or flat.':'A blank sheet today. Tomorrow has seven new ones.')));

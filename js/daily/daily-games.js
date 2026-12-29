@@ -57,7 +57,7 @@ function dgBoard(on){ $('#boardG').hidden=!on; if(!on) return null; if(!boardG) 
 function dgMarks(cells){ document.querySelectorAll('#boardG .hit').forEach(function(h){ var t=SNAME[+h.dataset.s]+' string, '+(+h.dataset.f?'fret '+h.dataset.f:'open'); h.setAttribute('aria-label',t+(cells.some(function(c){ return c.s===+h.dataset.s&&c.f===+h.dataset.f; })?', in the mix':'')); }); }
 function dgOpen(game){
   showView('daily'); updateStat(); var g=DG_GAMES[game]; DG.game=game; DG.day=dayKey(); DG.n=dayIndex(new Date());
-  $('#dgTitle').textContent=g.name; $('#dgWhere').textContent=dgDate(DG.day); $('#dgTop').innerHTML=''; $('#dgBot').innerHTML='';
+  $('#v-daily').classList.remove('dg-ask'); $('#dgTitle').textContent=g.name; $('#dgWhere').textContent=dgDate(DG.day); $('#dgTop').innerHTML=''; $('#dgBot').innerHTML='';
   if(game==='fusion') fuShow(); else dcShow();
 }
 function dgLeave(){ if(DG.game==='deepcuts') dcStop(); DG.game=''; }
