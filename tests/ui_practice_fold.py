@@ -45,8 +45,8 @@ with sync_playwright() as p:
     for theme in ('dark','light'):
         for w in (320,390,1280):
             g=page([1,2],w=w,h=800); g.evaluate("t=>document.documentElement.classList.toggle('light',t==='light')",theme); g.wait_for_timeout(400)
-            r=g.evaluate("[...document.querySelectorAll('.foot .btn,.fbfoot .btn')].filter(e=>e.getClientRects().length).map(e=>{var c=getComputedStyle(e),q=e.getBoundingClientRect();return {t:e.textContent,r:parseFloat(c.borderTopLeftRadius),bw:parseFloat(c.borderTopWidth),a:+(c.backgroundColor.split(',')[3]||'1').replace(')',''),h:q.height,fit:q.left>=0&&q.right<=innerWidth}})")
-            check('%s, %d wide: all %d options at the foot are solid ovals that fit'%(theme,w,len(r)),len(r)>=8 and all(x['r']>=x['h']/2 and x['bw']>=1 and x['a']>.8 and x['h']>=44 and x['fit'] for x in r),r)
+            r=g.evaluate("[...document.querySelectorAll('.foot .btn,.fbfoot .btn')].filter(e=>e.getClientRects().length).map(e=>{var c=getComputedStyle(e),q=e.getBoundingClientRect();return {t:e.textContent,r:parseFloat(c.borderTopLeftRadius),bw:parseFloat(c.borderTopWidth),a:+(c.backgroundColor.split(',')[3]||'1').replace(')',''),h:q.height,f:c.backdropFilter||'',fit:q.left>=0&&q.right<=innerWidth}})")
+            check('%s, %d wide: all %d options at the foot are ovals set off from the scenery, and fit'%(theme,w,len(r)),len(r)>=8 and all(x['r']>=x['h']/2 and x['bw']>=1 and (x['a']>.8 or 'blur' in x['f']) and x['h']>=44 and x['fit'] for x in r),r)
             check('%s, %d wide: the page does not scroll sideways'%(theme,w),g.evaluate("document.documentElement.scrollWidth<=innerWidth")); g.context.close()
     b.close()
 check('no page errors',not errs,errs); print(sum(res),'of',len(res),'checks passed'); raise SystemExit(0 if all(res) else 1)
