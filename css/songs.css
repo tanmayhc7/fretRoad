@@ -646,5 +646,7 @@ html.light .jloop select{background:rgba(255,255,255,.8)}
 html.light .dg-slot.on,html.light .dg-slot.lost,html.light .dg-roots .btn[aria-pressed="true"],html.light .dg-go .btn[aria-pressed="true"]{color:#1c2033}html.light .dg-form input{background:#fff}
 @media (max-width:600px){.dg-two{grid-template-columns:1fr}.dg-roots{grid-template-columns:repeat(4,minmax(0,1fr))}.dg-form input{flex:1 1 100%}.dg-form .btn.primary{flex:1;justify-content:center}.dg-res li{flex-direction:column;gap:2px}.dg-res .a{text-align:left}}
 #v-daily .acts{margin-top:16px}#v-daily .ltitle+.dg-say{margin-top:8px}
+@media (max-width:600px){#v-daily.dg-ask #dgTitle{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}#v-daily.dg-ask #dgWhere::before{content:'Deep Cuts, '}
+#v-daily.dg-ask .lv-head{margin-bottom:0}#v-daily.dg-ask .ltitle{font-size:1.6rem}}   /* room for a two-line question and a two-line reply above the keyboard */
 body:has(.dg-form input:focus) .storyfab{display:none}   /* with a phone's keyboard open it would sit on the Answer button */
 .hero .cx-tip:not([hidden]){margin-bottom:18px}
