@@ -31,8 +31,13 @@ function anTempo(env,fr,hint){
   function sc(L){ return ac(L)+.5*ac(2*L)+.25*ac(4*L); }
   var best=-1,bl=lo,i;
   for(i=lo;i<=hi;i++){ var bpm=60*fr/i, pr=hint?Math.exp(-.5*Math.pow(Math.log(bpm/hint)/Math.LN2/.07,2)):Math.exp(-.5*Math.pow(Math.log(bpm/105)/Math.LN2/.55,2)); var v=sc(i)*pr; if(v>best){best=v;bl=i;} }
-  var a=sc(bl-1),b=sc(bl),c=sc(bl+1),den=a-2*b+c, off=den<0?.5*(a-c)/den:0; if(Math.abs(off)>1) off=0;
-  return 60*fr/(bl+off);
+  /* syncopated strumming pulls the guess to a beat and a half, a wrong answer the /2 and x2 buttons cannot mend. A bar of the shorter beat
+     then repeats far better than a bar of the guess, or the shorter beat itself is stronger while its bar repeats as well */
+  function fine(l){ var a=sc(l-1),b=sc(l),c=sc(l+1),den=a-2*b+c, off=den<0?.5*(a-c)/den:0; return Math.abs(off)>1?l:l+off; }   /* the peak between two frames */
+  var beat=fine(bl);
+  if(!hint){ var pk=function(L){ L=Math.round(L); return Math.max(ac(L-1),ac(L),ac(L+1)); },bar=function(L){ return Math.max(pk(3*L),pk(4*L)); },sh=beat*2/3,B=bar(sh),G=bar(beat);
+    if(sh>=lo&&(B>1.3*G||(B>.95*G&&pk(sh)>1.1*pk(beat)))){ bl=Math.floor(sh); beat=fine(sc(bl+1)>sc(bl)?bl+1:bl); } }
+  return 60*fr/beat;
 }
 /* dynamic programming beat tracker: beats on strong onsets, spaced about one beat apart */
 function anBeats(env,fr,bpm){

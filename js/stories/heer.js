@@ -23,7 +23,7 @@ registerStory({
     {who:'',text:'The shikara rocks against the dock. Mist sits on the water, the mountains are black against the stars, and your guitar case is still shut.'},
     {who:'Heer',text:'There you are. You know plenty of notes, but you hold them like they might break. They will not. Play them like you mean it.'},
     {who:'Heer',text:'Every stop on this lake is one stretch of the neck. Learn it and a lantern lights. Light enough of them and the sun comes over the mountains.'},
-    {who:'Heer',text:'Never held a guitar? Start at the steps and we begin with the strings. Already play? Click Chapter 1 and I will meet you at the gate. Do not be slow.'}],
+    {who:'Heer',text:'Never held a guitar? Start at the steps and we begin with the strings. Already play? Tap Chapter 1 and I will meet you at the gate. Do not be slow.'}],
   chIntro:{
     2:[{who:'Heer',text:'The lake was the easy part. Now the meadows, and the box. Everyone you have ever listened to lives in it, and hardly anyone looks inside.'},
        {who:'Heer',text:'Five notes, twelve positions, a reason for every one. Come, I will show you.'}],

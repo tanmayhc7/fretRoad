@@ -35,7 +35,7 @@ function micBlocked(){ return IN_APP==='ios'?'The microphone is off for fretRoad
 function micStart(cb){
   if(Mic.on) return cb(true);
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia) return cb(false,'This page cannot reach a microphone here. Open the standalone version.');
-  initAudio(); if(!ac) return cb(false,'Audio is not available in this browser.');
+  initAudio(); if(!ac) return cb(false,'Sound is not available on this device.');
   audioWake();
   if(Mic.pending){ Mic.waiters.push(cb); return; }  /* a second tap while the first request is open */
   Mic.pending=true; Mic.waiters=[cb]; var gen=++Mic.gen;

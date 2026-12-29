@@ -19,14 +19,14 @@ function vcAttach(){
 }
 function vcStart(){
   if(VC.on) return; if(CO.rec||(typeof CR!=='undefined'&&CR.on)){ toast('Finish the take first: the mic is busy.'); return; }
-  var R=window.SpeechRecognition||window.webkitSpeechRecognition,r; try{ r=new R(); }catch(e){ toast('Voice input is not available in this browser.'); return; }
+  var R=window.SpeechRecognition||window.webkitSpeechRecognition,r; try{ r=new R(); }catch(e){ toast('Voice input is not available here.'); return; }
   if(typeof cxHush==='function') cxHush();   /* the coach's own voice must not end up in the message */
   var box=$('#coIn'); VC.base=box.value.replace(/\s+$/,''); VC.rec=r; VC.on=true; VC.mute=false; vcUi();
   r.lang=(document.documentElement.lang&&document.documentElement.lang!=='en'?document.documentElement.lang:navigator.language)||'en-US';
   r.interimResults=true; r.continuous=true; r.maxAlternatives=1;
   r.onresult=function(ev){ if(VC.mute||VC.rec!==r) return; var fin='',tmp=''; for(var i=0;i<ev.results.length;i++){ var t=ev.results[i][0].transcript; if(ev.results[i].isFinal) fin+=t; else tmp+=t; }
     box.value=(VC.base?VC.base+' ':'')+(fin+tmp).replace(/^\s+/,''); box.dispatchEvent(new Event('input')); };
-  r.onerror=function(ev){ var e=ev&&ev.error; if(e==='not-allowed'||e==='service-not-allowed') toast('Voice input needs microphone and speech permission.'); else if(e==='network') toast('Voice input needs a connection in this browser.'); else if(e&&e!=='no-speech'&&e!=='aborted') toast('Voice input stopped ('+e+').'); };
+  r.onerror=function(ev){ var e=ev&&ev.error; if(e==='not-allowed'||e==='service-not-allowed') toast('Voice input needs microphone and speech permission.'); else if(e==='network') toast('Voice input needs an internet connection.'); else if(e&&e!=='no-speech'&&e!=='aborted') toast('Voice input stopped ('+e+').'); };
   r.onend=function(){ if(VC.rec!==r&&VC.rec) return; VC.on=false; VC.rec=null; vcUi(); var bx=$('#coIn'); if(bx) bx.focus(); };
   try{ r.start(); }catch(e){ VC.on=false; VC.rec=null; vcUi(); }
 }

@@ -98,9 +98,11 @@ function dcAsk(){
   if(p.kind!=='neck'){
     var f=dgEl('form','dg-form'),i=dgEl('input'); i.type='text'; i.id='dcIn'; i.autocomplete='off'; i.setAttribute('autocapitalize','off'); i.setAttribute('autocorrect','off'); i.spellcheck=false; i.maxLength=40; i.placeholder=p.kind==='scale'?'A minor pentatonic':'Am7'; i.setAttribute('aria-label',p.text); f.appendChild(i);
     [['♯','sharp'],['♭','flat']].forEach(function(x){ var b=mkBtn(f,x[0],'dg-sign',function(){ var s=i.selectionStart===null?i.value.length:i.selectionStart; i.value=i.value.slice(0,s)+x[0]+i.value.slice(i.selectionEnd===null?s:i.selectionEnd); i.focus(); i.setSelectionRange(s+1,s+1); }); b.type='button'; b.setAttribute('aria-label','Add a '+x[1]+' sign'); });
+    /* beside Answer and not below it, where a phone's keyboard would cover it */
+    var sk=mkBtn(f,'Skip','quiet dg-skip',function(){ dcSettle(null); }); sk.type='button'; sk.setAttribute('aria-label','Skip this one');
     var go=dgEl('button','btn primary','Answer'); go.type='submit'; f.appendChild(go); f.addEventListener('submit',function(e){ e.preventDefault(); if(i.value.trim()) dcTry(i.value); }); top.appendChild(f);
   }
-  var a=dgEl('div','acts'); top.appendChild(a); mkBtn(a,'Skip this one','quiet',function(){ dcSettle(null); });
+  var a=dgEl('div','acts'); top.appendChild(a); if(p.kind==='neck') mkBtn(a,'Skip this one','quiet',function(){ dcSettle(null); });
   DC.wrong=0; DC.left=DC_SECS*1000; DC.last=DC.shown=Date.now(); DC.on=true; if(!rec.calm) DC.t=setInterval(dcTick,100);
   if(p.kind==='neck') h.focus({preventScroll:true}); else $('#dcIn').focus({preventScroll:true});
 }

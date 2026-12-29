@@ -4,7 +4,7 @@ var TOUR_STEPS=[
  {sel:'#chTabs',t:'Chapters and stops',b:'The map is split into chapters. Each stop is a short story scene, a puzzle on the fretboard and a quiz. Clear a stop to unlock the next one.'},
  {sel:'#warmBtn',t:'Daily practice',b:'One short exercise a day with a five-minute timer. A calendar tracks the days you practised and the ones you missed.'},
  {sel:'#songsBtn',t:'Your songs',b:'Import a chord chart and play along with a backing band. The mic listens and tells you how your chord changes are going.'},
- {sel:'#goSandbox',t:'Sandbox',b:'Free play on the neck. Show any scale or chord shape in any key, and click to hear it.'},
+ {sel:'#goSandbox',t:'Sandbox',b:'Free play on the neck. Show any scale or chord shape in any key, and tap to hear it.'},
  {sel:'#metroBtn',t:'Metronome',b:'A metronome with time signatures and tap tempo, on every screen.'},
  {sel:'#aiBtn',t:IN_APP==='ios'?'AI helper':'AI helper (beta)',b:'Optional. Plug in your own AI model to get explanations for riffs. fretRoad has no AI of its own and never sends your audio anywhere.'},
  {sel:'#storyBtn',t:'Pick a story',b:iosNames('The round button at the bottom right. Jordan or Heer. The lessons are identical, only the scenery and narrator change.')},

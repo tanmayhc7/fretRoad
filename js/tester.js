@@ -15,7 +15,7 @@ if(TESTER){ (function(){
     ['jam','Play-along chord listening','#jam-j:folk:0','Strum along to a jam track with the mic on. Does it follow your changes? Is the timing readout believable?'],
     ['lab','Mic lab (below)','','Use the mic lab at the bottom of this panel: one pluck should flash the hit light once. Report double flashes or misses.']]],
    ['New drills: do the answers match what you know?',[
-    ['neck','Melody on the Neck','#practice-melodyneck','Is the tune easy to follow? Do clicks play the note you clicked?'],
+    ['neck','Melody on the Neck','#practice-melodyneck','Is the tune easy to follow? Do taps play the note you tapped?'],
     ['transcribe','Transcribe by Ear','#practice-transcribe','Five notes, key only. Fair or too hard?'],
     ['tri','Triads on String Sets','#practice-triadsets','Check a few answers on your own guitar. Do the frets spell the chord?'],
     ['pent','Pentatonic Boxes','#practice-pentboxes','Do the box start frets match what you play?'],

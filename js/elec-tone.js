@@ -99,7 +99,7 @@ function elSteps(){
 var EL_NUT=44,EL_BR=534,EL_L=EL_BR-EL_NUT,EL_SY=[40,76,112,148,184,220];
 function elPX(x){ return EL_BR-x*EL_L; }
 function elSvgGuitar(){
-  var G=elG(),h='<svg id="elGt" viewBox="0 0 580 290" role="img" aria-label="An electric guitar lying down, neck on the left, with the pickups lit that are switched on. Click a string to pluck it.">';
+  var G=elG(),h='<svg id="elGt" viewBox="0 0 580 290" role="img" aria-label="An electric guitar lying down, neck on the left, with the pickups lit that are switched on. Tap a string to pluck it.">';
   h+='<path class="el-body" d="M338 78 C338 24 402 14 440 22 C484 14 552 24 562 78 C578 118 578 168 562 208 C552 262 484 272 440 264 C402 272 338 262 338 212 C350 176 350 114 338 78Z"/>';
   h+='<rect class="el-neck" x="'+EL_NUT+'" y="22" width="300" height="236"/>';
   for(var f=1;f<=12;f++){ var fx=EL_NUT+EL_L*(1-Math.pow(2,-f/12)); if(fx>338) break; h+='<line class="el-fret" x1="'+fx.toFixed(1)+'" x2="'+fx.toFixed(1)+'" y1="22" y2="258"/>'; if([3,5,7,9].indexOf(f)>=0) h+='<circle class="el-dot" cx="'+(fx-EL_L*(Math.pow(2,-(f-1)/12)-Math.pow(2,-f/12))/2).toFixed(1)+'" cy="130" r="4"/>'; }

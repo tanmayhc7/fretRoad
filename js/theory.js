@@ -142,7 +142,7 @@ QX.openStrings=function(){
   var s=rnd(6),k=rnd(3);
   if(k===0) return {prompt:'What note is the open '+SNAME[s]+' string?',choices:noteChoices(pcOf(s,0)),board:[{s:s,f:0,kind:'ghost',label:'?',reveal:{kind:'found',label:NAMES[pcOf(s,0)]}}],
     explain:'The six open strings are E A D G B E, from the thick low E to the thin high E.'};
-  if(k===1) return {kind:'click',prompt:'Click the open '+SNAME[s]+' string (fret 0 on the string tuned to '+NAMES[pcOf(s,0)]+').',click:{s:s,pc:pcOf(s,0),f:0},
+  if(k===1) return {kind:'click',prompt:'Tap the open '+SNAME[s]+' string (fret 0 on the string tuned to '+NAMES[pcOf(s,0)]+').',click:{s:s,pc:pcOf(s,0),f:0},
     after:[{s:s,f:0,kind:'found',label:NAMES[pcOf(s,0)]}],explain:'The '+SNAME[s]+' string is tuned to '+NAMES[pcOf(s,0)]+'.'};
   var num=6-s;
   return {prompt:'Strings are numbered from the thinnest. Which note is string number '+(s+1)+'?',choices:noteChoices(pcOf(s,0)),
@@ -176,7 +176,7 @@ QX.scaleDegree=function(pool){
 QX.scaleClick=function(pool){
   var k=pick(pool),r=rnd(12),pcs=scpcs(r,k),d=1+rnd(pcs.length-1),lab=degLabels(k)[d],s=rnd(6),p=pcs[d],fr=[];
   for(var f=0;f<=FRETS;f++) if(pcOf(s,f)===p) fr.push(f);
-  return {kind:'click',prompt:'In '+sname(r,k)+', click the '+lab+' on the '+SNAME[s]+' string.',click:{s:s,pc:p},
+  return {kind:'click',prompt:'In '+sname(r,k)+', tap the '+lab+' on the '+SNAME[s]+' string.',click:{s:s,pc:p},
     after:fr.map(function(f){return {s:s,f:f,kind:'found',label:NAMES[p]}}),
     explain:'The '+lab+' of '+sname(r,k)+' is '+NAMES[p]+', found at '+fretWords(fr)+' on the '+SNAME[s]+' string.'};
 };

@@ -67,7 +67,7 @@ function renderQ(){
   boardQ.clearOrbs(); boardQ.clearLinks();
   (q.board||[]).forEach(function(o,i){boardQ.orb('q'+i,{s:o.s,f:o.f,kind:o.kind,label:o.label})});
   $('#boardQ').hidden=!((q.board&&q.board.length)||q.kind==='click'||q.kind==='clicks'); if(q.board&&q.board.length) boardQ.see(q.board.filter(function(o){ return o.label!=='×'; })); if(q.kind==='clicks'){q.k=0;q.bad=false;}
-  var fb=$('#qFb'); fb.className='fb'; fb.textContent=q.kind==='click'?'Click the fretboard to answer.':(q.kind==='clicks'?'Click the notes on the fretboard, in order. Clicking plays the note, so you can search by ear.':'');
+  var fb=$('#qFb'); fb.className='fb'; fb.textContent=q.kind==='click'?'Tap the fretboard to answer.':(q.kind==='clicks'?'Tap the notes on the fretboard, in order. Tapping plays the note, so you can search by ear.':'');
   $('#qActs').innerHTML=''; if(typeof cxQuizReset==='function') cxQuizReset(); if(typeof qmNext==='function') qmNext();
 }
 function playAudio(a){

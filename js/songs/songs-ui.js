@@ -67,7 +67,8 @@ function impSave(){
   IMP.audio=null;
   persist(); $('#songAdd').hidden=true; $('#impText').value=''; $('#impTitle').value=''; IMP.editId=null; showSongs(); toast('Song saved.');
 }
-function loadScriptOnce(url){return new Promise(function(res,rej){ if(document.querySelector('script[data-src="'+url+'"]')) return res(); var s=document.createElement('script'); s.src=url; s.dataset.src=url; s.onload=res; s.onerror=function(){rej(new Error('offline'))}; document.head.appendChild(s); });}
+var LIBS={};
+function loadScriptOnce(url){ return LIBS[url]=LIBS[url]||new Promise(function(res,rej){ var s=document.createElement('script'); s.src=url; s.onload=res; s.onerror=function(){ delete LIBS[url]; s.remove(); rej(new Error('offline')); }; document.head.appendChild(s); }); }   /* after a failure the next try loads it again */
 /* group PDF text items into lines, keeping horizontal position so chords stay above their words */
 function pdfItemsToText(items){
   var rows={}, ys=[]; items.forEach(function(it){var y=Math.round(it.transform[5]/3)*3; if(!rows[y]){rows[y]=[];ys.push(y)} rows[y].push(it)});
@@ -76,10 +77,14 @@ function pdfItemsToText(items){
   return ys.map(function(y){var line='',r=rows[y].sort(function(a,b){return a.transform[4]-b.transform[4]});
     r.forEach(function(it){var col=Math.round(it.transform[4]/cw); while(line.length<col) line+=' '; if(line.length&&!/\s$/.test(line)&&col<=line.length) line+=' '; line+=it.str}); return line.replace(/\s+$/,'');}).join('\n');
 }
+/* the PDF and picture readers come with the game, so the apps work offline and never download code. A page opened straight from the
+   disk (file:) may not start workers from there, so only then they come from the public copies */
+var IMP_LIB=location.protocol==='file:'?{pdf:'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/',ocr:'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/',opt:{}}:
+  {pdf:'js/vendor/pdfjs-3.11.174/',ocr:'js/vendor/tesseract-5.1.1/',opt:{workerPath:'js/vendor/tesseract-5.1.1/worker.min.js',corePath:'js/vendor/tesseract-5.1.1/tesseract-core-simd-lstm.wasm.js',langPath:'js/vendor/tesseract-5.1.1',gzip:false,workerBlobURL:false,cacheMethod:'none'}};
 /* OCR: one worker for all pages; words come back with positions, ocr.js rebuilds chords-over-lyrics from them */
 function ocrRun(sources,hint){
-  return loadScriptOnce('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js').then(function(){
-    return Tesseract.createWorker('eng');
+  return loadScriptOnce(IMP_LIB.ocr+'tesseract.min.js').then(function(){
+    return Tesseract.createWorker('eng',1,IMP_LIB.opt);
   }).then(function(worker){
     var texts=[],i=0;
     return worker.setParameters({tessedit_pageseg_mode:'6',preserve_interword_spaces:'1'}).then(function(){
@@ -118,21 +123,21 @@ function importFile(f){
   if(/\.(txt|cho|crd|pro|chordpro|md)$/.test(name)||f.type.indexOf('text')===0){ var r=new FileReader(); r.onload=function(){done(String(r.result))}; r.readAsText(f); return; }
   if(/\.pdf$/.test(name)||f.type==='application/pdf'){
     hint.textContent='Reading the PDF...';
-    loadScriptOnce('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js').then(function(){
-      pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-      return f.arrayBuffer().then(function(buf){return pdfjsLib.getDocument({data:buf}).promise});
+    loadScriptOnce(IMP_LIB.pdf+'pdf.min.js').then(function(){
+      pdfjsLib.GlobalWorkerOptions.workerSrc=IMP_LIB.pdf+'pdf.worker.min.js';
+      return f.arrayBuffer().then(function(buf){return pdfjsLib.getDocument({data:buf,isEvalSupported:false}).promise});
     }).then(function(pdf){
       IMP.pdf=pdf;
       var jobs=[]; for(var p=1;p<=pdf.numPages;p++) jobs.push(pdf.getPage(p).then(function(pg){return pg.getTextContent()}).then(function(tc){return pdfItemsToText(tc.items)}));
       return Promise.all(jobs);
     }).then(function(pages){ var t=pages.join('\n\n'); if(t.replace(/\s/g,'').length<20){ return ocrPdf(IMP.pdf,hint).then(function(txt){ done(txt); hint.textContent='Read from the page pictures. Check every chord and where it sits over the words, then save.'; }); } else done(t); })
-    .catch(function(e){hint.textContent=(e&&e.message==='ocr-empty')?'I could not find any text in that PDF. Try a clearer or larger copy, or paste the chords.':'I could not read that PDF here. If you are offline, paste the text instead.'});
+    .catch(function(e){hint.textContent=(e&&e.message==='ocr-empty')?'I could not find any text in that PDF. Try a clearer or larger copy, or paste the chords.':'I could not read that PDF here. '+(IN_APP?'Paste':'If you are offline, paste')+' the text instead.'});
     return;
   }
   if(/^image\//.test(f.type)||/\.(png|jpe?g|heic|webp)$/.test(name)){
     hint.textContent='Reading the photo. The first time can take half a minute.';
     ocrRun([f],hint).then(function(texts){ done(texts.join('\n\n')); hint.textContent='Photo read. Spacing is often off in photos, so check every chord and where it sits over the words before saving.'; })
-    .catch(function(){hint.textContent='I could not read that photo here. If you are offline, type or paste the chords instead.'});
+    .catch(function(){hint.textContent='I could not read that photo here. '+(IN_APP?'Type':'If you are offline, type')+' or paste the chords instead.'});
     return;
   }
   hint.textContent='I can read .txt, ChordPro, PDF and photo files, and take an mp3 to play along with.';

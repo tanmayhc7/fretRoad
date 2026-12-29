@@ -2,10 +2,11 @@
 /* Shown in Settings. Change it with: python3 tools/version.py bump */
 /* inside the iPhone app ('ios') or the Android app ('android'); '' on the web */
 var IN_APP=location.protocol==='fretroad:'?'ios':(window.FretRoadAndroid?'android':'');
-var APP_VERSION='1.0.0', APP_BUILD=18;
+var APP_VERSION='1.0.0', APP_BUILD=19;
 var $=function(s,r){return (r||document).querySelector(s)};
 var RM=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
 var NAMES=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
+function aNote(p){ return (/^[AEF]/.test(NAMES[p])?'an ':'a ')+NAMES[p]; }
 var INTS=['1','♭2','2','♭3','3','4','♭5','5','♭6','6','♭7','7'];
 var OPEN=[64,59,55,50,45,40];          // rows top to bottom: high E, B, G, D, A, low E
 var SNAME=['high E','B','G','D','A','low E'];
@@ -60,7 +61,7 @@ function redrawOpen(){
 }
 /* storage is full or switched off: say so, once a visit, instead of losing the progress without a word */
 var STORE_WARNED=false;
-function storeWarn(){ if(STORE_WARNED) return; STORE_WARNED=true; setTimeout(function(){ toast('This browser could not save your progress: its storage is full or switched off. Use Download progress in Settings to keep a copy.',9000); },600); }
+function storeWarn(){ if(STORE_WARNED) return; STORE_WARNED=true; setTimeout(function(){ toast('Your progress could not be saved: this device\'s storage is full or switched off. Use Download progress in Settings to keep a copy.',9000); },600); }
 if(TESTER) persist();
 
 function rnd(n){return Math.floor(Math.random()*n)}

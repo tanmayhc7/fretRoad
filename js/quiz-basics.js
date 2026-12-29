@@ -23,7 +23,7 @@ QB.bStrNum=function(){
 };
 QB.bOpenClick=function(){
   var s=rnd(6),p=pcOf(s,0);
-  return {lesson:[20,2],kind:'click',prompt:'Click the open '+SNAME[s]+' string, at the nut, before the first fret.',click:{s:s,pc:p,f:0},
+  return {lesson:[20,2],kind:'click',prompt:'Tap the open '+SNAME[s]+' string, at the nut, before the first fret.',click:{s:s,pc:p,f:0},
     after:[{s:s,f:0,kind:'found',label:NAMES[p]}],
     explain:'The open string is the spot at the nut, before the first fret. The '+SNAME[s]+' string is tuned to '+NAMES[p]+'.'};
 };
@@ -103,7 +103,7 @@ QB.bFlat=function(){
 QB.bNatClick=function(){
   var s=pick([5,4,3]),p=pick([0,2,4,5,7,9,11]),fr=[];
   for(var f=0;f<=FRETS;f++) if(pcOf(s,f)===p) fr.push(f);
-  return {lesson:[22,0],kind:'click',prompt:'Click the note '+NAMES[p]+' on the '+SNAME[s]+' string.',click:{s:s,pc:p},
+  return {lesson:[22,0],kind:'click',prompt:'Tap the note '+NAMES[p]+' on the '+SNAME[s]+' string.',click:{s:s,pc:p},
     after:fr.map(function(f){return {s:s,f:f,kind:'found',label:NAMES[p]}}),
     explain:NAMES[p]+' is at '+fretWords(fr)+' on the '+SNAME[s]+' string.'};
 };

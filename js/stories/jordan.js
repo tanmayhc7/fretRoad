@@ -23,7 +23,7 @@ registerStory({
     {who:'',text:'The canteen is closing. Chairs go up on tables, the tea boiler hisses, and one guitar is still leaning against the wall with a cracked body and a sticker half peeled off.'},
     {who:'Jordan',text:'You know a lot of notes. You play them clean, in order, like homework. Nobody ever cried at homework.'},
     {who:'Jordan',text:'Come on. The whole city is a fretboard if you know how to walk it. Every stop on this map is a stretch of the neck, and every stretch you learn turns the stage lights up a little more.'},
-    {who:'Jordan',text:'Never held a guitar? Start at the canteen steps and we begin with the strings. Already play? Click Chapter 1 and meet me at the campus gate.'}],
+    {who:'Jordan',text:'Never held a guitar? Start at the canteen steps and we begin with the strings. Already play? Tap Chapter 1 and meet me at the campus gate.'}],
   chIntro:{
     2:[{who:'Jordan',text:'Chapter one got you off the same five frets. Now the box. Every band you have ever heard lives in it, and most players never look inside.'},
        {who:'Jordan',text:'Five notes, twelve positions, a reason for every one. Let us take it apart in the courtyard.'}],

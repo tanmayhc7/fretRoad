@@ -64,6 +64,10 @@ function iosRemindDraw(failed){
 }
 function iosRemindOpen(){ iosBridge().postMessage({settings:true}).catch(function(){}); }
 /* the player tapped the reminder. Settings is where it was set, so it may still be open and would cover the practice */
-function iosRemindTapped(){ var o=$('#prefOverlay'); if(o) o.hidden=true; location.hash='warmup'; }
+function iosRemindTapped(){
+  var o=$('#prefOverlay'); if(o) o.hidden=true;
+  if(location.hash!=='#warmup') location.hash='warmup';
+  else if(W.day&&W.day!==dayKey()&&!W.timer) route(); else window.scrollTo({top:0,behavior:'instant'});   /* already there: only a new day starts afresh, so a practice under way goes on */
+}
 /* leaving: a practice just finished cancels today's reminder. Coming back: notifications may have been allowed or turned off meanwhile */
 document.addEventListener('visibilitychange',function(){ if(iosRemindOn()) iosRemindSync(!document.hidden); });

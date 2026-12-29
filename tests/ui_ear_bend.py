@@ -36,7 +36,7 @@ with sync_playwright() as p:
     pg.wait_for_function("PL.i===1&&!EC.busy"); ev("hear(EC.seq[0]); hear(EC.seq[1])"); check('two clean in a row: a note longer, and remembered',ev("EC.len===3&&save.echo.len===3"))
     pg.wait_for_function("PL.i===2&&!EC.busy"); ev("hear(EC.seq[0]+1)"); check('a wrong first note is told where to start','It starts on' in pg.inner_text('#pFb'))
     ev("hear(EC.seq[0])"); ev("()=>{var a=EC.seq[1]%12,x=[0,1,2,3,4,5,6,7].find(k=>k!==a&&k!==EC.seq[0]%12); hear(48+x); hear(48+x)}"); d=ev("EC.seq[1]>EC.seq[0]"); check('stuck: says higher or lower',('higher' if d else 'lower') in pg.inner_text('#pFb'),pg.inner_text('#pFb'))
-    check('mic line fits the drill','click the notes' in pg.evaluate("()=>{var o=Mic.on; Mic.on=false; micUI(false); var t=$('#micState').textContent; Mic.on=o; return t;}"))
+    check('mic line fits the drill','tap the notes' in pg.evaluate("()=>{var o=Mic.on; Mic.on=false; micUI(false); var t=$('#micState').textContent; Mic.on=o; return t;}"))
     # finish by clicking the neck
     ev("()=>{ for(;EC.k<EC.seq.length;){ var c=niCell(EC.seq[EC.k]); document.querySelector('#boardP .hit[data-s=\"'+c.s+'\"][data-f=\"'+c.f+'\"]').dispatchEvent(new MouseEvent('click',{bubbles:true})); } }"); check('clicks on the neck answer too, and a miss is not clean',ev("EC.busy&&PL.clean===2&&PL.mistakes===1"))
     pg.wait_for_function("PL.i===3&&!EC.busy"); pg.locator('#pActs .btn',has_text='Show me').click(); ev("EC.seq.forEach(hear)"); check('shown notes do not count as clean; two rough ones shorten the phrase',ev("PL.clean===2&&EC.len===2"))
