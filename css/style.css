@@ -225,6 +225,7 @@ select option{background:#111945;color:var(--moon)}
 .dots i.ok{background:var(--glass)}
 .tier{font-size:1.25rem;margin:24px 0 2px;color:var(--brass)}
 .mod .tag.mic{color:var(--brass)}
+.mods-more{display:flex;justify-content:center;width:100%;min-height:48px;margin-top:12px}
 
 /* chapter tabs and story picker */
 .chtabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}

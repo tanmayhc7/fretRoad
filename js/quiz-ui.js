@@ -170,12 +170,37 @@ function showResult(){
   if(cq){ var cp=document.createElement('p'); cp.className='ad-carry'; cp.textContent='Bonus question from '+cq.from+': '+(cq.carryOk?'right, so that weak spot is fading.':'missed. It does not count here, but the map may offer a detour.'); rv.insertBefore(cp,$('#qra')); }
   if(typeof cxReviewOffer==='function') cxReviewOffer(rv);
 }
+/* Practice shows the player's own stage in full, minus the drills that unlock later; every stage keeps MODS_PEEK more in view and folds the rest behind a button */
+var MODS_PEEK=2, modsOpen={}, modsWas=null;
+function modsStage(){ var c=CHAPTERS[currentChapterIx()].id; return c<=1?'Beginner':c===2?'Intermediate':'Advanced'; }
+/* the drills of one stage that stay in view while it is folded */
+function modsShown(list,mine){
+  var open=list.filter(practiceOpen), shut=list.filter(function(M){ return !practiceOpen(M); });
+  if(mine) return open.concat(shut.slice(0,MODS_PEEK));
+  var sugg=function(M){ return typeof adSuggestDrill==='function'&&adSuggestDrill(M)?0:1; };
+  return open.map(function(M,i){ return [M,i]; }).sort(function(a,b){ return (sugg(a[0])-sugg(b[0]))||(a[1]-b[1]); }).map(function(a){ return a[0]; }).concat(shut).slice(0,MODS_PEEK);
+}
+function modsFold(tier,grid,list,mine){
+  var keep=modsShown(list,mine), rest=list.filter(function(M){ return keep.indexOf(M)<0; }); if(!rest.length) return;
+  var later=!rest.some(practiceOpen), b=document.createElement('button'); b.type='button'; b.className='btn mods-more'; grid.id='mods'+tier; b.setAttribute('aria-controls',grid.id);
+  var cards=[].filter.call(grid.children,function(c){ return rest.some(function(M){ return M.id===c.dataset.id; }); });
+  function sync(){ var on=!!modsOpen[tier]; cards.forEach(function(c){ c.hidden=!on; }); b.setAttribute('aria-expanded',on?'true':'false');
+    b.textContent=on?'Show fewer '+tier+' drills':'Show '+rest.length+' more '+tier+(rest.length===1?' drill':' drills')+(later?(rest.length===1?' that unlocks later':' that unlock later'):''); }
+  b.addEventListener('click',function(e){
+    var y=b.getBoundingClientRect().top; modsOpen[tier]=!modsOpen[tier]; sync();
+    if(!modsOpen[tier]) window.scrollBy({top:b.getBoundingClientRect().top-y,behavior:'instant'});   /* folding a long list: the button stays under the finger */
+    else if(e.detail===0){ var f=cards.filter(function(c){ return !c.disabled; })[0]; if(f) f.focus(); }   /* opened from the keyboard: go to the first drill it brought in */
+  });
+  sync(); grid.insertAdjacentElement('afterend',b);
+}
 function drawMods(){
-  var host=$('#mods'); host.innerHTML='';
+  var host=$('#mods'), stage=modsStage(); host.innerHTML='';
+  if(stage!==modsWas){ modsWas=stage; modsOpen={}; }   /* a new stage starts folded again */
   ['Beginner','Intermediate','Advanced'].forEach(function(tier){
     var h=document.createElement('h3'); h.className='tier'; h.textContent=tier; host.appendChild(h);
     var grid=document.createElement('div'); grid.className='mods'; host.appendChild(grid);
-    PRACTICE.map(function(m,i){return [m,i]}).filter(function(a){return a[0].tier===tier}).sort(function(a,b){return (a[0].needs-b[0].needs)||(a[1]-b[1])}).map(function(a){return a[0]}).forEach(function(M){
+    var list=PRACTICE.map(function(m,i){return [m,i]}).filter(function(a){return a[0].tier===tier}).sort(function(a,b){return (a[0].needs-b[0].needs)||(a[1]-b[1])}).map(function(a){return a[0]});
+    list.forEach(function(M){
       var open=practiceOpen(M),best=save.best?save.best[M.id]:undefined,play=(M.type==='play'||M.kind==='tune');
       var b=document.createElement('button'); b.className='mod'+(open?'':' locked'); b.disabled=!open; b.dataset.id=M.id;
       var runs=save.pathRuns&&save.pathRuns[M.id]; var tag=M.kind==='elec'?'Interactive · hear the difference · no guitar needed':(M.kind==='path'||M.kind==='pick')?((M.kind==='pick'?(M.family==='strum'?'Strumming · ':'Fingerpicking · '):'')+'Watch and play along · no mic'+(runs?' · played '+runs+(runs===1?' time':' times'):'')):!open?('Clear stop '+M.needs+' to unlock'):(M.kind==='tune'?'Uses the mic':(best!==undefined?'Best '+best+' of '+M.rounds:(play?'Uses the mic':M.rounds+' questions'))+(play||M.kind==='tune'?'':' · no guitar needed'));
@@ -184,6 +209,7 @@ function drawMods(){
       b.addEventListener('click',function(){location.hash='practice-'+M.id});
       grid.appendChild(b);
     });
+    modsFold(tier,grid,list,tier===stage);
   });
 }
 function drawQuality(minor,play){
