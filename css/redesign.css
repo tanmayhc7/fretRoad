@@ -210,10 +210,10 @@ html.light .fbfoot{background:linear-gradient(180deg,transparent,rgba(255,255,25
 html.light .co-in textarea{background:rgba(255,255,255,.8)}
 html.light .co-form select{background-color:rgba(255,255,255,.8)}html.light .co-form select option{background:#fff;color:#1c2033}
 
-/* the options at the foot of the map: solid ovals, so they read over any scenery behind them */
+/* the options at the foot of the map: light, solid ovals, so they read over any scenery behind them */
 .foot>span{flex-basis:100%}
 .foot{gap:10px}
-.foot .btn,.fbfoot .btn{border-radius:999px;border:1.5px solid rgba(255,255,255,.5);background:rgba(12,14,40,.86);color:#f3f0fb;padding:9px 18px;min-height:44px}
-.foot .btn:hover,.fbfoot .btn:hover{background:rgba(38,40,84,.95);border-color:var(--brass,#f2c14e)}
+.foot .btn,.fbfoot .btn{border-radius:999px;border:1.5px solid #fff;background:rgba(243,240,251,.92);color:#1c2033;text-shadow:none;padding:9px 18px;min-height:44px}
+.foot .btn:hover,.fbfoot .btn:hover{background:#fff;border-color:var(--brass,#f2c14e)}
 html.light .foot .btn,html.light .fbfoot .btn{background:rgba(255,255,255,.94);border-color:rgba(28,32,51,.5);color:#1c2033}
 html.light .foot .btn:hover,html.light .fbfoot .btn:hover{background:#fff;border-color:#1c2033}
