@@ -645,3 +645,6 @@ html.light .jloop select{background:rgba(255,255,255,.8)}
 .dg-sign{min-width:46px;justify-content:center;font-size:1.1rem}
 html.light .dg-slot.on,html.light .dg-slot.lost,html.light .dg-roots .btn[aria-pressed="true"],html.light .dg-go .btn[aria-pressed="true"]{color:#1c2033}html.light .dg-form input{background:#fff}
 @media (max-width:600px){.dg-two{grid-template-columns:1fr}.dg-roots{grid-template-columns:repeat(4,minmax(0,1fr))}.dg-form input{flex:1 1 100%}.dg-form .btn.primary{flex:1;justify-content:center}.dg-res li{flex-direction:column;gap:2px}.dg-res .a{text-align:left}}
+#v-daily .acts{margin-top:16px}#v-daily .ltitle+.dg-say{margin-top:8px}
+body:has(.dg-form input:focus) .storyfab{display:none}   /* with a phone's keyboard open it would sit on the Answer button */
+.hero .cx-tip:not([hidden]){margin-bottom:18px}

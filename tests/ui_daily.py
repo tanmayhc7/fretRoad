@@ -111,6 +111,19 @@ with sync_playwright() as p:
     A.keyboard.press('Enter'); check('a fresh Enter goes on',A.evaluate("DC.i")==2); A.evaluate("openPrefs()"); A.wait_for_timeout(200); l=A.evaluate("DC.left"); A.wait_for_timeout(500); check('the clock waits behind Settings',A.evaluate("DC.left")==l); A.click('#prefClose'); A.wait_for_timeout(400); check('and goes on after',A.evaluate("DC.left")<l)
     check('every name shown can be typed back, one letter per note',A.evaluate("()=>{for(var r=0;r<12;r++) for(var q in DC_CQ){var c=dcChord(dgChord(r,q)),s=dgSpell(r,DG_Q[q]); if(!c||c.r!==r||c.q!==q||new Set(s).size!==s.length||s.some(x=>!/^[A-G](♯♯?|♭)?$/.test(x))) return dgChord(r,q)+' '+s} return true}")==True,A.evaluate("()=>{var o=[];for(var r=0;r<12;r++) for(var q in DC_CQ){var c=dcChord(dgChord(r,q)),s=dgSpell(r,DG_Q[q]); if(!c||c.r!==r||c.q!==q||new Set(s).size!==s.length||s.some(x=>!/^[A-G](♯♯?|♭)?$/.test(x))) o.push(dgChord(r,q)+' '+s)} return o.slice(0,12)}"))
     A.evaluate("()=>{save.daily={}; location.hash='fusion'}"); A.wait_for_selector('#fuGo'); A.evaluate("()=>{var c=FU.P.cells[0]; fuTap(c.s,c.f)}"); check('a tapped note is also said, and the marked places are labelled','That is ' in A.inner_text('.dg-say') and A.evaluate("document.querySelectorAll('#boardG .hit[aria-label$=\"in the mix\"]').length===FU.P.cells.length"))
+    # found on the iPhone simulator
+    check('an A, an E, an F; a B, a C, a D, a G',A.evaluate("dcPools().neck.every(p=>/^Tap an [AEF]|^Tap a [BCDG]/.test(p.text))"))
+    for lf in (False,True):
+        f=page(b,{**SAVE,'lefty':lf,'warm':{'days':{}}},w=402,h=874,has_touch=True); f.evaluate("location.hash='fusion'"); f.wait_for_selector('#fuGo'); f.evaluate("document.querySelector('#boardG').scrollLeft=%d"%(-400 if lf else 400))
+        gap=f.evaluate("document.querySelector('.dg-go').getBoundingClientRect().top-document.querySelector('.dg-roots').getBoundingClientRect().bottom"); check('room between the note buttons and Major / Minor',gap>=12,gap)
+        f.evaluate("location.hash='deepcuts'"); f.locator('#dgTop .btn.primary').click(); check('Deep Cuts opens the neck at the nut'+(' (left-handed)' if lf else ''),f.evaluate("document.querySelector('#boardG').scrollLeft")==0 and f.evaluate("document.querySelector('#boardG').scrollWidth>document.querySelector('#boardG').clientWidth"))
+        f.locator('#dgTop .btn',has_text='Skip').click(); f.locator('#dgTop .btn.primary').click(); w=f.evaluate("['C','D','E','F','G','A','B'].find(x=>!dcJudge(DC.L[1],x).ok)"); f.fill('#dcIn',w); f.keyboard.press('Enter')
+        check('"Try another" is above the answer box',f.evaluate("document.querySelector('.dg-say').getBoundingClientRect().bottom<=document.querySelector('#dcIn').getBoundingClientRect().top") and 'Try another' in f.inner_text('.dg-say')); check('the story button is out of the way while typing',not f.is_visible('#storyBtn'))
+        if not lf: shot(f,'phone-wrong-answer')
+        f.evaluate("location.hash='map'"); f.wait_for_selector('#v-map:not([hidden])'); check('and back afterwards',f.is_visible('#storyBtn'))
+        f.evaluate("()=>{var d=new Date(); d.setDate(d.getDate()-1); window.CX_NUDGE_HOUR=0; save.warm={days:{}}; save.warm.days[ymd(d)]='x'; drawMap(); cxNudgeDraw(); window.scrollTo(0,0)}")
+        r=f.evaluate("()=>{var n=document.querySelector('#cxNudge').getBoundingClientRect(),c=document.querySelector('.hero-cta').getBoundingClientRect(); return [n.height,c.top-n.bottom,n.top-c.bottom]}"); check('the streak card does not touch the start button',r[0]>0 and max(r[1],r[2])>=12,r)
+        if not lf: shot(f,'phone-streak-card')
     # ---- new player, phone, light, left-handed ----
     n=page(b,{**SAVE,'done':[],'passed':[]}); check('no card before the first stop is cleared',not n.is_visible('#dgCard'))
     for tag,extra in (('phone',{}),('phone-light',{'theme':'light'}),('phone-left',{'lefty':True})):
