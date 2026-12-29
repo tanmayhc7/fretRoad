@@ -21,7 +21,7 @@ function dcPools(){
   if(DC_POOL) return DC_POOL; var P={neck:[],chord:[],chord2:[],scale:[],key:[],keym:[]},a,d;
   function two(kind,word,b){ return {kind:kind,pcs:[a,b],text:'Name a '+word+' with both '+dgNote(a)+' and '+dgNote(b)+' in it.'}; }
   function key(k,m){ return {kind:'key',key:k,minor:m,pcs:[],text:'Name a chord that fits the key of '+dgSpell(k,DG_Q[m?'m':''])[0]+(m?' minor':' major')+'.'}; }
-  for(a=0;a<12;a++){ P.neck.push({kind:'neck',pcs:[a],text:'Tap a '+dgNote(a)+' on the neck.'}); P.chord.push({kind:'chord',pcs:[a],text:'Name a chord with '+dgNote(a)+' in it.'});
+  for(a=0;a<12;a++){ P.neck.push({kind:'neck',pcs:[a],text:'Tap '+(/^[AEF]/.test(NAMES[a])?'an ':'a ')+dgNote(a)+' on the neck.'}); P.chord.push({kind:'chord',pcs:[a],text:'Name a chord with '+dgNote(a)+' in it.'});
     for(d=3;d<6;d++){ P.scale.push(two('scale','scale',(a+d)%12)); P.chord2.push(two('chord','chord',(a+d)%12)); } }
   [0,7,2,9,4,5,10,3].forEach(function(k){ P.key.push(key(k,false)); }); [9,4,11,2,7,6,0].forEach(function(k){ P.keym.push(key(k,true)); });
   Object.keys(P).forEach(function(k){ P[k]=P[k].filter(dcFair); }); DC_POOL=P; return P;
@@ -92,13 +92,14 @@ function dcAsk(){
   var rec=dgRec(DG.day,'c'); DC.i=rec.t.length; if(DC.i>=7||dgOver(DG.day,'c')) return dcDone(); var p=DC.L[DC.i],top=$('#dgTop'),bot=$('#dgBot'),B=dgBoard(p.kind==='neck'); top.innerHTML=''; bot.innerHTML=''; $('#dgLead').textContent='';
   var m=dgEl('div','lesson-meta'); m.appendChild(dgEl('span','','Question '+(DC.i+1)+' of 7')); m.appendChild(dgEl('span','','Score '+dcScore(rec.t))); top.appendChild(m);
   if(!rec.calm){ var t=dgEl('div','dg-time'); t.appendChild(dgEl('i')); t.appendChild(dgEl('b','',String(DC_SECS))); t.setAttribute('aria-hidden','true'); top.appendChild(t); }
-  var h=dgEl('h2','ltitle',p.text); h.tabIndex=-1; top.appendChild(h);
+  var h=dgEl('h2','ltitle',p.text); h.tabIndex=-1; top.appendChild(h); var fb=dgEl('p','dg-say'); fb.setAttribute('role','status'); top.appendChild(fb);   /* above the answer box: a phone's keyboard covers what is below it */
+  if(B) $('#boardG').scrollLeft=0;   /* from the nut, wherever the last neck was left (left-handed too) */
   if(p.kind!=='neck'){
     var f=dgEl('form','dg-form'),i=dgEl('input'); i.type='text'; i.id='dcIn'; i.autocomplete='off'; i.setAttribute('autocapitalize','off'); i.setAttribute('autocorrect','off'); i.spellcheck=false; i.maxLength=40; i.placeholder=p.kind==='scale'?'A minor pentatonic':'Am7'; i.setAttribute('aria-label',p.text); f.appendChild(i);
     [['♯','sharp'],['♭','flat']].forEach(function(x){ var b=mkBtn(f,x[0],'dg-sign',function(){ var s=i.selectionStart===null?i.value.length:i.selectionStart; i.value=i.value.slice(0,s)+x[0]+i.value.slice(i.selectionEnd===null?s:i.selectionEnd); i.focus(); i.setSelectionRange(s+1,s+1); }); b.type='button'; b.setAttribute('aria-label','Add a '+x[1]+' sign'); });
     var go=dgEl('button','btn primary','Answer'); go.type='submit'; f.appendChild(go); f.addEventListener('submit',function(e){ e.preventDefault(); if(i.value.trim()) dcTry(i.value); }); top.appendChild(f);
   }
-  var fb=dgEl('p','dg-say'); fb.setAttribute('role','status'); top.appendChild(fb); var a=dgEl('div','acts'); top.appendChild(a); mkBtn(a,'Skip this one','quiet',function(){ dcSettle(null); });
+  var a=dgEl('div','acts'); top.appendChild(a); mkBtn(a,'Skip this one','quiet',function(){ dcSettle(null); });
   DC.wrong=0; DC.left=DC_SECS*1000; DC.last=DC.shown=Date.now(); DC.on=true; if(!rec.calm) DC.t=setInterval(dcTick,100);
   if(p.kind==='neck') h.focus({preventScroll:true}); else $('#dcIn').focus({preventScroll:true});
 }
