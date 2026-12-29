@@ -29,7 +29,7 @@ function cloudDirty(){ var m=cloudMeta(); return !!m&&cloudHash(JSON.stringify(s
 
 /* ---------- combining two saves ---------- */
 function cloudBlank(s){ var c=s.coach||{},n=function(o){ return o&&typeof o==='object'?Object.keys(o).length:0; };
-  return !((s.done||[]).length||(s.passed||[]).length||(s.songs||[]).length||n(s.best)||n(s.pathRuns)||n(s.tempo)||n(s.warm&&s.warm.days)||n(s.neck&&s.neck.c)||(c.facts||[]).length||(c.chat||[]).length||(c.log||[]).length); }
+  return !((s.done||[]).length||(s.passed||[]).length||(s.songs||[]).length||n(s.best)||n(s.pathRuns)||n(s.tempo)||n(s.warm&&s.warm.days)||n(s.neck&&s.neck.c)||n(s.daily&&s.daily.d)||(c.facts||[]).length||(c.chat||[]).length||(c.log||[]).length); }
 /* a = the save on this device, b = the other copy. Progress adds up and the better score wins; settings follow this device. */
 function cloudMerge(a,b){
   var O=function(x){ return x&&typeof x==='object'&&!Array.isArray(x)?x:{}; }, copy=function(x){ return JSON.parse(JSON.stringify(x)); },has=Object.prototype.hasOwnProperty;
@@ -49,6 +49,9 @@ function cloudMerge(a,b){
   if(a.adapt&&b.adapt){ var ad=copy(O(a.adapt)); ['k','stop'].forEach(function(p){ var x=O(ad[p]),y=O(O(b.adapt)[p]); Object.keys(y).forEach(function(i){ if(i!=='__proto__'&&(!has.call(x,i)||(O(y[i]).t||0)>(O(x[i]).t||0))) x[i]=copy(y[i]); }); ad[p]=x; }); o.adapt=ad; }
   /* neck memory: for each place on the neck, the answer given last */
   if(a.neck&&b.neck){ var nx=O(O(a.neck).c),ny=O(O(b.neck).c),nc=copy(nx); Object.keys(ny).forEach(function(i){ if(i!=='__proto__'&&(!has.call(nx,i)||(O(ny[i]).t||0)>(O(nx[i]).t||0))) nc[i]=copy(ny[i]); }); o.neck=Object.assign(copy(O(b.neck)),copy(O(a.neck)),{c:nc}); }
+  /* daily puzzles: for each date and game, the finished one, else the one that got further */
+  if(a.daily&&b.daily){ var da=O(O(a.daily).d),db=O(O(b.daily).d),dd={},far=function(r){ r=O(r); return (r.w===0||r.w===1?100:0)+(Array.isArray(r.g)?r.g.length:0)+(Array.isArray(r.t)?r.t.length:0); };
+    Object.keys(da).concat(Object.keys(db)).forEach(function(i){ if(i==='__proto__') return; var x=O(da[i]),y=O(db[i]),z={}; ['f','c'].forEach(function(g){ if(x[g]||y[g]) z[g]=copy(far(y[g])>far(x[g])?y[g]:x[g]); }); dd[i]=z; }); o.daily={d:dd}; }
   if(Array.isArray(a.solo)&&Array.isArray(b.solo)){ var sd={}; b.solo.concat(a.solo).forEach(function(x){ if(x&&typeof x==='object') sd[x.d]=x; }); o.solo=copy(Object.keys(sd).map(function(k){ return sd[k]; }).sort(function(x,y){ return x.d-y.d; }).slice(-10)); }
   /* the coach's chat and plan belong together: keep the ones used last, with every take and note from both */
   if(a.coach&&b.coach){ var ca=O(a.coach),cb=O(b.coach),nb=(cb.seen||0)>(ca.seen||0),c=copy(nb?cb:ca),z=nb?ca:cb,key=function(t){ var m=/^([^:\n]{1,32}):\s*\S/.exec(t); return m?m[1].trim().toLowerCase():String(t).toLowerCase(); };

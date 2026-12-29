@@ -158,6 +158,8 @@ Only text goes to the model (the chat and timing numbers), never your audio. A p
 <td width="50%" valign="top">
 
 ### 🧠 It knows what you know
+**Today's puzzles** are new every day and need no guitar. In **Chord Fusion**, two chords are mixed on one neck and you name both. **Deep Cuts** asks seven open questions, and rarer answers score more.
+
 **Your neck** lights up every note you know by heart, string by string. A short review brings each one back just before you would forget it, along with older quiz topics.
 
 </td>

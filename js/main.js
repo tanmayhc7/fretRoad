@@ -4,6 +4,7 @@ $('#snd').addEventListener('click',function(){soundOn=!soundOn; this.setAttribut
 $('#home').addEventListener('click',function(){ if(location.hash==='#map') route(); else location.hash='map'; });
 $('#back').addEventListener('click',function(){location.hash='map'});
 $('#nkBack').addEventListener('click',function(){location.hash='map'});
+$('#dgBack').addEventListener('click',function(){location.hash='map'});
 $('#back2').addEventListener('click',function(){location.hash='map'});
 $('#warmBtn').addEventListener('click',function(){location.hash='warmup'});
 $('#prefBtn').addEventListener('click',openPrefs);
@@ -21,7 +22,7 @@ var resetArm=null;
 $('#reset').addEventListener('click',function(){
   var b=this;
   if(!resetArm){b.textContent='Press again to erase progress'; resetArm=setTimeout(function(){resetArm=null; b.textContent='Reset progress'},3000); return;}
-  clearTimeout(resetArm); resetArm=null; b.textContent='Reset progress'; save.done=[]; save.passed=[]; save.best={}; save.chSeen=[]; save.intro=true; ['pathRuns','evenBest','bestTime','elecDone','adapt','neck','echo','bend','solo'].forEach(function(k){delete save[k]}); viewCh=-1; persist(); drawMap(); updateStat(); toast('Progress reset.');
+  clearTimeout(resetArm); resetArm=null; b.textContent='Reset progress'; save.done=[]; save.passed=[]; save.best={}; save.chSeen=[]; save.intro=true; ['pathRuns','evenBest','bestTime','elecDone','adapt','neck','echo','bend','solo','daily'].forEach(function(k){delete save[k]}); viewCh=-1; persist(); drawMap(); updateStat(); toast('Progress reset.');
 });
 document.addEventListener('pointerdown',function(){initAudio()},{once:true});
 function route(){
@@ -33,6 +34,7 @@ function route(){
   var mj=/^jam-(.+)$/.exec(h); if(mj) return showJam(mj[1]);
   if(h==='coach') return showCoach();
   if(h==='detour'&&typeof adShowDetour==='function') return adShowDetour();
+  if(h==='fusion'||h==='deepcuts') return dgOpen(h);
   if(h==='neck') return nkShow();
   if(h==='neckreview') return nkReview();
   if(h==='neckextra') return nkReview(true);

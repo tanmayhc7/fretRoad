@@ -41,6 +41,7 @@ python3 ui_routine_qa.py    # Daily routine: regression checks for the PR 43 QA 
 python3 ui_step_demo.py     # play-along for each routine step (notation, reading a step's words, measured pitch of bends), tempo progress, Daily with and without a model
 python3 ui_step_demo_qa.py  # play-along steps: regression checks for the QA findings
 python3 ui_step_demo_review.py # play-along, tempo and coach-led Daily: regression checks for the PR review findings
+python3 ui_daily.py         # daily puzzles: new every day, Chord Fusion, Deep Cuts, streak, sharing, combining saves
 python3 ui_neck.py          # neck memory: review schedule, map, review quiz; answering quizzes by playing the note
 python3 ui_solo_loop.py     # looping a part of a song (band and recording), and the solo coach over jam tracks
 python3 ui_ear_bend.py      # Call and Response, Bend Check, and synthetic notes and bends through the real pitch detector
